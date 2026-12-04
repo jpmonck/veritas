@@ -45,7 +45,14 @@ interface EvidenceIndex {
   links: Set<string>
 }
 
-function normaliseProse(value: string): string {
+/**
+ * The one folding rule a quotation match uses: lowercase, compatibility
+ * normalisation, tags and footnote markers removed, punctuation and whitespace
+ * stripped. Exported because the historical-timeline verifier asks the same
+ * question of a different corpus (`historical_texts`); it is the same rule, not
+ * a second one.
+ */
+export function normaliseProse(value: string): string {
   return value
     .toLowerCase()
     .normalize('NFKD')

@@ -1336,3 +1336,25 @@ ranking guards and edition re-read in
 `tests/services/study-chat-prompts.test.ts`, and the address in
 `tests/seo/study-conversation-address.test.ts`. Do not delete one of these tests
 to make a change pass; a count that falls without a replacement is a regression.
+
+**Dated addition, 2026-12-04, historical-timeline quotations (after the section
+above).** The timeline panel at `app/search` → *Historical Timeline* has no
+stored answer and no badge, so it does not use the Ask rule of annotating an
+unverified claim. Its rule is stronger: **a quotation is shown only when
+`historical_texts` holds it, and `historical_texts.author` names the writer.**
+`lib/services/historical-quote-verification.ts` resolves the author against
+`author` (never `translator`), folds with the Ask `normaliseProse` plus digit
+stripping, and keeps a sentence only when it is a normalized substring of that
+author's rows; an ellipsis is checked as its segments. A miss is removed from
+`event.quotes` and kept as a plain `event.summaries` sentence under "Model
+summary" (wrapping quotation marks stripped), with no `— Author, Work`; an
+`author-mismatch` is dropped; a read error drops the quotation, never the page;
+the cap is 16 quotations and a 6 s budget. Measured 2026-12-04: 63 real model
+quotations, **0 kept** (45 `text-not-found`, 18 `author-not-in-corpus`), while
+two direct corpus sentences verify; Calvin's *Institutes* III.11.2 is a faithful
+modernization the exact check must drop, which is why the miss is reframed
+rather than fuzzy-matched. Do not loosen the check into a paraphrase matcher and
+do not print a miss as a quotation. Evidence:
+`docs/audits/2026-12-04-nonsense-audit.md` §13; tests
+`tests/services/historical-quote-verification.test.ts` and
+`tests/components/historical-timeline.test.ts`.

@@ -10,7 +10,7 @@ import { Clock, BookOpen, Users, Search, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { renderMarkdown } from '@/lib/utils/markdown';
 
-interface TimelineEvent {
+export interface TimelineEvent {
   era: string;
   period: string;
   year?: number;
@@ -21,6 +21,11 @@ interface TimelineEvent {
     text: string;
     work: string;
   }>;
+  /**
+   * Sentences the corpus could not substantiate. They are the model's own
+   * summary and are rendered without quotation marks or attribution.
+   */
+  summaries?: string[];
 }
 
 interface Props {
@@ -233,6 +238,34 @@ export function HistoricalTimeline({ passage: initialPassage = '', era: initialE
   }
 
   return (
+    <HistoricalTimelineView
+      passage={inputPassage}
+      timeline={timeline}
+      onReset={() => {
+        setInputPassage('');
+        setTimeline([]);
+        setError(null);
+      }}
+    />
+  );
+}
+
+/**
+ * The successful timeline. Kept as its own export so the "no quotations
+ * survives verification" state is rendered by a test rather than asserted from
+ * the source: an event whose `quotes` array is empty prints no quotation block
+ * and no attribution.
+ */
+export function HistoricalTimelineView({
+  passage,
+  timeline,
+  onReset,
+}: {
+  passage: string;
+  timeline: TimelineEvent[];
+  onReset: () => void;
+}) {
+  return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
@@ -240,18 +273,15 @@ export function HistoricalTimeline({ passage: initialPassage = '', era: initialE
             <div className="flex-1">
               <CardTitle className="flex items-center gap-2 font-serif text-accent">
                 <Clock className="h-5 w-5" />
-                Historical Harmony: {inputPassage}
+                Historical Harmony: {passage}
               </CardTitle>
+              <p className="text-xs text-muted-foreground mt-1">
+                Quotations are checked against Veritas&rsquo;s library of Christian
+                writings. Text the library does not contain appears as the model&rsquo;s
+                summary, not as a quotation.
+              </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setInputPassage('');
-                setTimeline([]);
-                setError(null);
-              }}
-            >
+            <Button variant="outline" size="sm" onClick={onReset}>
               New Search
             </Button>
           </div>
@@ -260,13 +290,13 @@ export function HistoricalTimeline({ passage: initialPassage = '', era: initialE
           <div className="relative">
             {/* Timeline line */}
             <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-accent/20"></div>
-            
+
             <div className="space-y-8">
               {timeline.map((event, idx) => (
                 <div key={idx} className="relative pl-20">
                   {/* Timeline dot */}
                   <div className="absolute left-6 w-4 h-4 rounded-full bg-accent border-4 border-background"></div>
-                  
+
                   {/* Event content */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
@@ -275,9 +305,9 @@ export function HistoricalTimeline({ passage: initialPassage = '', era: initialE
                         <span className="text-sm text-muted-foreground">{event.year} AD</span>
                       )}
                     </div>
-                    
+
                     <h3 className="font-serif text-lg font-medium">{event.era}</h3>
-                    
+
                     {event.events.length > 0 && (
                       <div className="space-y-1">
                         <p className="text-sm font-semibold">Key Events:</p>
@@ -288,7 +318,7 @@ export function HistoricalTimeline({ passage: initialPassage = '', era: initialE
                         </ul>
                       </div>
                     )}
-                    
+
                     {event.theologians.length > 0 && (
                       <div className="space-y-1">
                         <p className="text-sm font-semibold flex items-center gap-1">
@@ -304,7 +334,18 @@ export function HistoricalTimeline({ passage: initialPassage = '', era: initialE
                         </div>
                       </div>
                     )}
-                    
+
+                    {event.summaries && event.summaries.length > 0 && (
+                      <div className="space-y-1 mt-4">
+                        <p className="text-sm font-semibold">Model summary</p>
+                        {event.summaries.map((summary, i) => (
+                          <p key={i} className="text-sm text-muted-foreground">
+                            {summary}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+
                     {event.quotes && event.quotes.length > 0 && (
                       <div className="space-y-2 mt-4">
                         {event.quotes.map((quote, i) => (
@@ -346,6 +387,7 @@ function parseHistoricalResponse(text: string): TimelineEvent[] {
           events: Array.isArray(event.events) ? event.events : [],
           theologians: Array.isArray(event.theologians) ? event.theologians : [],
           quotes: Array.isArray(event.quotes) ? event.quotes : [],
+          summaries: Array.isArray(event.summaries) ? event.summaries : [],
         }));
       }
     }

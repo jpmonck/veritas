@@ -867,3 +867,256 @@ re-parsed after the edit, so `tests/i18n/catalogue-guard.test.ts` stays green.
   docs-page strings including "Peer Review Simulator", which describes a tool
   that does not exist. It is dead weight, not a rendered claim, and deleting a
   700-key namespace is a separate change.
+
+## 13. Historical-timeline quotations are verified against the corpus, then reframed (2026-12-04)
+
+§12.5 recorded this surface as an honest limit: `app/api/research/historical/route.ts`
+returned the model's JSON verbatim and `components/historical-timeline.tsx`
+printed every `quotes[]` entry as an italic sentence with `— Author, Work`.
+The hard-coded fallback was already gone, but a live model could still put
+invented words in Augustine's mouth and give them a plausible work title. This
+pass closes that limit.
+
+### 13.1 The rule and the mechanism
+
+There is no stored answer and no verification badge on this panel, so the Ask
+rule ("annotate, never silently delete, because the unverified claim is evidence
+for the next reader") does not fit. The rule that fits is the one the
+quotation block itself can carry:
+
+> A quotation is shown only when the stored corpus holds it, and the named
+> writer must own it.
+
+`lib/services/historical-quote-verification.ts` implements it against
+`historical_texts`; `verifyTimelineAnalysis` rewrites the model's JSON. The route
+calls it before responding and declares `maxDuration = 60`; the verification
+budget is **6 s**, well inside the route's ceiling, and every failure path drops
+rather than throws.
+
+The matching rule reuses Ask rather than inventing a second one:
+
+- `normaliseProse` is now exported from `lib/services/general-verification.ts`.
+  The historical verifier folds text with it and additionally strips digits, so
+  a verse or section number between two words cannot split a sentence the
+  corpus prints.
+- The author is resolved against `historical_texts.author` only — **never**
+  `translator`, the 19th-century trap the repo records. A name no author carries
+  is `author-not-in-corpus` and the quotation is dropped.
+- A quotation is kept only when the whole normalized sentence (an ellipsis is
+  checked as its segments, exactly as Ask checks one) is a substring of a row
+  by that author.
+- Two reads go out together per quotation:
+  - the **author-scoped** read — `.in('author', authors)`,
+    `.ilike('full_text', pattern)` — is the evidence, and decides whether the
+    quotation is kept;
+  - the **whole-corpus** read — the same pattern without an author filter — is
+    only the diagnostic that distinguishes a misattribution from an absent
+    sentence.
+  The pattern is the first five distinct content words of three or more
+  characters, joined by `%`.
+
+The first implementation used only the whole-corpus read. A live positive
+control then failed: the Julian of Norwich triple was outside the first 60 rows
+that pattern matched, so a real quotation was falsely dropped. The author-scoped
+read fixed it, and `tests/services/historical-quote-verification.test.ts` pins
+the case (`keeps a sentence ... even when the broad read truncates before it`).
+The diagnostic read's 60-row cap is still a cap: when it truncates before the
+owning row, a misattribution is reported as `text-not-found` rather than
+`author-mismatch`. Both reasons drop, so the reader-facing outcome is the same.
+
+### 13.2 Display: Option B, with the measurement
+
+Option A (verify and drop, leaving only the event summary and theologians) was
+tested first. It is too destructive for this input, for a measured reason.
+
+A real DeepSeek run over six passages (`John 3:16`, `grace`, `justification`,
+`the Trinity`, `Romans 8:28`, `the Lord's Supper`; `deepseek-chat`,
+`temperature: 0.3`, `max_tokens: 3000`) produced **63 quotations**. Verified
+with the shipped code and the full 6 s budget:
+
+| Passage | Quotations | Kept | Dropped: `text-not-found` | Dropped: `author-not-in-corpus` |
+| --- | ---: | ---: | ---: | ---: |
+| John 3:16 | 12 | 0 | 8 | 4 |
+| grace | 12 | 0 | 9 | 3 |
+| justification | 8 | 0 | 6 | 2 |
+| the Trinity | 12 | 0 | 9 | 3 |
+| Romans 8:28 | 8 | 0 | 6 | 2 |
+| the Lord's Supper | 11 | 0 | 7 | 4 |
+| **Total** | **63** | **0** | **45** | **18** |
+
+The match rate is **0 / 63 (0.0 %)**. No read errors and no truncation: the
+largest timeline had 12 quotations, under the 16 cap. The 18
+`author-not-in-corpus` rows name Karl Barth (6), Dietrich Bonhoeffer (5),
+Rudolf Bultmann, Karl Rahner, Jürgen Moltmann, Jacob Arminius (2), Huldrych
+Zwingli and Ratramnus of Corbie — writers the 42-author library does not hold.
+The 45 `text-not-found` rows are quotations by writers it does hold, in wording
+it does not print.
+
+The machinery does keep a real one. Two direct controls, both sentences the
+corpus holds, return `verified: true`:
+
+```json
+{
+  "quote": {
+    "author": "Julian of Norwich",
+    "work": "Revelations of Divine Love",
+    "text": "All shall be well, and all shall be well, and all manner of thing shall be well."
+  },
+  "verified": true,
+  "matchedAuthor": "Julian of Norwich",
+  "matchedWork": "Revelations of Divine Love"
+}
+{
+  "quote": {
+    "author": "Thomas Aquinas",
+    "work": "Summa Theologica",
+    "text": "The presence of Christ's true body and blood in this sacrament cannot be detected by sense, nor understanding, but by faith alone, which rests upon Divine authority."
+  },
+  "verified": true,
+  "matchedAuthor": "Thomas Aquinas",
+  "matchedWork": "Summa Theologica"
+}
+```
+
+The reason to prefer Option B is not that all 63 are inventions. It is that the
+verifier cannot tell a faithful modernization from an invention at the string
+level, and the corpus's public-domain translations differ from what a model
+writes. The measured example is Calvin's definition of justification. The model
+wrote:
+
+> We explain justification simply as the acceptance with which God receives us
+> into his favor as righteous men. And we say that it consists in the remission
+> of sins and the imputation of Christ's righteousness.
+
+The corpus holds the same locus, *Institutes* III.11.2, in the 19th-century
+translation:
+
+> Thus we simply explain justification to be an acceptance, by which God
+> receives us into his favour, and esteems us as righteous persons; and we say
+> that it consists in the remission of sins and the imputation of the
+> righteousness of Christ.
+
+The query that found the row was the author-scoped read:
+
+```sql
+select author, work_title,
+       substring(full_text from position('acceptance' in lower(full_text)) - 300 for 900) as t
+from public.historical_texts
+where author = 'John Calvin'
+  and full_text ilike '%we%explain%justification%simply%as%'
+limit 5;
+```
+
+The row is real; the model's sentence is a faithful modernization. It fails the
+exact check on `favour`/`favor`, `esteems us as righteous persons`/`as righteous
+men`, `the righteousness of Christ`/`Christ's righteousness` and clause order.
+A fuzzy matcher that accepted this would also accept invented paraphrases, which
+is the failure this module exists to stop. Dropping the sentence outright
+(Option A) would erase a substantively correct account of Calvin. So the miss is
+**reframed**: the sentence moves to `event.summaries`, rendered under "Model
+summary" with no quotation marks and no `— Author, Work`. The reader sees the
+substance, and the panel does not claim Calvin said those words.
+
+That is Option B, chosen on the measurement above. The verified controls show
+the exact check is not vacuous; the Calvin case shows why it cannot be loosened
+into a paraphrase detector.
+
+### 13.3 Attribution
+
+The author half is tested directly. A real corpus sentence —
+Augustine's "Give what thou commandest and command what thou wilt" — attributed
+to Martin Luther's *Table Talk* returns:
+
+```json
+{
+  "verified": false,
+  "reason": "author-mismatch",
+  "matchedAuthor": "John Calvin",
+  "matchedWork": "Commentary on Genesis"
+}
+```
+
+Calvin quotes Augustine's sentence in his Genesis commentary, so the broad read
+reports the row it found; the named writer is neither Calvin nor Augustine, so
+the quotation is dropped. The same sentence attributed to Augustine verifies.
+A second misattribution, Julian's triple attributed to Augustine, is dropped as
+`text-not-found` because the 60-row diagnostic read truncates before Julian's
+row; it is still dropped, and the reader-facing outcome is identical.
+
+### 13.4 The UI
+
+`components/historical-timeline.tsx` gained `TimelineEvent.summaries`, a "Model
+summary" block, and one reader-facing line in the header:
+
+> Quotations are checked against Veritas's library of Christian writings. Text
+> the library does not contain appears as the model's summary, not as a
+> quotation.
+
+There is no badge and no "unverified" label. The verified quote block is
+unchanged. `parseHistoricalResponse` reads `summaries`; an event whose `quotes`
+array is empty renders no quotation block and no attribution. `asSummary`
+strips wrapping quotation marks from a reframed sentence, so a summary cannot
+arrive looking like a citation. `HistoricalTimelineView` is exported so the
+empty-quote state is rendered by a test rather than asserted from the source.
+
+### 13.5 Tests and gates
+
+`tests/services/historical-quote-verification.test.ts` — **17 tests**: a match
+is kept; an absent sentence is dropped; a match the broad read truncates is
+still kept; a misattribution is dropped with `author-mismatch`; an author read
+error is `read-error`; a diagnostic read error is a miss, not an error; an
+unknown writer is `author-not-in-corpus`; an ellipsis is checked as segments;
+the translator column is never read; an empty list makes no read; the pattern
+is bounded; a wrapped summary loses its quotation marks; the timeline keeps the
+verified quote and reframes the miss; the reframed sentence carries no work
+title; an empty quote list renders nothing; non-JSON passes through unchanged;
+a verifier fault strips every quote rather than returning the unchecked JSON.
+
+`tests/components/historical-timeline.test.ts` — **4 tests** with
+`renderToStaticMarkup`: no quotes prints no quotation block and no dash; a
+verified quote renders with author and work; an unverified sentence renders as
+"Model summary" without attribution or italics; the library disclosure is
+present.
+
+Measured gates:
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,598 passed in 304 files** (4,577 + 21).
+- `npx vitest run tests/seo/` — **146 passed in 16 files**, unchanged.
+- `npm run lint` — **60 errors / 248 warnings**, unchanged.
+- `docs/OPEN_TASKS.md` — ≤ 90 lines.
+- **The URL set did not change**, so the sitemap was not re-measured: no route,
+  no `STATIC_ROUTES` entry and no `DOC_PATHS` entry moved. The standing
+  measurement is still **29,151** `<loc>`, md5 `48751bd1…`, from §9.3.
+
+### 13.6 Honest limits
+
+- The check is a citation check, not a paraphrase detector. A faithful
+  modernization and an invention both fail it, which is why the miss is
+  reframed rather than discarded. A reader who wants the corpus's exact words
+  can follow the author/work link the panel already shows in Key Voices; the
+  panel does not fake the words.
+- The whole-corpus diagnostic read is capped at 60 rows. When a common pattern
+  truncates before the owning row, a misattribution is labelled
+  `text-not-found` instead of `author-mismatch`. Both drop; only the audit's
+  reason is less precise.
+- At most 16 quotations are checked. A reply with more has its surplus dropped
+  without reframing; the report's `truncated` field counts it. The measured
+  replies were 8-12, under the cap.
+- The author resolution is a folded word match against `historical_texts.author`.
+  "Augustine" resolves to "Augustine of Hippo", but a writer outside the
+  42-author library is dropped even when the sentence is real elsewhere. That is
+  the library's boundary, and the dropped sentence still appears as a summary.
+- Only quotations are verified. The model's eras, years, events and theologian
+  chips are not; the disclosure is about quotations, not a claim that every
+  other field is sourced.
+- The corpus is public-domain translations. A model quoting a modern
+  translation of a held author is dropped even if the underlying sentence is
+  genuine. Reframing is the honest display for that case.
+
+### 13.7 The invariant pinned
+
+`AGENTS.md` gains a dated paragraph: a quotation is shown only when the corpus
+holds it, and the author must own it; an unverified sentence is the model's
+summary, never a quotation with an attribution. The `historical_texts` reader is
+read-only; no quotation was seeded and no migration was applied.

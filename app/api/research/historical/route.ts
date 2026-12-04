@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { verifyTimelineAnalysis } from '@/lib/services/historical-quote-verification';
+
+// The model call is the long part of this route; the quotation check is a
+// bounded 6 s tail inside this ceiling, not a second request.
+export const maxDuration = 60;
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 
@@ -100,7 +105,14 @@ For each era, provide:
     }
 
     const dsJson = (await dsResponse.json()) as any;
-    const analysis = dsJson?.choices?.[0]?.message?.content ?? '';
+    const raw = dsJson?.choices?.[0]?.message?.content ?? '';
+
+    // A quotation is shown only when the stored corpus holds it and the writer
+    // named owns it. Unverified quotations are removed from the timeline
+    // rather than labelled, because this panel has no storage and no badge in
+    // which a caveat could live. A corpus read error drops the quotation, not
+    // the timeline: the verifier is bounded and never throws.
+    const { analysis } = await verifyTimelineAnalysis(raw);
 
     return NextResponse.json({
       success: true,
