@@ -409,8 +409,9 @@ export default function SermonGeneratorGuide() {
                 <SearchControl category="content" tab="sermon">
                   <Button type="submit" className="bg-primary text-primary-foreground">Generate Your First Sermon</Button>
                 </SearchControl>
-                <Button variant="outline">Watch Sermon Generator Tutorial</Button>
-                <Button variant="outline">Plan a Sermon Series</Button>
+                <Button variant="outline" asChild>
+                  <Link href="/create">Plan a Sermon Series</Link>
+                </Button>
               </div>
             </CardContent>
           </Card>

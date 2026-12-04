@@ -344,8 +344,9 @@ export default function ExegesisLabGuide() {
                 <SearchControl category="research" tab="exegesis">
                   <Button type="submit" className="bg-primary text-primary-foreground">Open Exegesis Lab</Button>
                 </SearchControl>
-                <Button variant="outline">Watch Lab Tutorial</Button>
-                <Button variant="outline">Try Practice Exercise</Button>
+                <Button variant="outline" asChild>
+                  <Link href="/word-study">Try Practice Exercise</Link>
+                </Button>
               </div>
             </CardContent>
           </Card>

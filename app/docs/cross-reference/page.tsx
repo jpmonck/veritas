@@ -26,10 +26,6 @@ export default function CrossReferenceMappingGuide() {
                   <div className="flex items-center flex-wrap gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center">
                       <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-                      Connection Types: 12+ categories
-                    </span>
-                    <span className="flex items-center">
-                      <span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
                       Perfect for: Thematic research, sermon series
                     </span>
                     <span className="flex items-center">
@@ -483,7 +479,6 @@ export default function CrossReferenceMappingGuide() {
                 <SearchControl category="research" tab="cross-references">
                   <Button type="submit" className="bg-primary text-primary-foreground">Open Cross-Reference Mapper</Button>
                 </SearchControl>
-                <Button variant="outline">Watch Mapping Tutorial</Button>
                 <Link href="/community">
                   <Button variant="outline">Explore Community Maps</Button>
                 </Link>
@@ -502,9 +497,6 @@ export default function CrossReferenceMappingGuide() {
               </Link>
               <Link href="/docs/historical-timeline" className="text-accent hover:text-accent/80 transition-colors">
                 Historical Timeline Usage →
-              </Link>
-              <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                Features Overview →
               </Link>
             </div>
           </div>

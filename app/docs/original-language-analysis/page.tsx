@@ -132,7 +132,7 @@ export default function OriginalLanguageAnalysisGuide() {
                         <p className="text-sm text-accent font-semibold">λόγος (logos)</p>
                         <p className="text-xs text-muted-foreground">Definition: word, speech, message, reason, account</p>
                         <p className="text-xs text-muted-foreground">
-                          Usage: 330x in NT • Common in John (40x) • Key theological term
+                          Usage: 332x in the Greek New Testament • John 40x • Acts 65x • Key theological term
                         </p>
                       </CardContent>
                     </Card>
@@ -147,7 +147,7 @@ export default function OriginalLanguageAnalysisGuide() {
                       <CardContent className="p-3">
                         <p className="text-sm text-purple-600 dark:text-purple-400 font-semibold">Word Usage Patterns</p>
                         <p className="text-xs text-muted-foreground">
-                          • 45% in John&apos;s writings • 22% in Pauline epistles • 15% in Synoptic Gospels
+                          • Acts 65 • John 40 • Matthew 33 • Luke 32 • Mark 24
                         </p>
                       </CardContent>
                     </Card>

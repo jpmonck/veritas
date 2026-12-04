@@ -295,9 +295,6 @@ export default function ComparativeTheologyToolsGuide() {
               <Link href="/docs/calvin-luther" className="text-accent hover:text-accent/80 transition-colors">
                 Reformation Theologians →
               </Link>
-              <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                Features Overview →
-              </Link>
             </div>
           </div>
         </article>

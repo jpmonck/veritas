@@ -78,15 +78,12 @@ export const STATIC_ROUTES: SitemapRoute[] = [
   { path: '/translate', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/create', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/for-pastors', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/for-scholars', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/for-students', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/research-guides', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/research-guides/grammatical-historical', changeFrequency: 'yearly', priority: 0.6 },
   { path: '/research-guides/historical-timeline', changeFrequency: 'yearly', priority: 0.6 },
   { path: '/research-guides/intertextual-analysis', changeFrequency: 'yearly', priority: 0.6 },
   { path: '/research-guides/word-studies', changeFrequency: 'yearly', priority: 0.6 },
-  { path: '/scholarly-papers', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/scholarly-papers/ai-theological-exegesis', changeFrequency: 'yearly', priority: 0.6 },
   { path: '/documentation', changeFrequency: 'monthly', priority: 0.6 },
   // Provenance: which lexicon each entry comes from, and under what licence.
   // It is the page that makes the corpus claims checkable, which is the
@@ -102,13 +99,13 @@ export const STATIC_ROUTES: SitemapRoute[] = [
     path: '/blog/why-original-languages',
     changeFrequency: 'yearly',
     priority: 0.6,
-    lastModified: '2024-01-15',
+    lastModified: '2026-11-26',
   },
   {
     path: '/blog/ai-theological-integrity',
     changeFrequency: 'yearly',
     priority: 0.6,
-    lastModified: '2024-01-18',
+    lastModified: '2026-11-26',
   },
   { path: '/education/systematic-theology', changeFrequency: 'monthly', priority: 0.6 },
 ]

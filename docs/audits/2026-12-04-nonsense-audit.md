@@ -283,4 +283,191 @@ Measured on the final tree, after the code changes and the clean rebuild:
   source.
 - **The fabricated-content cluster remains served.** The open row records it; this
   pass did not remove the pages or re-attribute the bylines, because that is a content
-  decision with a sitemap consequence.
+  decision with a sitemap consequence. **Superseded by §9, 2026-12-04.**
+
+## 9. Removal pass, 2026-12-04
+
+This section supersedes §4. Every fabrication below was removed rather than
+reworded, and nothing invented was put in its place. The measurements are from
+the same day, against the live project through the service-role PostgREST
+endpoint (`POSTGRES_URL` is stale for `psql`, per `AGENTS.md`).
+
+### 9.1 The removals
+
+- **`/scholarly-papers` and `/scholarly-papers/ai-theological-exegesis` —
+  deleted.** The listing opened `Artificial Intelligence in Theological
+  Exegesis: A New Paradigm for Biblical Scholarship — 2024 — Dr. Michael Chen,
+  Divinity University`, and the detail page repeated
+  `94.3% accuracy in original language parsing and 88.7% precision in
+  cross-reference identification`, `87 intertextual connections`,
+  `96.2% accuracy in verb parsing, 94.1% in noun declension identification, and
+  89.7% in particle classification`, a DOI `10.1234/veritas.2024.001`, and a
+  **Submit Paper** button with no handler. Every author, institution, result and
+  DOI was invented; no table, git object or audit holds them. The route and both
+  sitemap entries are gone, so the URLs now 404.
+- **`/for-scholars` — deleted.** Its four cards promised
+  `Automated literature review assistance`, `Citation and bibliography
+  generation`, `Advanced statistical analysis of biblical texts`, `Textual
+  variant comparison algorithms`, `Source criticism automation`, `Research team
+  coordination tools`, `Peer networking with specialists`, `Grant collaboration
+  matching`, `Publication impact tracking` and an inert **Inquire About
+  Partnerships** button. None exists; the page had no other content. It 404s and
+  its footer link, sitemap entry and locale keys are removed.
+- **`/for-pastors` — rewritten around six tools that exist.** The deleted text
+  is the three-stat card `10-15 Hours Saved Weekly`, `40-60 Hours Monthly for
+  Pastoral Care`, `100% Theological Accuracy Maintained`; nine `Saves
+  {timeSaved}` badges (`5-10 hours/week`, `2-3 hours/week`, `3-4 hours/week`,
+  `2 hours/week`, `1-2 hours/week`, `Emergency tool`, `1 hour/day`,
+  `30 minutes/day`, `Preparation time`); the two testimonials `- Pastor Mark
+  Johnson` and `- Rev. Sarah Williams`; and nine `<Button>Try Now</Button>`
+  controls with no `href` and no `onClick`. What remains is Sermon Generator
+  (`/create?tab=sermon`), Exegetical Research (`/word-study`), Content Calendar
+  (`/create?tab=calendar`), Newsletter Builder (`/create?tab=newsletter`),
+  Devotional Generator (`/create?tab=devotional`) and Crisis Response
+  (`/create?tab=crisis`), each a real `Link`. The four cards whose tool does not
+  exist (Illustration Database, Small Group Resources, Prayer Guide Creator,
+  Pastoral Counseling) are gone rather than relinked to something else.
+- **`/for-students` — rewritten around six tools that exist.** Deleted: the
+  `Free for Verified Students` / `Priority Support` / `Mentorship` package (the
+  app runs no student programme and `Apply for Student Access` had no handler),
+  the `Student Spotlight` testimonials from `Joshua Miller, MDiv Student,
+  Divinity University` and `Rebecca Chen, Theology Major, Global Seminary`, and
+  the three tools with no implementation (Theology Exam Prep, Concept Mapper,
+  Group Study Planner, Flashcard Generator, Ministry Skill Builder, Vocational
+  Discernment — six). The page now links Academic Tools, Original Language
+  Courses, Word Studies, Passage Research, Devotional Generator and the
+  Historical Theology library.
+- **Both `/blog` posts keep their substance and lose the persona.** The
+  exegesis is corpus-grounded — John 21:15–17 prints `G25` in verses 15–16 and
+  `G5368` in 15–17 in `greek_occurrences`, and Genesis 2:7 prints the
+  אָדָם/אֲדָמָה wordplay — so the essays stay. Removed: `By Dr. Michael Chen`,
+  `By Dr. Sarah Rodriguez`, the fabricated `January 15, 2024` and
+  `January 18, 2024` dates (the files were added in `0f6570c` on 2025-11-01), and
+  the inert `Read Our AI Ethics Statement` button. The index and the sitemap
+  now carry the git add date (2025-11-01) and last-modified 2026-11-26.
+- **`/docs/features-overview` — deleted.** A feature catalogue that named
+  `API Access`, `Wedding Ceremony Builder`, `Funeral Message Assistant`,
+  `Baptism/Confirmation Prep`, `Infographic Creator`, `Timeline Generator`,
+  `Social Media Graphics`, `Flashcard generators, quiz creators`, and counted
+  `50+ Tools & Features`, `5 Main Categories`, `20+ Content Types`. Six of the
+  entries correspond to no route or component; the counts are not derivable.
+  The one true figure, `6 AI Theologians`, is already stated on `/search`, where
+  all six are mounted. The route, its `DOCS_PAGES` entry and nine cross-links
+  are removed.
+- **`/docs/user-interface` — deleted.** A 360-line tour of a navigation
+  (`Research / Content / Study / Theologians / Tools`) and a `Text Panel (25%) /
+  Analysis Panel (50%) / Connections Panel (25%)` layout the app does not have,
+  ending in inert **Take Interactive Tour** and **Download Cheat Sheet**
+  buttons. It was a description of a different interface, not a guide to this
+  one.
+- **Unmounted demo chain — deleted.** `components/testimonials.tsx`,
+  `components/testimonials-section.tsx`, `components/nuclear-semantic-search.tsx`,
+  `components/word-study-panel.tsx` (the unreferenced modal),
+  `lib/services/enhanced-bible-service.ts` and its exclusive dependency
+  `lib/services/word-cross-references.ts`, which carried
+  `semanticSimilarity: 0.85 + Math.random() * 0.14, // Simulated similarity
+  score` and   `strongsNumber: 'H0726'` beside `originalWord: 'אֲדֹנָי'` (the
+  corpus row is **H136**; H726 is אֲרוֹמִי). Nothing imported the chain after
+  the modal was removed, so no reader saw it.
+- **Inert documentation buttons.** `Watch Lab Tutorial`, `Browse Templates`,
+  `Watch Mapping Tutorial`, `Watch Sermon Generator Tutorial`,
+  `Watch Video Tutorials` and the two on the deleted UI tour were removed;
+  `View Sample Conversations` and `Compare with Other Theologians` link to
+  `/search`, `Try Practice Exercise` to `/word-study`, `Plan a Sermon Series`
+  to `/create`, and `Suggest a Guide` to `/community`.
+
+### 9.2 Substantiation table
+
+Every named human, institution, percentage and count met on the swept surfaces.
+"Fabricated" means nothing in the repo or corpus supports it and it was deleted;
+"stale" means a real measurement had moved and was corrected.
+
+| Claim | Surface | Verdict | Evidence |
+| --- | --- | --- | --- |
+| Dr. Michael Chen, Divinity University | `/scholarly-papers`, `/blog` | fabricated | no such person or institution in the repo; deleted |
+| Prof. Sarah Rodriguez, Global Seminary Network | `/scholarly-papers` | fabricated | same; deleted |
+| Dr. James Wilson, Theological Research Institute | `/scholarly-papers` | fabricated | same; deleted |
+| Dr. Emily Zhang, Divinity University | `/scholarly-papers` | fabricated | same; deleted |
+| Pastor Mark Johnson | `/for-pastors` | fabricated | invented testimonial; deleted |
+| Rev. Sarah Williams | `/for-pastors` | fabricated | invented testimonial; deleted |
+| Joshua Miller, Divinity University | `/for-students` | fabricated | invented student; deleted |
+| Rebecca Chen, Global Seminary | `/for-students` | fabricated | invented student; deleted |
+| 94.3 %, 88.7 %, 87 intertextual, 96.2 %, 94.1 %, 89.7 % | `/scholarly-papers` | fabricated | no benchmark in the repo; deleted with the route |
+| 10-15 hours/week, 40-60 hours/month, 100 % accuracy | `/for-pastors` | fabricated | unsourced; deleted |
+| Nine per-tool `timeSaved` figures | `/for-pastors` | fabricated | unsourced; deleted |
+| 50+ tools, 5 categories, 20+ content types | `/docs/features-overview` | unattributable | not derivable from the routes; page deleted |
+| 6 AI Theologians | `/docs/features-overview` | substantiated | six components mounted at `/search` (Augustine, Calvin, Luther, Aquinas, Athanasius, Origen) |
+| 45 % John / 22 % Pauline / 15 % Synoptic for λόγος | `/docs/original-language-analysis` | fabricated | measured `G3056` = 332: Acts 65, John 40, Matthew 33, Luke 32, Mark 24 |
+| 330x λόγος | `/docs/original-language-analysis` | stale | measured 332 in `greek_occurrences`; corrected |
+| 155x χάρις | `/research-guides/word-studies` | stale | measured `G5485` = 157; corrected |
+| 116x ἀγάπη | `/research-guides/word-studies` | substantiated | measured `G26` = 116; kept |
+| 243x πίστις | `/research-guides/word-studies` | substantiated | measured `G4102` = 243; kept |
+| 41,678 lexicon entries | `/` metadata | stale | `lexicon_reference_entries` = 40,678; corrected |
+| January 15/18, 2024 | `/blog` | fabricated | file add commit `0f6570c` is 2025-11-01; replaced |
+| 8+ podcast types | `/docs/podcast-scripts` | unattributable | the generator has 3 formats, 4 lengths, 6 audiences; badge removed |
+| 15+ content formats | `/docs/blog-content` | unattributable | the generator has 4 article formats; badge removed |
+| 12+ connection types | `/docs/cross-reference` | unattributable | `cross_references` has one stored type per row; badge removed |
+| "about 75 % of the time" (Whitaker's Words) | `components/latin-hover.tsx` | attributable | Whitaker's own `ADDONS.LAT` header, recorded in `docs/audits/2026-11-18-latin-lemma-hover.md` (lines 59–60); kept |
+| 29,156 sitemap URLs | `AGENTS.md`, `OPEN_TASKS.md` | stale | five static surfaces removed; measured **29,151** |
+
+The remaining named people on the swept surfaces are historical (the church
+fathers on `/scholar`, `/explore` and the library) and are substantiated by
+`historical_texts` (79 works); the remaining percentages are the three the
+2026-11-18 Latin audit records from Whitaker's own header.
+
+### 9.3 URLs, sitemap and files
+
+Removed URLs (5): `/scholarly-papers`,
+`/scholarly-papers/ai-theological-exegesis`, `/for-scholars`,
+`/docs/features-overview`, `/docs/user-interface`.
+
+Measured on a local production build (`npm run build`, then `next start` on
+port 3111):
+
+```
+loc 29,151   unique 29,151   query 0   bytes 4,844,499   md5 48751bd1…
+```
+
+That is the 29,156 of 2026-12-03 minus the five static surfaces; the corpus
+terms are unchanged (14,362 entry pages + 43 browse + 4,347 other + 121 works
+and authors + 10,278 sections). Files updated with the new total or the removed
+links: `AGENTS.md` (dated correction), `docs/OPEN_TASKS.md`,
+`lib/seo/sitemap-sources.ts`, `lib/seo.ts`, `components/trust-footer.tsx`,
+`app/documentation/page.tsx`, eight `/docs/*` "continue reading" cards,
+`app/sitemap.ts` consumers through `STATIC_ROUTES`, all five
+`locales/*/footer.json`, `scripts/audit-site-crawl.mjs`,
+`tests/components/footer-localisation.test.ts`, and the new
+`tests/content/marketing-honesty.test.ts`.
+
+### 9.4 Gates
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,568 passed in 302 files** (the 4,565/301 baseline
+  plus the net +3 from dropping three assertions that pinned the deleted modal
+  and adding six honesty assertions).
+- `npm run lint` — **60 errors / 248 warnings**, against the 61/258 baseline
+  (the deleted files carried one error and ten warnings; no new error).
+- `npx vitest run tests/seo/` — **142 passed in 16 files**.
+- `docs/OPEN_TASKS.md` — 90 lines.
+
+### 9.5 Honest limits
+
+- **The substantiation is repo-and-corpus evidence, not external fact
+  checking.** "Fabricated" means no page, table, git object or audit supports
+  the claim. The blog dates are the git add date, which is the repository's
+  record, not a publication record.
+- **Reading times stay estimates.** `8 min read` and `10 min read` are not
+  measured; they are presentation, not corpus statistics, and were left.
+- **The docs still carry stale navigation prose.** `Content → Podcast Studio`,
+  `Content → Writing Studio` and similar step lists predate the current
+  `/create` tabs. They describe the wrong menu, not a nonexistent person or a
+  false number, and were not rewritten in this pass.
+- **`/docs/theological-debate` and `/docs/comparative-theology` describe an
+  absent feature but say so** (`Veritas has no debate simulator`) and are
+  `noindex`; they were kept as design notes, not deleted.
+- **The Whitaker 75 % is third-party.** It is substantiated by the vendor's own
+  header as recorded in the 2026-11-18 audit, not re-measured here.
+- **The authenticated surfaces are not covered.** `/settings`, stored study
+  threads and form submissions were not rendered; the sweep is the public
+  marketing and guide routes named in the brief.
+

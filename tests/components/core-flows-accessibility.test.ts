@@ -22,7 +22,6 @@ function source(path: string): string {
 }
 
 const authModal = source('components/auth-modal.tsx')
-const wordPanel = source('components/word-study-panel.tsx')
 const navigation = source('components/navigation.tsx')
 const chapterPassage = source('components/chapter-passage.tsx')
 const hero = source('components/hero-section.tsx')
@@ -71,26 +70,6 @@ describe('the auth modal', () => {
 
   it('labels the close control', () => {
     expect(authModal).toMatch(/aria-label=\{t\('auth\.modal\.close', 'Close'\)\}/)
-  })
-})
-
-describe('the word-study panel', () => {
-  it('is a labelled modal dialog with a named close button', () => {
-    expect(wordPanel).toMatch(/role="dialog"/)
-    expect(wordPanel).toMatch(/aria-modal="true"/)
-    expect(wordPanel).toMatch(/aria-labelledby=\{titleId\}/)
-    expect(wordPanel).toContain('aria-label="Close word studies"')
-  })
-
-  it('closes on Escape, traps Tab and returns focus', () => {
-    expect(wordPanel).toMatch(/event\.key === 'Escape'/)
-    expect(wordPanel).toContain("event.key !== 'Tab'")
-    expect(wordPanel).toContain('restoreFocusRef.current?.focus()')
-  })
-
-  it('announces loading instead of spinning silently', () => {
-    expect(wordPanel).toMatch(/role="status"/)
-    expect(wordPanel).toContain('Loading word studies')
   })
 })
 

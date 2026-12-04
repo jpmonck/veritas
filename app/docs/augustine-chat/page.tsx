@@ -372,8 +372,12 @@ export default function AugustineChatGuide() {
                 <SearchControl category="theologians" tab="theologians">
                   <Button type="submit" className="bg-primary text-primary-foreground">Start Chatting with Augustine</Button>
                 </SearchControl>
-                <Button variant="outline">View Sample Conversations</Button>
-                <Button variant="outline">Compare with Other Theologians</Button>
+                <Button variant="outline" asChild>
+                  <Link href="/search">View Sample Conversations</Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/search">Compare with Other Theologians</Link>
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -389,9 +393,6 @@ export default function AugustineChatGuide() {
                   All AI Theologians →
                 </button>
               </SearchControl>
-              <Link href="/docs/user-interface" className="text-accent hover:text-accent/80 transition-colors">
-                User Interface Tour →
-              </Link>
               <Link href="/documentation" className="text-accent hover:text-accent/80 transition-colors">
                 Full Documentation →
               </Link>

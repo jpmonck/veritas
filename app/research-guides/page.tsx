@@ -285,8 +285,8 @@ export default function ResearchGuidesPage() {
             <p className="text-muted-foreground mb-6">
               Suggest new research guides or request specific methodology tutorials.
             </p>
-            <Button variant="outline" className="bg-accent/10 border-accent/20 text-accent hover:bg-accent/20">
-              Suggest a Guide
+            <Button variant="outline" className="bg-accent/10 border-accent/20 text-accent hover:bg-accent/20" asChild>
+              <Link href="/community">Suggest a Guide</Link>
             </Button>
           </CardContent>
         </Card>

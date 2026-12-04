@@ -59,11 +59,9 @@ const FOOTER_KEYS = [
   'footer.resources',
   'footer.link.documentation',
   'footer.link.researchGuides',
-  'footer.link.scholarlyPapers',
   'footer.community',
   'footer.corpus',
   ...CORPUS_IDS.map((id) => `footer.link.${id}`),
-  'footer.link.forScholars',
   'footer.link.forPastors',
   'footer.link.forStudents',
   'footer.link.contributing',
@@ -171,7 +169,7 @@ describe('footer: the component renders the catalogue, never literals', () => {
     }
     expect(source).toContain('t(`footer.feature.${feature.id}`')
     expect(source).toContain('t(`footer.feature.${feature.id}.tip`')
-    for (const link of ['documentation', 'researchGuides', 'scholarlyPapers', 'forScholars', 'forPastors', 'forStudents', 'contributing']) {
+    for (const link of ['documentation', 'researchGuides', 'forPastors', 'forStudents', 'contributing']) {
       expect(source, `trust-footer.tsx has no ${link} link`).toContain(`key: '${link}'`)
     }
     // The corpus column is the crawlable path into the lexicon, the chapter

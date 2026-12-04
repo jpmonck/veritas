@@ -26,10 +26,6 @@ export default function BlogArticleWritingGuide() {
                   <div className="flex items-center flex-wrap gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center">
                       <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-                      Content Types: 15+ formats
-                    </span>
-                    <span className="flex items-center">
-                      <span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
                       Perfect for: Writers, bloggers, ministry leaders
                     </span>
                     <span className="flex items-center">
@@ -435,7 +431,6 @@ export default function BlogArticleWritingGuide() {
                 <SearchControl category="content" tab="blog">
                   <Button type="submit" className="bg-primary text-primary-foreground">Open Writing Studio</Button>
                 </SearchControl>
-                <Button variant="outline">Browse Templates</Button>
                 <Link href="/community">
                   <Button variant="outline">Join Writers Community</Button>
                 </Link>
@@ -454,9 +449,6 @@ export default function BlogArticleWritingGuide() {
               </Link>
               <Link href="/docs/first-research" className="text-accent hover:text-accent/80 transition-colors">
                 Your First Research Project →
-              </Link>
-              <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                Features Overview →
               </Link>
             </div>
           </div>

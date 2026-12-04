@@ -61,16 +61,6 @@ export default function DocumentationPage() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                    Features Overview
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/docs/user-interface" className="text-accent hover:text-accent/80 transition-colors">
-                    User Interface Tour
-                  </Link>
-                </li>
-                <li>
                   <Link href="/docs/first-research" className="text-accent hover:text-accent/80 transition-colors">
                     Your First Research Project
                   </Link>

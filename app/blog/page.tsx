@@ -14,16 +14,16 @@ const POSTS = [
   {
     href: "/blog/why-original-languages",
     title: "Why Original Languages Matter: Beyond Translation Limitations",
-    date: "2024-01-15",
-    dateLabel: "January 15, 2024",
+    date: "2025-11-01",
+    dateLabel: "November 1, 2025",
     summary:
       "What translation filters out, using John 21:15–17 as the case study, and what a reader gains from the Greek and Hebrew behind the English.",
   },
   {
     href: "/blog/ai-theological-integrity",
     title: "AI and Theological Integrity: Can Machines Understand Divine Truth?",
-    date: "2024-01-18",
-    dateLabel: "January 18, 2024",
+    date: "2025-11-01",
+    dateLabel: "November 1, 2025",
     summary:
       "Where AI genuinely helps theological research, where it cannot, and what accountability has to look like if it is used as a tool rather than trusted as an authority.",
   },

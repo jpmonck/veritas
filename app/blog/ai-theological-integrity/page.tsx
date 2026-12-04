@@ -31,8 +31,6 @@ export default function AITheologicalIntegrityPost() {
               AI and Theological Integrity: Can Machines Understand Divine Truth?
             </h1>
             <div className="flex flex-wrap gap-4 text-muted-foreground text-sm">
-              <span>By Dr. Sarah Rodriguez</span>
-              <span>January 18, 2024</span>
               <span>10 min read</span>
               <span>Categories: Technology, Theology, Ethics</span>
             </div>
@@ -261,9 +259,8 @@ export default function AITheologicalIntegrityPost() {
               </p>
               <div className="flex flex-wrap gap-4">
                 <Link href="/community">
-                  <Button className="bg-primary text-primary-foreground">Join Discussion Forum</Button>
+                  <Button className="bg-primary text-primary-foreground">Join the Community</Button>
                 </Link>
-                <Button variant="outline">Read Our AI Ethics Statement</Button>
               </div>
             </CardContent>
           </Card>

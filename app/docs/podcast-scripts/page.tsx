@@ -26,10 +26,6 @@ export default function PodcastScriptCreationGuide() {
                   <div className="flex items-center flex-wrap gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center">
                       <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-                      Formats: 8+ podcast types
-                    </span>
-                    <span className="flex items-center">
-                      <span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
                       Perfect for: Audio content creators
                     </span>
                     <span className="flex items-center">
@@ -331,9 +327,6 @@ export default function PodcastScriptCreationGuide() {
               </Link>
               <Link href="/docs/sermon-generator-guide" className="text-accent hover:text-accent/80 transition-colors">
                 Sermon Generator Guide →
-              </Link>
-              <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                Features Overview →
               </Link>
             </div>
           </div>

@@ -392,9 +392,6 @@ export default function HistoricalTimelineGuide() {
               <Link href="/research-guides/historical-timeline" className="text-accent hover:text-accent/80 transition-colors">
                 Historical Timeline Research Guide →
               </Link>
-              <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                Features Overview →
-              </Link>
             </div>
           </div>
         </article>

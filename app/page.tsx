@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
   // property, and matched no search anyone types.
   title: 'Veritas ex omnia — interlinear Bible, Hebrew and Greek lexicon',
   description:
-    'Read Scripture with the Hebrew, Aramaic and Greek text behind every word, look up 41,678 entries from BDB, TBESH, Gesenius, TBESG and Strong\'s, and ask questions answered from the text.',
+    'Read Scripture with the Hebrew, Aramaic and Greek text behind every word, look up 40,678 entries from BDB, TBESH, Gesenius, TBESG and Strong\'s, and ask questions answered from the text.',
   path: '/',
 })
 

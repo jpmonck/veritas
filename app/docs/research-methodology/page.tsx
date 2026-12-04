@@ -190,9 +190,6 @@ export default function ResearchMethodologyGuide() {
               <Link href="/docs/original-language-analysis" className="text-accent hover:text-accent/80 transition-colors">
                 Original Language Analysis →
               </Link>
-              <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                Features Overview →
-              </Link>
             </div>
           </div>
         </article>

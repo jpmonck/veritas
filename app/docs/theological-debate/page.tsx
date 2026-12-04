@@ -284,9 +284,6 @@ export default function TheologicalDebateSimulatorGuide() {
               <Link href="/docs/research-methodology" className="text-accent hover:text-accent/80 transition-colors">
                 Research Methodology →
               </Link>
-              <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                Features Overview →
-              </Link>
             </div>
           </div>
         </article>

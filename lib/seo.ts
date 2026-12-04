@@ -97,11 +97,6 @@ export const DOCS_PAGES = {
     description:
       "Move notes and research out of Veritas for sharing, publishing, or further study.",
   },
-  "features-overview": {
-    title: "Features Overview",
-    description:
-      "The full Veritas toolkit: more than fifty tools grouped into five categories, from exegesis to publication.",
-  },
   "first-research": {
     title: "Your First Research Project",
     description:
@@ -140,11 +135,6 @@ export const DOCS_PAGES = {
     title: "Theological Debate Simulator",
     description:
       "Design notes for a planned debate simulator. No debate tool exists in the app yet; the guide records what was intended, not a feature you can open.",
-  },
-  "user-interface": {
-    title: "User Interface Tour",
-    description:
-      "Where each tool lives in the workspace and how the study surfaces are laid out.",
   },
   "word-studies-semantic-analysis": {
     title: "Word Studies & Semantic Analysis",

@@ -32,8 +32,6 @@ export default function WhyOriginalLanguagesPost() {
               Why Original Languages Matter: Beyond Translation Limitations
             </h1>
             <div className="flex flex-wrap gap-4 text-muted-foreground text-sm">
-              <span>By Dr. Michael Chen</span>
-              <span>January 15, 2024</span>
               <span>8 min read</span>
               <span>Categories: Biblical Studies, Hermeneutics</span>
             </div>

@@ -286,7 +286,6 @@ export default function QuickStartGuide() {
                 <Link href="/search">
                   <Button className="bg-primary text-primary-foreground">Start Exploring Now</Button>
                 </Link>
-                <Button variant="outline">Watch Video Tutorials</Button>
               </div>
             </CardContent>
           </Card>

@@ -51,11 +51,9 @@ const FEATURES = [
 const RESOURCE_LINKS = [
   { key: 'documentation', href: '/documentation', label: 'Documentation' },
   { key: 'researchGuides', href: '/research-guides', label: 'Research Guides' },
-  { key: 'scholarlyPapers', href: '/scholarly-papers', label: 'Scholarly Papers' },
 ] as const
 
 const COMMUNITY_LINKS = [
-  { key: 'forScholars', href: '/for-scholars', label: 'For Scholars' },
   { key: 'forPastors', href: '/for-pastors', label: 'For Pastors' },
   { key: 'forStudents', href: '/for-students', label: 'For Students' },
   { key: 'contributing', href: '/contributing', label: 'Contributing' },

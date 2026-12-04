@@ -105,7 +105,7 @@ export default function WordStudiesGuide() {
                   </tr>
                   <tr>
                     <td className="border border-border p-2">χάρις (charis)</td>
-                    <td className="border border-border p-2">155x</td>
+                    <td className="border border-border p-2">157x</td>
                     <td className="border border-border p-2">Grace, favor, gratitude, spiritual gift</td>
                   </tr>
                   <tr>

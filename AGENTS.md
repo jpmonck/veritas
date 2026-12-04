@@ -718,6 +718,18 @@ byte-identical to production. Evidence:
 `tests/seo/sitemap-sources-reads.test.ts` and
 `tests/seo/lexicon-index-cache-fallback.test.ts`.
 
+**Dated correction, 2026-12-04, five fabricated surfaces removed (after the
+numbers above).** The nonsense pass deleted `/scholarly-papers`,
+`/scholarly-papers/ai-theological-exegesis`, `/for-scholars`,
+`/docs/features-overview` and `/docs/user-interface`, so the sitemap is
+**29,151** `<loc>` = 14,362 entry pages + 43 browse hubs/windows + **4,347**
+other surfaces + 121 works and authors + 10,278 sections. Measured on a local
+production build (`next start`): **29,151** unique, **0** with a query,
+4,844,499 bytes, md5 `48751bd1…`. The two `/for-*` pages that remain keep only
+tools that exist, and the two blog posts keep their substantiated exegesis with
+no invented byline. `docs/audits/2026-12-04-nonsense-audit.md` §9 is the
+evidence; its §4 is the earlier record that was not acted on.
+
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,

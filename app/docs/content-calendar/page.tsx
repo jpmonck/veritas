@@ -171,9 +171,6 @@ export default function ContentCalendarPlanningGuide() {
                   Email Series Generator →
                 </button>
               </SearchControl>
-              <Link href="/docs/features-overview" className="text-accent hover:text-accent/80 transition-colors">
-                Features Overview →
-              </Link>
             </div>
           </div>
         </article>
