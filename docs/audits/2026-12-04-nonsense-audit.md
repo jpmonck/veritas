@@ -1099,9 +1099,10 @@ Measured gates:
 - `npx vitest run tests/seo/` — **146 passed in 16 files**, unchanged.
 - `npm run lint` — **60 errors / 248 warnings**, unchanged.
 - `docs/OPEN_TASKS.md` — ≤ 90 lines.
-- **The URL set did not change**, so the sitemap was not re-measured: no route,
-  no `STATIC_ROUTES` entry and no `DOC_PATHS` entry moved. The standing
-  measurement is still **29,151** `<loc>`, md5 `48751bd1…`, from §9.3.
+- **The URL set did not change** — no route, no `STATIC_ROUTES` entry and no
+  `DOC_PATHS` entry moved — and a local production build (`next start`) still
+  serves **29,151** unique `<loc>`, **0** with a query, 4,844,499 bytes, md5
+  `48751bd144377d95f76a940a220f4451` (the §9.3 value).
 
 ### 13.6 Honest limits
 
