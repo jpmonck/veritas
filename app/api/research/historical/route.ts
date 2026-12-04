@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { verifyTimelineAnalysis } from '@/lib/services/historical-quote-verification';
+import {
+  formatHistoricalCatalogue,
+  historicalSystemPrompt,
+  loadHistoricalCatalogue,
+} from '@/lib/services/historical-catalogue';
+import { loadHistoricalCandidates } from '@/lib/services/historical-candidates';
 
 // The model call is the long part of this route; the quotation check is a
 // bounded 6 s tail inside this ceiling, not a second request.
@@ -29,44 +35,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // The shelf the model may quote from, and the stored sentences it may
+    // actually quote. Both reads fail open: an empty catalogue or an empty
+    // candidate list sends the prompt in its narrower form, never a 500. See
+    // `lib/services/historical-catalogue.ts` and `historical-candidates.ts`.
+    const [catalogue, candidates] = await Promise.all([
+      loadHistoricalCatalogue(),
+      loadHistoricalCandidates(passage, era === 'all' ? undefined : era),
+    ])
+    const shelf = formatHistoricalCatalogue(catalogue)
+
     // Build messages for DeepSeek chat API
     const messages = [
       {
         role: 'system',
-        content: `You are a historical theology specialist. Trace how "${passage}" has been understood across church history.
-
-CRITICAL: You must format your response as structured JSON for parsing:
-
-{
-  "timeline": [
-    {
-      "era": "Early Church",
-      "period": "100-500 AD",
-      "year": 325,
-      "events": ["Event 1", "Event 2"],
-      "theologians": ["Theologian 1", "Theologian 2"],
-      "quotes": [
-        {
-          "author": "Author Name",
-          "text": "Quote text here...",
-          "work": "Work Title"
-        }
-      ]
-    }
-  ]
-}
-
-Organize by historical periods:
-- Early Church (100-500 AD): Patristic era, Church Fathers, councils (Nicaea, Chalcedon)
-- Medieval (500-1500 AD): Scholasticism, monastic tradition, Thomas Aquinas, Anselm
-- Reformation (1500-1700 AD): Luther, Calvin, reformers, confessions
-- Modern (1700-present): Contemporary theology, biblical scholarship, Barth, Bonhoeffer
-
-For each era, provide:
-- Key theologians who commented on this passage (specific names)
-- How understanding developed (specific developments)
-- Connections to creeds/councils (if applicable)
-- Respectful presentation of different perspectives`,
+        content: historicalSystemPrompt(passage, shelf, candidates),
       },
       {
         role: 'user',
