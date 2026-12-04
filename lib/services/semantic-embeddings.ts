@@ -10,28 +10,22 @@
  * string reaches an answer.
  *
  * It is dormant in production until `MISTRAL_API_KEY` is present. The store is
- * `passage_embeddings`, whose vector column is 1024-dimensional and whose rows
- * are written by the offline `scripts/embed-passages.ts`; the reference is
- * carried in `thematic_tags` (`ref:Genesis 1:1`) because the table predates this
- * feature and the session that built it had no DDL channel (no `psql`, no
- * migration tool), so the schema is the one `20250101000000_semantic_bible_search.sql`
- * already created and no new table, column, index or function was added. The
- * read is the table's own `search_similar_passages` RPC. See the dated section
- * appended to `docs/audits/2026-12-03-semantic-topic-retrieval.md` on 2026-12-04.
+ * `passage_embeddings`, whose vector column is 1024-dimensional; the reference
+ * and the model are real columns (`reference`, `model`) with a unique
+ * `(reference, model)` index, and the read is `search_similar_verse_references`,
+ * which filters the `model` column server-side. Rows are written by the offline
+ * `scripts/embed-passages.ts`. The earlier shape carried the key inside
+ * `thematic_tags` (`model:mistral-embed`, `ref:Genesis 1:1`) because the session
+ * that shipped the tier had no DDL channel; the 2026-12-04 migration
+ * `20261204020000_passage_embeddings_reference_model.sql` added the columns and
+ * back-filled them from those tags without re-embedding. See the dated §14
+ * appended to `docs/audits/2026-12-03-semantic-topic-retrieval.md`.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 /** The embedding model and the dimension the store is built for. */
 export const SEMANTIC_MODEL = 'mistral-embed'
 export const SEMANTIC_DIMENSIONS = 1024
-
-/**
- * The tag that marks a row's vector space. A row written by another model is
- * never returned, so two spaces cannot be mixed by a partial re-embed.
- */
-export const SEMANTIC_MODEL_TAG = `model:${SEMANTIC_MODEL}`
-/** The tag that carries the verse reference the packet needs. */
-export const SEMANTIC_REFERENCE_PREFIX = 'ref:'
 
 /**
  * The stored-candidate floor: a neighbour below this is not a reading.
@@ -49,10 +43,9 @@ export const SEMANTIC_FLOOR = 0.62
 
 /**
  * Rows asked of pgvector. More than the eight the packet uses, so a reference the
- * corpus no longer prints can be replaced by the next neighbour, and so the
- * client-side model/translation filter cannot starve the packet. `search_similar_passages`
- * has no model filter of its own; one model is stored, and a second would need a
- * migration before this read could stay correct.
+ * corpus no longer prints can be replaced by the next neighbour. The model is a
+ * real column and `search_similar_verse_references` filters it server-side, so a
+ * second model in the table cannot starve the packet.
  */
 export const SEMANTIC_CANDIDATE_CAP = 32
 
@@ -91,20 +84,6 @@ export interface SemanticReference {
 }
 
 /**
- * Parse a row's tags into the reference they carry. The store writes exactly
- * one `ref:` tag per row; a row without one (or with several) is dropped rather
- * than guessed at, because a wrong reference would display the wrong verse.
- */
-export function referenceFromTags(tags: readonly unknown[] | null | undefined): string | null {
-  if (!Array.isArray(tags)) return null
-  const refs = tags
-    .map((tag) => (typeof tag === 'string' && tag.startsWith(SEMANTIC_REFERENCE_PREFIX) ? tag.slice(SEMANTIC_REFERENCE_PREFIX.length).trim() : ''))
-    .filter(Boolean)
-  if (refs.length !== 1) return null
-  return isReferenceShaped(refs[0]) ? refs[0] : null
-}
-
-/**
  * A stored reference, not arbitrary text. The shape is `Book C:V` with an
  * optional leading numeral for the books that carry one; the packet's own
  * reference parser does the rest downstream.
@@ -123,12 +102,14 @@ export function isSemanticVector(value: unknown): value is number[] {
 }
 
 /**
- * Rank the rows the vector query returned: keep the model's own rows, parse
- * their references, drop anything below the floor or without a usable
- * reference, de-duplicate, order nearest first and cap at the packet's eight.
+ * Rank the rows the vector query returned: drop anything below the floor or
+ * without a usable reference, de-duplicate, order nearest first and cap at the
+ * packet's eight. The store already filters the model, so a row here is this
+ * arm's row; the reference shape is checked again because a malformed one would
+ * display the wrong verse.
  */
 export function selectSemanticReferences(
-  rows: ReadonlyArray<{ tags?: unknown; similarity?: unknown }> | null | undefined,
+  rows: ReadonlyArray<{ reference?: unknown; similarity?: unknown }> | null | undefined,
   floor: number = SEMANTIC_FLOOR,
   cap: number = SEMANTIC_VERSE_CAP,
 ): SemanticReference[] {
@@ -138,8 +119,9 @@ export function selectSemanticReferences(
   for (const row of rows) {
     if (typeof row?.similarity !== 'number' || !Number.isFinite(row.similarity)) continue
     if (row.similarity < floor) continue
-    const reference = referenceFromTags(row.tags as unknown[])
-    if (!reference || seen.has(reference)) continue
+    if (typeof row.reference !== 'string') continue
+    const reference = row.reference.trim()
+    if (!isReferenceShaped(reference) || seen.has(reference)) continue
     seen.add(reference)
     picked.push({ reference, similarity: row.similarity })
   }
@@ -225,11 +207,10 @@ export async function embedQuestion(
 /**
  * The nearest stored AIV verses to a question embedding, above the floor.
  *
- * `passage_embeddings` predates this feature, so the RPC returns `passage`,
- * `translation`, `similarity` and `thematic_tags` rather than a reference
- * column; the reference rides in the tags. A row whose `translation` is not
- * `AIV`, or whose tags do not name this model, is not this arm's row and is
- * skipped.
+ * The read is `search_similar_verse_references`, which filters the `model`
+ * column server-side and returns the `reference` directly, so no caller parses
+ * a tag string. A row whose `translation` is not `AIV` is not this arm's row and
+ * is skipped, preserving the pre-migration contract.
  */
 export async function searchSimilarReferences(
   embedding: readonly number[],
@@ -242,8 +223,9 @@ export async function searchSimilarReferences(
   const count = options.count ?? SEMANTIC_CANDIDATE_CAP
   const timeoutMs = options.timeoutMs ?? SEMANTIC_QUERY_TIMEOUT_MS
 
-  const query = client.rpc('search_similar_passages', {
+  const query = client.rpc('search_similar_verse_references', {
     query_embedding: JSON.stringify(embedding),
+    match_model: SEMANTIC_MODEL,
     match_threshold: floor,
     match_count: count,
   })
@@ -255,11 +237,10 @@ export async function searchSimilarReferences(
 
   const rows = settled.data
     .filter((row: { translation?: unknown }) => row?.translation === 'AIV')
-    .map((row: { thematic_tags?: unknown; similarity?: unknown }) => ({
-      tags: Array.isArray(row.thematic_tags) ? row.thematic_tags : [],
+    .map((row: { reference?: unknown; similarity?: unknown }) => ({
+      reference: row.reference,
       similarity: row.similarity,
     }))
-    .filter((row: { tags: unknown[] }) => row.tags.includes(SEMANTIC_MODEL_TAG))
 
   return selectSemanticReferences(rows, floor, count)
 }

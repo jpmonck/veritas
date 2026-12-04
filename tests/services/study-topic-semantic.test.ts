@@ -69,16 +69,14 @@ vi.mock('@supabase/supabase-js', () => ({
       return builder
     },
     rpc: async (name: string) => {
-      if (name !== 'search_similar_passages') return { data: null, error: { message: 'unknown rpc' } }
+      if (name !== 'search_similar_verse_references') return { data: null, error: { message: 'unknown rpc' } }
       state.rpcCalls += 1
       return {
         data: state.semanticRows.map((row) => ({
+          reference: row.reference,
+          similarity: row.similarity,
           passage: '',
           translation: 'AIV',
-          similarity: row.similarity,
-          thematic_tags: ['model:mistral-embed', `ref:${row.reference}`],
-          book: null,
-          chapter: null,
         })),
         error: null,
       }

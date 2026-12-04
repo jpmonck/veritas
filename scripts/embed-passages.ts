@@ -8,10 +8,14 @@
  * displays, with quarantined rows dropped — the same selection
  * `readStoredVerses` makes, so the vector is the text the reader would see.
  *
- * Rows go to `passage_embeddings` with `translation = 'AIV'` and the reference
- * and model in `thematic_tags` (`model:mistral-embed`, `ref:Genesis 1:1`). That
- * table predates this feature and the read path's RPC returns `thematic_tags`,
- * so the tags carry the key rather than a new column.
+ * Rows go to `passage_embeddings` with `translation = 'AIV'`, the reference in
+ * the `reference` column and the model in the `model` column. The schema is the
+ * one `20261204020000_passage_embeddings_reference_model.sql` added (columns,
+ * unique `(reference, model)` index, HNSW index, and the
+ * `search_similar_verse_references` RPC the arm reads). The `thematic_tags`
+ * array is still written with the same two tags it always carried, because the
+ * older `/search/semantic` surface reads them; the columns are the arm's source
+ * of truth and are never parsed back out of the tags.
  *
  * Idempotent: a reference already stored for this model is skipped unless
  * `--since` selects it for a refresh. Re-running converges; an interrupted run
@@ -33,8 +37,6 @@ import { normaliseReference } from '@/lib/services/general-tools'
 import {
   SEMANTIC_DIMENSIONS,
   SEMANTIC_MODEL,
-  SEMANTIC_MODEL_TAG,
-  SEMANTIC_REFERENCE_PREFIX,
 } from '@/lib/services/semantic-embeddings'
 
 const EMBED_ENDPOINT = 'https://api.mistral.ai/v1/embeddings'
@@ -135,14 +137,14 @@ async function readVerses(client: ReturnType<typeof serviceClient>): Promise<Ver
   return [...byReference.values()].sort((a, b) => a.reference.localeCompare(b.reference))
 }
 
-/** The references already stored for this model, with the row ids a refresh replaces. */
+/** The references already stored for this model, keyed by reference. */
 async function readStored(client: ReturnType<typeof serviceClient>): Promise<Map<string, string>> {
   const stored = new Map<string, string>()
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await client
       .from('passage_embeddings')
-      .select('id, thematic_tags')
-      .contains('thematic_tags', [SEMANTIC_MODEL_TAG])
+      .select('id, reference')
+      .eq('model', SEMANTIC_MODEL)
       .order('id')
       .range(from, from + PAGE - 1)
     if (error) {
@@ -150,10 +152,8 @@ async function readStored(client: ReturnType<typeof serviceClient>): Promise<Map
       process.exit(1)
     }
     if (!data || data.length === 0) break
-    for (const row of data as Array<{ id: string; thematic_tags: string[] | null }>) {
-      const reference = (row.thematic_tags ?? [])
-        .filter((tag) => typeof tag === 'string' && tag.startsWith(SEMANTIC_REFERENCE_PREFIX))
-        .map((tag) => tag.slice(SEMANTIC_REFERENCE_PREFIX.length))[0]
+    for (const row of data as Array<{ id: string; reference: string | null }>) {
+      const reference = String(row.reference || '').trim()
       if (reference && !stored.has(reference)) stored.set(reference, row.id)
     }
     if (data.length < PAGE) break
@@ -237,33 +237,30 @@ async function main() {
     const { vectors, tokens: used } = await embedBatch(batch.map((verse) => verse.text), apiKey)
     tokens += used
 
-    // A refresh replaces the reference's vector rather than adding a second
-    // one: two rows for one reference would let the older text win a near-tie.
-    const replaced = batch.map((verse) => stored.get(verse.reference)).filter((id): id is string => Boolean(id))
-    if (replaced.length > 0) {
-      const { error } = await client.from('passage_embeddings').delete().in('id', replaced)
-      if (error) {
-        console.error(`delete of replaced rows failed: ${error.message}`)
-        process.exit(1)
-      }
-    }
-
+    // The unique `(reference, model)` index means an upsert replaces the
+    // reference's vector in place instead of adding a second row: two rows for
+    // one reference would let the older text win a near-tie, and a delete then
+    // insert would open a window with no row at all.
     const rows = batch.map((verse, index) => {
       const normalised = normaliseReference(verse.reference)
       return {
+        reference: verse.reference,
+        model: SEMANTIC_MODEL,
         passage: verse.text,
         translation: 'AIV',
         embedding: JSON.stringify(vectors[index]),
-        thematic_tags: [SEMANTIC_MODEL_TAG, `${SEMANTIC_REFERENCE_PREFIX}${verse.reference}`],
+        thematic_tags: [`model:${SEMANTIC_MODEL}`, `ref:${verse.reference}`],
         book: normalised?.book ?? null,
         chapter: normalised?.chapter ?? null,
         verse_start: normalised?.verse ?? null,
         verse_end: normalised?.endVerse ?? null,
       }
     })
-    const { error } = await client.from('passage_embeddings').insert(rows)
+    const { error } = await client
+      .from('passage_embeddings')
+      .upsert(rows, { onConflict: 'reference,model' })
     if (error) {
-      console.error(`insert failed at ${start}: ${error.message}`)
+      console.error(`upsert failed at ${start}: ${error.message}`)
       process.exit(1)
     }
 

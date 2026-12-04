@@ -18,11 +18,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   SEMANTIC_FLOOR,
-  SEMANTIC_MODEL_TAG,
   embedQuestion,
   isReferenceShaped,
   isSemanticVector,
-  referenceFromTags,
   resetSemanticQuestionCache,
   searchSimilarReferences,
   selectSemanticReferences,
@@ -31,10 +29,21 @@ import {
 
 const VECTOR = () => Array.from({ length: 1024 }, (_, index) => (index % 7) / 10)
 
-const row = (reference: string, similarity: number, tags = [SEMANTIC_MODEL_TAG, `ref:${reference}`]) => ({
-  tags,
-  similarity,
-})
+const row = (reference: string, similarity: number) => ({ reference, similarity })
+
+const rpcState = vi.hoisted(() => ({
+  calls: [] as Array<{ name: string; args: Record<string, unknown> }>,
+  rows: [] as Array<{ reference?: unknown; similarity?: unknown; translation?: unknown }>,
+}))
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => ({
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      rpcState.calls.push({ name, args })
+      return { data: rpcState.rows, error: null }
+    },
+  }),
+}))
 
 beforeEach(() => {
   resetSemanticQuestionCache()
@@ -107,7 +116,7 @@ describe('the embedding call', () => {
   })
 })
 
-describe('the reference tag', () => {
+describe('the reference shape', () => {
   it('accepts the shapes the store writes', () => {
     for (const reference of ['Genesis 1:1', '1 Kings 13:2', 'Song Of Songs 7:8', 'Psalms 34:18', '3 John 1:2']) {
       expect(isReferenceShaped(reference), reference).toBe(true)
@@ -118,14 +127,6 @@ describe('the reference tag', () => {
     for (const value of ['', 'In the beginning', 'Genesis', 'Genesis 1', 'genesis 1:1', 'Genesis 1:1 and more']) {
       expect(isReferenceShaped(value), value).toBe(false)
     }
-  })
-
-  it('needs exactly one ref tag', () => {
-    expect(referenceFromTags([SEMANTIC_MODEL_TAG, 'ref:Psalms 34:18'])).toBe('Psalms 34:18')
-    expect(referenceFromTags([SEMANTIC_MODEL_TAG])).toBeNull()
-    expect(referenceFromTags(['ref:Psalms 34:18', 'ref:Psalms 34:19'])).toBeNull()
-    expect(referenceFromTags([SEMANTIC_MODEL_TAG, 'ref:not a verse'])).toBeNull()
-    expect(referenceFromTags(null)).toBeNull()
   })
 })
 
@@ -153,9 +154,34 @@ describe('the floor and the selection', () => {
 
   it('caps at the packet’s eight and ignores a row without a reference', () => {
     const rows = Array.from({ length: 11 }, (_, index) => row(`Psalms ${index + 1}:1`, 0.9 - index / 100))
-    rows.push({ tags: [SEMANTIC_MODEL_TAG], similarity: 0.95 })
-    rows.push({ tags: [], similarity: 0.99 })
+    rows.push({ similarity: 0.95 } as never)
+    rows.push({ reference: 'not a verse', similarity: 0.99 })
     expect(selectSemanticReferences(rows)).toHaveLength(8)
+  })
+})
+
+describe('the vector store read', () => {
+  beforeEach(() => {
+    process.env.MISTRAL_API_KEY = 'test-key'
+    process.env.SUPABASE_URL = 'http://localhost'
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key'
+    rpcState.calls.length = 0
+    rpcState.rows = []
+  })
+
+  it('calls the model-filtered RPC and keeps only AIV rows with a real reference', async () => {
+    rpcState.rows = [
+      { reference: 'Psalms 34:18', similarity: 0.8, translation: 'AIV' },
+      { reference: 'Psalms 46:1', similarity: 0.75, translation: 'WEB' },
+      { reference: 'not a verse', similarity: 0.7, translation: 'AIV' },
+    ]
+
+    const picked = await searchSimilarReferences(VECTOR())
+    expect(rpcState.calls).toHaveLength(1)
+    expect(rpcState.calls[0].name).toBe('search_similar_verse_references')
+    expect(rpcState.calls[0].args.match_model).toBe('mistral-embed')
+    expect(rpcState.calls[0].args.match_threshold).toBe(SEMANTIC_FLOOR)
+    expect(picked?.map((item) => item.reference)).toEqual(['Psalms 34:18'])
   })
 })
 

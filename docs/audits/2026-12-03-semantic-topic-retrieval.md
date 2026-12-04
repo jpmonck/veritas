@@ -1246,3 +1246,198 @@ round is the corpus, not the arm. On §13.7's quiet machine the same packets wer
 and `… Production`. The value was never printed, echoed or committed. The arm is
 the only consumer, so the deployment becomes armed on its next build and every
 rollback to this commit's predecessor is dormant again.
+
+## 14. Fifth pass, 2026-12-04: the store gets the columns it was missing
+
+§13.1 recorded the compromise in full: the tier shipped in `8f7535a` with no DDL
+channel, so each row's reference and model rode inside the pre-existing
+`passage_embeddings.thematic_tags` (`ref:Genesis 1:1`, `model:mistral-embed`) and
+the read parsed the string on every question. This pass closes that. A Management
+API SQL runner became available, so the store now carries `reference text` and
+`model text`, a unique `(reference, model)` index, an HNSW index, and a
+`search_similar_verse_references` RPC that filters the `model` column. **No
+vector was re-embedded**: the columns were back-filled from the tags the backfill
+already wrote.
+
+### 14.1 The schema, before and after
+
+Live, before (2026-12-04, project `quxkresmbyfgfzaemadj`):
+
+| object | definition |
+| --- | --- |
+| table | `passage_embeddings` — `id uuid pk`, `passage text not null`, `translation text`, `embedding vector(1024)`, `thematic_tags text[]`, `book text`, `chapter int4`, `verse_start int4`, `verse_end int4`, `created_at timestamptz`; **31,228 rows, all `translation = 'AIV'`, all tags `["model:mistral-embed","ref:<reference>"]`, 31,228 distinct references** |
+| index | `idx_passage_embeddings_vector` ivfflat `(embedding vector_cosine_ops) lists = 100` — **501 MB**; btree `(book, chapter)`, btree `(passage)`, gin `(thematic_tags)`, pkey `(id)` |
+| RLS | enabled; policy `Public read access to passage_embeddings` `for select using (true)`; `SELECT` to `anon` and `authenticated` |
+| RPC | `search_similar_passages(query_embedding vector, match_threshold double precision = 0.7, match_count int = 10)` returns `(passage, translation, similarity, thematic_tags, book, chapter)`, `sql stable`; ACL `=X/postgres` (PUBLIC) plus anon/authenticated/service_role |
+| pgvector | 0.8.0 |
+
+Live, after the migration
+`supabase/migrations/20261204020000_passage_embeddings_reference_model.sql`:
+
+| change | definition |
+| --- | --- |
+| columns | `reference text`, `model text` added; back-filled **31,228 / 31,228** (0 null, 31,228 distinct) from the `ref:`/`model:` tags |
+| unique | `passage_embeddings_reference_model_key (reference, model)` — 2.2 MB |
+| vector index | `passage_embeddings_embedding_hnsw (embedding vector_cosine_ops)` `with (m = 16, ef_construction = 64)` — **243 MB** |
+| replaced | `idx_passage_embeddings_vector` (ivfflat, 501 MB) **dropped** — see §14.3 |
+| RPC | `search_similar_verse_references(query_embedding vector, match_model text, match_threshold double precision = 0.62, match_count int = 32)` returns `(reference, similarity, passage, translation)`, `sql stable security invoker set search_path = public, pg_temp`; ACL `{postgres=X, service_role=X}` only |
+| RLS / grants | unchanged: RLS on, the same public-read policy, `SELECT` to `anon`/`authenticated`; `revoke all` then `grant select` restated in the file |
+
+The `thematic_tags` values were **left intact**. They predate the feature, the
+older `/search/semantic` surface reads them through `search_similar_passages`,
+and nothing in the arm parses them any more.
+
+### 14.2 The migration and its idempotency
+
+The file follows `docs/guides/MIGRATION_TEMPLATE.md`: one `begin … commit`,
+`add column if not exists`, a back-fill guarded by `reference is null and model
+is null`, `create index if not exists`, `drop index if exists`, `drop function
+if exists` (a return-type change cannot use `create or replace`), `create or
+replace function`, `revoke all on function … from public` then a grant to
+`service_role` only, RLS re-stated, `comment on table` naming the owner.
+
+It was applied **out of band through the Management API**, not `apply_migration`.
+The ledger row
+`version 20261204014102 / name 20261204020000_passage_embeddings_reference_model`
+was inserted afterwards with the same application-time-as-version convention the
+MCP workflow uses (`AGENTS.md`). The directory is still not 1:1 with the ledger;
+this file is now one of the two rows added after the 2026-12-03 reconciliation.
+
+Idempotency, measured:
+
+- **Re-run is a no-op.** The file was applied twice: the first run committed the
+  columns/indexes/back-fill and the API client timed out reading the 120 s
+  response during the HNSW build (the server work completed); the second run —
+  after the function was edited to return `translation` and the ivfflat drop was
+  added — returned `[]` and changed nothing. The primary key of every object and
+  the `is null` back-fill guard are what make that true.
+- **Back-fill does not re-read the tags.** After the second run the columns still
+  held exactly the 31,228 values the first run wrote; a tag edited later cannot
+  move a stored reference.
+- **The ETL is idempotent and does not double-charge.** `scripts/embed-passages.ts
+  --dry-run` before the fresh-embed test printed
+
+  ```
+  corpus: 31228 distinct AIV references, 31228 already embedded
+  plan: 0 to embed, 0 characters, ~0 tokens, ~$0.0000
+  ```
+
+  Three rows (`Ruth 1:1`, `Jude 1:1`, `Titus 1:1`) were then deleted
+  (`31,228 → 31,225`); the dry-run printed `31225 already embedded` /
+  `plan: 3 to embed`, and `--limit 3` embedded them
+  (`embedded 3/3 · 125 tokens · 3.0s`, then `done: 3 vectors in 3.0s`). The
+  three rows came back with `reference`, `model = 'mistral-embed'`,
+  `translation = 'AIV'` and a non-null embedding, the table returned to
+  **31,228 rows**, and the next dry-run printed `31228 already embedded /
+  plan: 0`. A refresh (`--force --limit 1`) on `1 Chronicles 1:1` kept the same
+  row `id` and the same `created_at` and left the total at 31,228, because the
+  writer upserts on `(reference, model)`: a re-embed replaces a vector in place
+  instead of adding a second row.
+
+### 14.3 The vector index: replace the ivfflat, do not keep both
+
+`m = 16`, `ef_construction = 64` are pgvector's balanced defaults. At 31,228 ×
+1,024 the graph is small, and the table already had a 20/20-recall ivfflat in
+§13.1, so a larger `m` would spend memory and build time on recall the corpus
+already has. Measured against an exact cosine scan over the same vectors (top-32,
+`match_count = 32`, `threshold = 0.0`), HNSW returned **32/32** of the exact list
+on five sampled vectors (`Genesis 1:1`, `Lamentations 3:7`, `Psalms 69:2`,
+`Job 19:8`, `John 1:14`).
+
+The ivfflat was **dropped**, not kept alongside, on the measured plan:
+
+| query (same 1024-dim vector, `> 0.62`, `limit 32`) | index chosen | warm execution | buffers |
+| --- | --- | ---: | --- |
+| before | `idx_passage_embeddings_vector` (ivfflat) | **33.6 / 38.2 / 38.4 ms** | hit 807–871, read 1871–1935 |
+| before, cold | same | **1,406 ms** | hit 613, read 2,129 |
+| after | `passage_embeddings_embedding_hnsw` | **4.2–6.3 ms** | hit 1,343, read 1 |
+
+The planner chooses HNSW for the cosine `ORDER BY` once both exist; keeping the
+ivfflat would have cost **501 MB for an index no plan selects** (HNSW is 243 MB).
+The legacy `search_similar_passages` and `find_similar_themes` reads also take
+HNSW now and return the same rows (§14.4). The new RPC's first call in a fresh
+session paid the one-time index load (**770 ms, 595,367 buffers**); every warm
+call after it is the 4–6 ms inner scan.
+
+### 14.4 The read returns what the tag read returned
+
+Two independent checks:
+
+- **RPC row parity.** For the `Genesis 1:1` embedding, the old read (all 32 rows
+  from `search_similar_passages`, filtered to `translation = 'AIV'` and
+  `model:mistral-embed`, reference parsed from the tag) and the new
+  `search_similar_verse_references(…, 'mistral-embed', 0.62, 32)` were compared
+  with `EXCEPT` in both directions at six decimal places:
+
+  ```
+  old_n 32 · new_n 32 · in_old_not_new 0 · in_new_not_old 0
+  ```
+
+- **Same neighbours through the app code.** `scripts/semantic-timing.ts` embeds
+  five questions and prints the top row: `I am up against a wall →
+  Lamentations 3:7 0.8341`, `My back is against the wall → Lamentations 3:7
+  0.7239`, `I am at the end of my tether → Job 7:6 0.7143`, `I am out of options →
+  Job 6:13 0.7578` — the same references and the same four-decimal similarities
+  the pre-migration store returned.
+
+### 14.5 The packet comparison
+
+The §13.5/§13.11 comparison re-run: 49 questions (the 12 guards/controls, the
+17 §11.1 rows and the 20 §12 controls), one `buildStudyPacket` per process, the
+key present, on this tree against an armed `a1ee0f9` baseline. Comparison fields:
+reference, note, `version`, `passageVersions`, `aivFallbackVerses`,
+`mixedVersion`, passage SHA, cross-reference SHA and lexicon SHA.
+
+**The 47 non-wall questions are identical**, and for the strongest reason: the
+changed code is reached only when `shouldRunSemanticArm` is true, which is false
+for every one of them, so the request never leaves the lexical path. Two of the
+47 showed a transient partial read in the first pass and **converged to the exact
+baseline hash on re-run** — `I don't understand predestination`
+(`f16d0a8711c361b9` / `8a6203312528f17c`) and `I feel called to ministry`
+(`c077d1951aa6cbd7`), the same cross-reference/lexicon flake §13.11 recorded on
+the pre-change tree.
+
+**The two wall idioms still move**, from the lexical "mentions sweep" to the
+nearest-verse packet, reproducing §13.4 exactly:
+
+| question | keyless (today's) | armed (this tree) |
+| --- | --- | --- |
+| `I am up against a wall` | `1 Kings 13:2; Jeremiah 51:12; Colossians 2:14; …`, passage `1792d71124a4b9ce` | `Lamentations 3:7; Job 19:8; Lamentations 3:9; …`, passage `da273dd67be738db`, cross-ref `7be7530771cc4c53`, lexicon `f269b9add4005887` |
+| `My back is against the wall` | `1 Kings 13:2; 2 Chronicles 11:4; Colossians 2:14; …`, passage `33f1a34592634496` | `Lamentations 3:7; Lamentations 3:5; Psalms 9:3; …`, passage `6d8c5762b7429b50`, cross-ref `7be7530771cc4c53`, lexicon `39d79a6860ed3cb3` |
+
+The armed packet fired **4 of 4** runs for each wall on a quiet machine. Two
+honest variances remain, both properties of the arm's retrieval rather than of
+the schema: the first wall's eighth slot came back as `Philippians 1:30` or
+`Psalms 18:29` on different runs (an HNSW nearest-32 edge, passage
+`0c47bc2fd3005035`), and one run under load failed open to the lexical packet.
+The first seven verses were stable in every run.
+
+### 14.6 Gates
+
+`npx tsc --noEmit` clean; `npx vitest run` **4,532 in 299 files** (unchanged:
+the two rewired test files keep 13 and 14); `npm run lint` **61 errors / 257
+warnings**, identical to a clean `a1ee0f9` worktree measured on this machine
+(the brief's 258 is stale by one; this pass adds 0); `npx vitest run tests/seo/`
+**138 in 16 files**;
+`scripts/verify-pastoral-index.ts` **16 themes / 128 verses / 0 failed**; sitemap
+from a local production build **29,156 `<loc>` / 4,845,152 bytes / md5
+`9c5309d9fc8c3fdd6df471fa0a11b72a`**, 0 with a query; `docs/OPEN_TASKS.md` 90
+lines.
+
+### 14.7 Honest limits
+
+- **The columns are derived, not authoritative, for old rows.** A reference edited
+  in `thematic_tags` after 2026-12-04 no longer moves anything; the columns are
+  now the arm's source of truth and the tags are legacy. New rows write both, so
+  the legacy `/search/semantic` surface is unchanged.
+- **One model in the table.** The RPC filters `model`, so a second model cannot
+  starve the packet, but no second model is stored or tested.
+- **The wall packets are still deadline- and index-sensitive.** §14.5 records the
+  eighth-slot variance and the fail-open; neither is new, and neither was tuned
+  here. The gate, the floor and the fail-open contract are untouched.
+- **The `translation = 'AIV'` filter is client-side still.** The RPC returns
+  `translation` and the client keeps the guard, preserving the old contract; the
+  store holds only AIV rows today.
+- **The ivfflat is gone.** Rebuilding it is a 160 s `create index`; the HNSW is
+  the only vector index now and the measured plan above is why.
+
