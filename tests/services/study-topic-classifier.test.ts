@@ -199,6 +199,11 @@ describe('the gate', () => {
     // A text-or-task request is not a distress disclosure, even first-person.
     expect(shouldRunClassifierArm('I am writing about broken pottery', 1)).toBe(false)
     expect(shouldRunClassifierArm('I am researching drowning in ancient literature', 0)).toBe(false)
+    // Measured 2026-12-04: these two also land inside the thin band by count and
+    // are refused only by shape (a word-study cue; a non-first-person question),
+    // so the count cut alone would admit them.
+    expect(shouldRunClassifierArm('What is the meaning of the parable of the sower?', 0)).toBe(false)
+    expect(shouldRunClassifierArm('Explain the doctrine of justification by faith', 3)).toBe(false)
   })
 })
 

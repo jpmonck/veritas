@@ -1630,6 +1630,32 @@ identical**. The five new hard cases never reach the classifier: the first and
 fifth are refused by the text-or-task and positive-affect lists, and the middle
 three land in the healthy mid-band.
 
+**Dated addendum, 2026-12-04, the hard controls that land in the thin band.** A
+wider sweep of 18 hard controls was measured the same way, one process per
+question, to find any that the cut alone would admit. Four land at `≤ 3` and are
+refused **only by shape** — the count is not what keeps them out:
+
+| control | candidates | refused by |
+| --- | ---: | --- |
+| `What is the meaning of the parable of the sower?` | **0** | `hasLexicalCue` (`meaning`) |
+| `I am researching drowning in ancient literature` | **0** | the text-or-task list (`researching`) |
+| `I am writing about broken pottery` | **1** | the text-or-task list (`writing`) |
+| `Explain the doctrine of justification by faith` | **3** | `isReaderExperience` (not first-person), and `doctrine` in the same list |
+
+The other fourteen are excluded by count or by an earlier arm: `I am reading
+about the fall of Jerusalem` **766**, `I feel called to ministry` 527, `How do I
+pray for my neighbour?` 121, `I am studying the exile` 80, `I want to learn more
+about the book of Isaiah` 54, `I am reading about pain in the ancient world` 42,
+`I am writing an essay on Job` 38, `Why does God allow suffering in the world?`
+29, `I doubt that Paul wrote Hebrews` 8 (a curated `doubt` hit),
+`What does the Bible say about anxiety?` 6, `I am a pastor preparing a sermon on
+lament` 4 and `I am preparing a Bible study on suffering` 4 — both also matched
+by the text-or-task list — `We are singing Psalm 23` and `I am grateful for this
+passage` at 0 by the positive-affect list. All 18 return `false` from
+`shouldRunClassifierArm` with the key present, and the two thin-band shape
+refusals named above are pinned in
+`tests/services/study-topic-classifier.test.ts`.
+
 ### 15.6 Disagreement table: what the classifier adds over the cosine arm
 
 Both arms are ordered, not parallel: the classifier decides first, and the
