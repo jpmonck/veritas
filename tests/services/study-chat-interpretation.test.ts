@@ -239,6 +239,32 @@ describe('the banner reads the packet it was given', () => {
     }
   })
 
+  it('names the semantic arm by the reader’s situation, not by a word it does not have', () => {
+    const semanticPacket: StudyPacket = {
+      ...phrasePacket,
+      passage: {
+        reference: 'Lamentations 3:7; Job 19:8',
+        text: 'Lamentations 3:7 He has walled me in, and I cannot go out…',
+        version: 'AIV',
+      },
+      note: 'These are the verses in Scripture chosen for your situation.',
+    }
+    const reading = interpretStudyPacket(semanticPacket)
+    expect(reading.shape).toBe('phrase')
+    expect(reading.statement).toBe('Reading about your situation')
+    // The chip links to the passage it names and carries no removal question:
+    // "your situation" is not a word the corpus can be searched for again.
+    expect(reading.parts).toEqual([
+      {
+        id: 'phrase:your situation',
+        kind: 'phrase',
+        label: 'your situation',
+        href: '/read/lamentations/3#v7',
+      },
+    ])
+    expect(reading.statement).not.toMatch(BANNED)
+  })
+
   it('names a cross-reference list and marks the unverified lead', () => {
     const reading = interpretStudyPacket(crossReferencePacket)
     expect(reading.shape).toBe('cross-reference')

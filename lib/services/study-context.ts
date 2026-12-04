@@ -14,11 +14,18 @@ import {
   type StoredVerseHit,
 } from '@/lib/services/general-tools'
 import {
+  isReaderExperience,
   matchPastoralThemes,
   pastoralNote,
   pastoralSelection,
   type PastoralVerse,
 } from '@/lib/services/pastoral-index'
+import {
+  SEMANTIC_VERSE_CAP,
+  embedQuestion,
+  searchSimilarReferences,
+  semanticArmEnabled,
+} from '@/lib/services/semantic-embeddings'
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
 
@@ -2550,6 +2557,113 @@ function pastoralHits(
 }
 
 /**
+ * The semantic arm's note. It is reader-facing furniture, not model guidance:
+ * the arm has no word or theme to name, so it says what the reader gave it.
+ * `components/study-chat.tsx` suppresses every `These are the verses in ` note
+ * from the reply and `lib/services/study-interpretation.ts` turns it into the
+ * `Reading about …` chip.
+ */
+const SEMANTIC_TOPIC_NOTE = 'These are the verses in Scripture chosen for your situation.'
+
+/**
+ * The candidate count above which a lexical packet is a mentions sweep.
+ *
+ * Measured, not chosen for roundness. `I am up against a wall` anchors on
+ * `against` and merges 1,017 candidates; `I keep hitting a brick wall` anchors
+ * on `brick` and merges 14. The first packet is a list of verses that happen to
+ * print a common word, the second a list of verses about bricks. A row count of
+ * 1,000 is 3.2 % of the 31,228 stored AIV verses: a term this common is a
+ * concordance listing, not a topical index, and the packet it produces is the
+ * failure the semantic arm can correct without pretending the lexical plan said
+ * something it did not.
+ *
+ * The band is the second measured value, not the first. 600 was tried first and
+ * reverted: it moves a §12 negative control (`I am reading about the fall of
+ * Jerusalem` merges 766) and does not preserve the battery. 1,000 sits 1.31×
+ * above the highest first-person negative control (766) and 1.02× below the two
+ * measured wall idioms (1,017 / 1,021), all in the audit's candidate table. The
+ * margin is asymmetric on purpose: the counts move a few percent between runs
+ * because the reads are deadline-bounded, and a dip can only make the arm skip a
+ * question (fail-open), never make it fire on a control.
+ *
+ * An empty pool is deliberately NOT in the band. It was measured and refused:
+ * `I am grateful` merges nothing, and the arm replaced "no passage" with eight
+ * thanksgiving verses — a benign reading, but a §12 control that must not move.
+ */
+export const SEMANTIC_SWEEP_CANDIDATES = 1000
+
+/**
+ * True when the residual arm may replace a packet.
+ *
+ * Three gates, in order of cost: the key must exist (so a keyless deployment
+ * never pays for any of this), the question must be the reader's own experience
+ * by the pastoral arm's own shape test (so a teaching question about suffering
+ * is left alone), and the lexical plan must have produced a mentions sweep (so
+ * every packet that works today is untouched). The caller also requires the
+ * nearest stored verse to clear `SEMANTIC_FLOOR`.
+ */
+export function shouldRunSemanticArm(question: string, candidates: number): boolean {
+  if (!semanticArmEnabled()) return false
+  if (hasLexicalCue(question)) return false
+  if (!isReaderExperience(question)) return false
+  return candidates > SEMANTIC_SWEEP_CANDIDATES
+}
+
+/**
+ * The semantic arm's packet: retrieve the nearest stored AIV verses to the
+ * question, read their text back from the corpus, then take the same edition
+ * round and the same packing the lexical and pastoral paths take.
+ *
+ * Fail-open at every step. No key, a provider error, a timeout, a vector-store
+ * error, an empty result, or a reference the corpus no longer holds all return
+ * `null`, and the caller falls through to today's behaviour unchanged.
+ */
+async function loadSemanticTopicPassage(
+  question: string,
+  version: string,
+  bible: BibleDataService,
+  deadline: number,
+  candidates: number,
+): Promise<TopicPassage | null> {
+  if (!shouldRunSemanticArm(question, candidates)) return null
+  const embedding = await withBudget(embedQuestion(question), deadline, LOOKUP_MS, null)
+  if (!embedding.value) return null
+  const neighbours = await withBudget(searchSimilarReferences(embedding.value), deadline, LOOKUP_MS, null)
+  if (!neighbours.value || neighbours.value.length === 0) return null
+
+  // The store is asked for more than the packet's eight so a reference the
+  // corpus no longer prints can be replaced by the next neighbour. `hits` is
+  // capped at the eight the passage displays, so `packetEvidence` traces the
+  // verses the reader sees and not the candidate list behind them.
+  const references = neighbours.value.map((row) => row.reference)
+  const read = await withBudget<StoredVerseHit[] | null>(
+    readStoredVersesByReference(references),
+    deadline,
+    LOOKUP_MS,
+    null,
+  )
+  const hits: BibleHit[] = []
+  const byReference = new Map((read.value ?? []).map((hit) => [hit.reference, hit]))
+  for (const reference of references) {
+    const hit = byReference.get(reference)
+    if (hit) hits.push({ reference: hit.reference, text: hit.text })
+    if (hits.length >= SEMANTIC_VERSE_CAP) break
+  }
+  if (hits.length === 0) return null
+
+  return {
+    passage: packTopicPassage(hits, null),
+    note: SEMANTIC_TOPIC_NOTE,
+    hits,
+    chapters: chaptersInHits(hits.slice(0, TOPIC_CONTEXT_CHAPTERS)),
+    edition:
+      version === 'AIV'
+        ? null
+        : readTopicHitsInEdition(bible, hits, version, Date.now() + TOPIC_VERSION_READ_MS),
+  }
+}
+
+/**
  * Retrieve whole stored verses for a question that names only a topic.
  *
  * The read is the same `readStoredVerses` the general-mode `search_scripture`
@@ -2622,6 +2736,9 @@ async function loadTopicPassage(
     }
   }
 
+  // A question with no selected term has no lexical candidate, and the arm does
+  // not run on an empty pool (measured: it would move the §12 control
+  // `I am grateful`). Today's answer — no passage — is returned unchanged.
   const plan = topicQueryPlan(question)
   if (!plan.phrase && plan.fallbacks.length === 0) return null
 
@@ -2756,6 +2873,17 @@ async function loadTopicPassage(
         anchor: queries[anchor],
       })
     }
+  }
+
+  // A lexical packet built from a term this common is a mentions sweep, not a
+  // reading: `I am up against a wall` anchors on `against` and merges a
+  // thousand candidates that print the word. When the question is the reader's
+  // own experience and the pool is that large, the semantic arm gets a chance
+  // to replace it; a floor miss or any failure returns the lexical packet
+  // exactly as it would have been.
+  if (shouldRunSemanticArm(question, merged.size)) {
+    const semantic = await loadSemanticTopicPassage(question, version, bible, deadline, merged.size)
+    if (semantic) return semantic
   }
 
   // A question that asks for a norm or a verdict ranks a stated norm above a

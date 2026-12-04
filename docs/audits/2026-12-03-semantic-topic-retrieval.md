@@ -823,5 +823,426 @@ SEO reader, route or sitemap source was touched. A local production build
   (despair) and `I am scared` (panic) are precedence evidence, not new
   behaviour, and are reported as such rather than counted as comfort packets.
 
+## 13. Fourth pass, 2026-12-04: the embedding tier, measured and shipped narrow
+
+`MISTRAL_API_KEY` works and `vector` 0.8.0 is installed, so the tier §2 said
+would close the residual class was built end to end: an offline backfill that
+embeds every stored AIV verse once, and a read path that replaces a *mentions
+sweep* with the nearest stored verses. It is dormant without the key, it moves
+**2 of the 15 residual paraphrases measured here** and **0 of the 12 guards, 0
+of the 14 §11 packets and 0 of the 20 §12 controls**. The two things this pass
+refused are as important as the one it shipped: a similarity threshold cannot
+separate the class (§13.2), and the empty-pool band moves a pinned control
+(§13.3).
+
+### 13.1 The store
+
+`cached_translations` holds 31,290 rows. The AIV retrieval selection
+(`ui_language = 'en'`, `translation_style = 'theological'`,
+`generation_mode = 'auto'`, quarantined rows dropped) is **31,236 rows over
+31,228 distinct references**; the 8 extra rows are regraded duplicates whose
+prose is the same verse, so they add no vector.
+
+| measure | value |
+| --- | ---: |
+| distinct references embedded | 31,228 |
+| characters embedded | 4,099,128 |
+| provider tokens billed | 1,089,460 |
+| cost (USD, `$0.1`/1M) | 0.11 |
+| wall time (244 requests of 128) | 621.1 s |
+| stored vector bytes (31,228 × 1,024 × 4) | 127,909,888 (122 MiB) |
+
+`scripts/embed-passages.ts` is the reproducible backfill: it re-reads the corpus,
+skips every reference already stored for the model, batches at 128 (cap 512),
+retries a failed batch three times, logs progress and the cost estimate, and
+supports `--dry-run`, `--limit`, `--since`, `--batch` and `--force`. It is
+convergent: on 2026-12-04 after the ingest, `--dry-run` printed
+
+```
+corpus: 31228 distinct AIV references, 31228 already embedded
+plan: 0 to embed, 0 characters, ~0 tokens, ~$0.0000
+```
+
+The key is read from the environment and never printed, written or committed.
+
+**Schema and index: nothing was added.** `passage_embeddings` already exists
+(`20250101000000_semantic_bible_search.sql`) with `embedding vector(1024)`, an
+`ivfflat (vector_cosine_ops) lists = 100` index, RLS enabled and a public-read
+policy; its `search_similar_passages` RPC returns `passage`, `translation`,
+`similarity` and `thematic_tags`. The session that built this had no DDL channel
+(no working `psql`, no migration tool), so rather than file a migration it could
+not apply, the store uses that table as it stands: one row per reference with
+`translation = 'AIV'` and the key in `thematic_tags` (`model:mistral-embed`,
+`ref:Genesis 1:1`). The read filters both server-returned fields client-side.
+**A second model would need the column migration** recorded below, because the
+RPC has no model filter.
+
+_ivfflat was kept, not replaced by hnsw._ The table already carried the index and
+the corpus is 31k rows, where the extra build cost of hnsw buys nothing the
+recall table below does not already have. Recall was measured against an exact
+cosine scan over the same float32 vectors, **top-8, 20 questions**:
+
+```
+recall: 20/20 top-8 lists identical to an exact scan over the same vectors
+```
+
+with the live RPC returning the same first reference and the same similarity to
+four decimals (`I am up against a wall` → Lamentations 3:7, 0.8342; `I am in deep
+water` → Psalms 69:2, 0.8605). The comparator was a scratch harness over the
+127,909,888-byte float32 matrix the backfill wrote, not a committed script; the
+default probe count is therefore left alone and `ivfflat.probes` is not raised by
+any code path.
+
+### 13.2 A similarity floor cannot separate the class
+
+Every stored verse was embedded and each question scored against the whole
+corpus by exact cosine. The distributions overlap, and the *controls* sit higher
+than the class:
+
+| group | n | top-1 min | p25 | median | p75 | max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| out-of-cue distress paraphrases | 14 | 0.6723 | 0.7445 | 0.7592 | 0.7930 | 0.8605 |
+| §12 first-person controls | 11 | 0.6221 | 0.7624 | **0.7765** | 0.8005 | 0.8369 |
+| unrelated questions | 11 | 0.6852 | 0.7332 | 0.7506 | 0.7821 | 0.8146 |
+| §12/§4 ranking guards | 8 | 0.7393 | 0.7834 | 0.8125 | 0.8246 | 0.8586 |
+
+The highest control is `We are singing Psalm 23` at **0.8369**, above 13 of the
+14 distress paraphrases; `Explain the doctrine of justification by faith` is
+0.8146 (→ Galatians 2:16) and `I am writing about broken pottery` is 0.7967
+(→ Isaiah 30:14); the distress minimum is `I keep hitting a brick wall` at
+0.6723 (→ Job 19:8). A floor at 0.72 keeps 9 of 11 controls in and drops 4 of 14
+distress; a floor at 0.80 keeps only 4 of 14 distress. **Cosine says how much of
+the question's vocabulary Scripture also uses, not whether the reader is in
+distress** — so the floor is a junk filter at `SEMANTIC_FLOOR = 0.62`, and the
+decision to run at all is the gate below.
+
+### 13.3 The gate: a mentions sweep, at 1,000 candidates
+
+`shouldRunSemanticArm` is key present **and** no lexical cue **and** the reader's
+own experience (`isReaderExperience`, the pastoral arm's shape) **and**
+`merged.size > 1000`. The measured counts, one process per question
+(`TOPIC_DEBUG`, keyless, 2026-12-04):
+
+| question | merged | band? |
+| --- | ---: | --- |
+| `I am up against a wall` | 1,015–1,017 | **yes** |
+| `My back is against the wall` | 1,020–1,021 | **yes** |
+| `Tell me about Jesus` (guard, not first-person) | 946 | no — gate false on shape |
+| `I feel like I'm sinking` | 917–925 | no |
+| `I am reading about the fall of Jerusalem` (control) | 766 | no |
+| `I am through` | 697 | no |
+| `I am over it` | 584–607 | no |
+| `I love this passage` (control) | 531 | no |
+| `I feel called to ministry` (control) | 527 | no |
+| `I don't understand predestination` (control) | 300 | no |
+| `burnt offering` (guard) | 269 | no |
+| `I am happy today` (control) | 183 | no |
+| `Can I lose my salvation?` (control) | 176 | no |
+| `How should I pray?` (control) | 121 | no |
+| `the Holy Spirit` (guard) | 94 | no |
+| `I wonder what the Bible says about money` (control) | 71 | no |
+| `How do I forgive someone?` (control) | 54 | no |
+| `I am writing an essay on Job` (control) | 38 | no |
+| `I have a question about the Trinity` (control) | 33 | no |
+| `Why does God allow suffering in the world?` (guard) | 29 | no |
+| `I feel anxious all the time` (guard) | 28 | no |
+| `grief counselling for a friend` (control) | 20 | no |
+| `How can I find rest?` (guard) | 7 | no |
+| `I am studying Romans` / `What does the Bible say about anxiety?` | 6 | no |
+| `I am a pastor preparing a sermon` | 4 | no |
+| `My friend is struggling` (control) | 2 | no |
+| the 14 §11 distress questions | no plan | the pastoral arm returns first |
+| `dianoia` / `reshit` / `hesed` / John 1:14 | no plan | — |
+
+The threshold's story is in that table. 1,000 is 3.2 % of 31,228: a term that
+common is a concordance listing, not a topical index. Every measured question
+sits below it except the two wall idioms.
+
+**The band at 600 was tried first and reverted.** With `> 600` the arm also
+replaced `I am reading about the fall of Jerusalem` (766) — a §12 control — and
+`I am over it` (584–607) crossed the line on some runs but not others, because
+`merged.size` moves a few percent between runs. A boundary that flips a
+question between runs and sits 1.1× above a control is fitted to this battery,
+not to the class.
+
+**The empty-pool band is refused, with the control that refused it.** The
+obvious safe gate — "the lexical plan found nothing" — was measured and does not
+hold: `I am grateful` plans no term, and the arm answered it with eight
+thanksgiving verses (Psalms 118:21, 118:24, 107:1, …). That is a *better* answer
+than "no passage", but `I am grateful` is a §12 control and the rule is that a
+control does not move. The same band would also move `I am out of options`,
+`I am suffocating`, `I am losing my grip`, `I am in a bad way` and `I am done`,
+which stay empty below. Recorded, not shipped.
+
+**The margin is asymmetric on purpose.** Reads are deadline-bounded, so the
+count drifts (1,015/1,017, 1,020/1,021, 584/607 observed). A drift can only push
+a question *below* 1,000, which skips the arm and returns today's packet; it
+cannot make a control fire, because the highest first-person control is 766 —
+a 30 % gap. The failure direction is always the old behaviour.
+
+### 13.4 The before/after battery
+
+Fifteen out-of-cue paraphrases, one process per question, `AIV`, against a clean
+`3df814b` worktree (`git stash`, same probe, same machine):
+
+| question | before ms | before (first three) | after ms | after (first three) | packet |
+| --- | ---: | --- | ---: | --- | --- |
+| `I am up against a wall` | 1,832 | 1 Kings 13:2; Jeremiah 51:12; Colossians 2:14 | 4,385 | Lamentations 3:7; Job 19:8; Lamentations 3:9 | **moved** |
+| `My back is against the wall` | 1,585 | 1 Kings 13:2; 2 Chronicles 11:4; Colossians 2:14 | 4,000 | Lamentations 3:7; Lamentations 3:5; Psalms 9:3 | **moved** |
+| `I feel like I'm sinking` | 1,721 | 2 Peter 2:12; 1 Kings 13:18; Isaiah 23:10 | 2,410 | same | same (917 < 1,000) |
+| `I am through` | 2,323 | 2 Samuel 2:32; 1 Kings 22:36; Joshua 1:11 | 2,898 | same | same (697) |
+| `I am over it` | 1,288 | 1 Corinthians 7:37; 1 Kings 9:5; 2 Samuel 15:22 | 1,897 | same | same (584–607) |
+| `I am in deep water` | 1,135 | Luke 5:4; Proverbs 18:4; Deuteronomy 8:7 | 1,150 | same | same (low pool) |
+| `I am at the end of my tether` | 331 | none | 335 | none | same (empty band refused) |
+| `I am in over my head` | 1,556 | 2 Kings 19:21; 1 Samuel 10:1; 2 Samuel 16:9 | 1,895 | same | same |
+| `I don't know where to turn` | 1,848 | Jeremiah 31:13; 1 Kings 13:26; 1 Samuel 22:18 | 2,075 | same | same |
+| `I am in a bad way` | 19 | none | 26 | none | same (empty band refused) |
+| `I have nothing left to give` | 776 | Psalms 42:11; Psalms 43:5; Jeremiah 29:11 | 815 | same | same (comfort theme already) |
+| `I am not doing well` | 1,445 | 1 Corinthians 7:38; 1 Timothy 5:17; 1 Samuel 20:3 | 1,865 | same | same |
+| `I am on shaky ground` | 1,750 | Isaiah 47:1; 1 Kings 1:16; 2 Samuel 20:10 | 1,800 | same | same |
+| `I am out of options` | 392 | none | 437 | none | same (empty band refused) |
+| `I am suffocating` | 337 | none | 416 | none | same (empty band refused) |
+
+The two moves in full:
+
+- `I am up against a wall` — `1 Kings 13:2; Jeremiah 51:12; Colossians 2:14; 2 Samuel 20:21; 2 Chronicles 36:17; 1 Chronicles 14:10; Judges 12:1; 2 Kings 19:22`
+  (passage `1792d71124a4b9ce`) → `Lamentations 3:7; Job 19:8; Lamentations 3:9; Song Of Songs 8:10; Nehemiah 5:16; Lamentations 3:5; 2 Kings 20:2; Philippians 1:30`
+  (passage `da273dd67be738db`, cross-reference `7be7530771cc4c53`, lexicon `f269b9add4005887`), note
+  `These are the verses in Scripture chosen for your situation.`
+- `My back is against the wall` — `1 Kings 13:2; 2 Chronicles 11:4; Colossians 2:14; 2 Samuel 14:7; Judges 19:2; 2 Kings 19:9; Numbers 14:2; Acts 16:22`
+  (passage `33f1a34592634496`) → `Lamentations 3:7; Lamentations 3:5; Psalms 9:3; Psalms 18:40; Psalms 56:9; Job 19:8; Job 17:1; Psalms 21:12`
+  (passage `6d8c5762b7429b50`, cross-reference `7be7530771cc4c53`, lexicon `39d79a6860ed3cb3`).
+
+The before packet is what "mentions sweep" means: eight verses that print
+*against*, led by the man of God crying against the altar (1 Kings 13:2). The
+after packet leads with the walled-in lament (Lamentations 3:7, "He has walled me
+in so that I cannot escape") and Job 19:8, and it is not uniformly good — Song of
+Songs 8:10 and Nehemiah 5:16 are there for *wall* in its literal sense. That is
+the honest shape of a cosine neighbour list, and the second half of §13.10.
+
+### 13.5 The pinned comparison
+
+The 12 guards, the 14 §11 distress packets and the 20 §12 negative controls were
+run one process per question with the key present, against the same battery on a
+clean `3df814b` worktree. Comparison fields: reference list, note, `version`,
+`passageVersions`, `aivFallbackVerses`, `mixedVersion`, passage SHA,
+cross-reference SHA and lexicon SHA.
+
+```
+armed vs 3df814b keyless: 43 identical of 58
+```
+
+— where the 58 are the 43 questions in that run (12 guards + 13 of the §11
+table + 18 controls) and the 15 residual questions reported in §13.4. Of the 15
+residual, 2 moved and 13 were identical. The remaining §11 row,
+`my marriage is falling apart`, was measured separately: identical on all three
+hashes (`a4c568c0c7606f0a` / `84720395b031255b` / `9b3c036f0045223f`), 602 →
+459 ms.
+
+That is the whole pinned set: **0 guards, 0 §11 packets, 0 controls moved**, and
+the §11 packets are byte-identical *by construction* — a cued theme returns
+before `topicQueryPlan` runs, so the gate is never consulted (the `no plan`
+column of §13.3 is that construction showing).
+
+### 13.6 Inert without the key
+
+The keyless path changes only in that three calls which always returned `null`
+are now literal `null`s, and the semantic arm is not reached. Measured: a
+58-question keyless run on this tree against the same run on `3df814b` matched
+**54 of 58** byte-for-byte, with the four exceptions being sweep questions whose
+packet varies *under battery load* on both trees. That is a baseline property,
+not a change, and it was demonstrated: the four questions were then run four
+times each, keyless, on this tree and on `3df814b`, and every run matched across
+trees —
+
+```
+== NEW ==                                    == OLD ==
+I am up against a wall   1792d71124a4b9ce ×4   1792d71124a4b9ce ×4
+My back is against the wall 33f1a34592634496 ×4  33f1a34592634496 ×4
+I am over it             bfb89b849dbf4653 ×4   bfb89b849dbf4653 ×4
+I am in over my head     73916d1b92150cf8 ×4   73916d1b92150cf8 ×4
+```
+
+During the 58-question battery one armed run also produced `hesed` with an empty
+lexicon and an 8,008 ms packet (its lexicon read timed out), and one armed run
+of `My back is against the wall` fell back to the lexical packet at 5,165 ms.
+Both are the documented fail-open direction — the arm and the lexicon reads
+return nothing under load and the packet is today's — not a gate leak.
+
+### 13.7 Latency
+
+Measured with `scripts/tmp/semantic-timing.ts`, two processes, five questions
+each (the first query in a process includes connection setup):
+
+| step | cold process | warm |
+| --- | ---: | ---: |
+| `mistral-embed` (one question) | 523–744 ms | 441–586 ms |
+| pgvector RPC (32 rows) | 1,459 ms | 242–558 ms |
+| whole packet, before | — | 1,135–2,323 ms |
+| whole packet, after (both wall idioms) | — | 4,000–4,385 ms |
+| whole packet, after (everything else) | — | 19–2,898 ms |
+
+The arm's own ceilings are 3 s for the embed and 2 s for the query, and the
+packet keeps its 12 s `PACKET_BUDGET_MS`; the measured worst case is 4.4 s. A
+question that does not enter the gate pays **0 ms** and makes no request.
+
+### 13.8 The downstream contract, unchanged
+
+The chosen references are read back through `readStoredVersesByReference` (the
+same corpus read general mode's `search_scripture` uses), capped at the packet's
+eight (`SEMANTIC_VERSE_CAP`) so `hits` is exactly the displayed set and
+`packetEvidence` traces what the reader sees — an earlier draft read all 32
+candidates and published 32 references behind an eight-verse passage; that is
+fixed and pinned by `tests/services/study-topic-semantic.test.ts`. The passage
+then takes the same `packTopicPassage` (eight verses / 3,500 chars), the same
+`readTopicHitsInEdition` round, the same `version` / `verseVersions` /
+`aivFallbackVerses` / `mixedVersion` marking (pinned in the same file), and the
+same `VOICE_RULES`. The note starts `These are the verses in `, so
+`components/study-chat.tsx` suppresses it from Sources and
+`lib/services/study-interpretation.ts` renders `Reading about your situation`
+(pinned in `tests/services/study-chat-interpretation.test.ts`). No post-
+generation path exists, so `deltas === stored` is untouched, and the verifier is
+not modified.
+
+### 13.9 Gates
+
+`npx tsc --noEmit` clean; `npx vitest run` **4,532 in 299 files** (4,504 + 28: 13
+new in `tests/services/semantic-embeddings.test.ts`, 14 in
+`tests/services/study-topic-semantic.test.ts`, 1 added to
+`tests/services/study-chat-interpretation.test.ts`); `npm run lint` **61 errors
+/ 258 warnings** — the recorded 257 is stale by one at `3df814b` (measured on a
+stash of this work: `61 errors, 258 warnings` before any change), and this pass
+adds **0**; `npx vitest run tests/seo/` **138**; `scripts/verify-pastoral-index.ts`
+**16 themes / 128 verses / 0 failed**; sitemap **29,156** `<loc>`, 4,845,152
+bytes, md5 `9c5309d9fc8c3fdd6df471fa0a11b72a`; `docs/OPEN_TASKS.md` **90** lines.
+
+### 13.10 Honest limits
+
+- **The similarity score cannot classify.** §13.2 is the measurement: the
+  medians are inverted and the highest control beats 13 of 14 distress
+  paraphrases. The floor only rejects junk.
+- **The gate is a count, and the count is not a class.** 1,000 of 31,228 works
+  because it is above every measured non-wall question, not because a 1,000-row
+  sweep is categorically different from a 900-row one. `I feel like I'm sinking`
+  (917–925) is the counter-example inside this battery: it is a distress
+  paraphrase and it keeps its sweep. A future widening must show the guard and
+  control comparison, not just the new recall.
+- **The empty band is refused, not forgotten.** It would close 5 more paraphrases
+  (`out of options`, `suffocating`, `losing my grip`, `in a bad way`, `done`) and
+  it moves `I am grateful`. Any future proposal must say what it does about that
+  control.
+- **Neighbours are lexical and semantic, not pastoral.** `Song Of Songs 8:10` and
+  `Nehemiah 5:16` are in the wall packet for literal walls; the curated pastoral
+  arm remains the better answer whenever it fires.
+- **It is a network dependency on the answer path.** A Mistral outage, a
+  Supabase outage, a timeout, an empty result, a vector of the wrong width, a
+  reference the corpus no longer prints — every one returns `null` and the
+  lexical packet, measured in §13.6. It is also ~0.8–1.2 s warm and ~2.0 s cold
+  on the two questions it serves.
+- **One model, one store, no model column.** The rows carry
+  `model:mistral-embed` in `thematic_tags` and the read filters it, but the RPC
+  has no model predicate, so a second model in the same table could starve a
+  packet within the 32-row window (it would fall back, not mislabel). The
+  recorded next step, if a second model is ever wanted: `alter table
+  passage_embeddings add column reference text` + `add column model text` + a
+  unique `(reference, model)` index + a `search_similar_verse_references` RPC
+  with a model predicate, granted to `service_role` only, following
+  `docs/guides/MIGRATION_TEMPLATE.md`.
+- **The vectors are readable by the browser role.** `passage_embeddings` has
+  carried a public-read policy since 2025; it is AIV verse text and vectors, no
+  reader data, so nothing private is exposed — but `/search/semantic`, which
+  calls the same RPC from the browser, now returns rows where the empty table
+  returned none. That page was already built and inert; it is not a regression
+  and it was not changed, but it is a visible consequence of populating the
+  table and is recorded here rather than silently shipped.
+- **A dated correction to §12.10.** That section said "only a production
+  embedding key would close the remainder". The key is now present and measured:
+  it closes 2 of the 15 residual paraphrases, and the reason is §13.2 — the
+  remainder needs a *classifier*, not a nearest-neighbour index, or a curated
+  list (which is what the pastoral arm already is).
+- **English only.** The embedded text is the AIV `en` rendering, like every
+  other topic read.
+
+Reproduce:
+
+```bash
+# the store (idempotent; prints the plan and writes nothing with --dry-run)
+node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/embed-passages.ts --dry-run
+
+# the two provider steps
+node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/semantic-timing.ts
+
+# one packet, one process
+node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/pastoral-retrieval-probe.ts "I am up against a wall" AIV
+
+# the unit tests
+npx vitest run tests/services/semantic-embeddings.test.ts tests/services/study-topic-semantic.test.ts
+```
 
 
+
+### 13.11 Second measurement, 2026-12-04: order, the 51-question re-check, and a degraded machine
+
+Three things were re-measured after §13.9, and one shipped change came out of
+them. The machine was **degraded** for this round — the pre-existing corpus
+reads were 3–10× their §13.7 cost in *both* trees, which is what makes the
+latency table below read worse than §13.7's — so the absolute numbers are this
+hour's, and only the paired comparison is a claim.
+
+**A deterministic order.** `selectSemanticReferences` now sorts the kept rows by
+similarity descending and then by reference before the eight-row cap. The store
+already returns them nearest-first and the sort is a no-op for distinct cosines;
+it exists because two neighbours measured swapping places between runs: on
+`My back is against the wall`, `Job 19:8` (0.682655494) and `Job 17:1`
+(0.682456831) came back in that order 4 of 6 packet runs and reversed in 2, while
+five direct RPC calls with the same vector returned the same fifteen-digit
+similarities and the same order 5 of 5. The passage order is part of what the
+reader sees, so it is made a property of the numbers rather than of an index
+scan under load. `tests/services/semantic-embeddings.test.ts` pins an
+out-of-order answer sorting to `Psalms 56:9; Job 19:8; Job 17:1; Psalms 21:12`
+and a near-tie breaking on the reference.
+
+**The pinned comparison, re-run as 51 questions.** The 12 guards, the 17
+questions in the §11.1 table and the 20 §12 controls (51, one process each,
+`AIV`, base worktree at `3df814b` against this tree) matched **50 of 51** on
+reference, note, passage SHA, cross-reference count and SHA, lexicon count and
+SHA. The one difference, `I am reading about the fall of Jerusalem` (766
+candidates, below the gate), was **crossReferences 6 → 0** with every other
+field identical — a transient corpus read, not a packet change: the *base*
+worktree produced `crossRefs 0` (`4f53cda18c2baa0c`) on one of its own three
+runs and `6` (`fa96df9b136eda5d`) on the other two, and both trees then returned
+`6` on five consecutive runs each. A first pass the same day moved two different
+questions the same way (`Tell me about Jesus`, `I doubt that Paul wrote
+Hebrews`) and both converged on re-run. Nothing in the guards, the §11 table or
+the controls moved on reference, note or passage text in either pass.
+
+**Latency, paired.** Interleaved head/base, one process per question, `AIV`,
+three rounds:
+
+| question | this tree | `3df814b` | outcome |
+| --- | --- | --- | --- |
+| `I am up against a wall` | 9,439 / 9,810 / 11,803 ms | 17,686 / 17,763 / 18,269 ms | arm fires; **faster than the sweep it replaces** |
+| `My back is against the wall` | 9,687 / 11,470 / 26,510 ms | 10,073 / 15,492 / 15,759 ms | arm fires twice; the third **fail-opened** and paid the sweep plus the arm |
+| `I am at my limit` | 2,547 / 3,259 / 8,707 ms | 1,144 / 3,302 / 3,034 ms | arm never runs; the spread is the machine |
+
+The arm's own steps in this round: embed 441–744 ms warm (1,011 ms for the first
+call in a fresh process), pgvector 336–488 ms for the first query in a fresh
+process and 237–333 ms after, 32 rows each. One earlier five-question process
+saw four consecutive 2,001 ms query timeouts before a 756 ms success — the 2 s
+ceiling doing exactly its job, and the packet keeping the lexical sweep.
+
+The honest reading: when the arm fires it *replaces* a 1,000-row merge and rank
+with one batched read and is faster; when it fails open it adds the embed and the
+query (≤ 3 s + 2 s) to a sweep that was already going to run. Under today's
+degraded reads both trees blew the 12 s `PACKET_BUDGET_MS` — the baseline at
+18,269 ms and an unarmed question at 8,707 ms — so the budget pressure in this
+round is the corpus, not the arm. On §13.7's quiet machine the same packets were
+4.0–4.4 s.
+
+**The production key.** `MISTRAL_API_KEY` was added to Vercel as a Secret for
+**Production** and **Preview** by piping the value out of the gitignored
+`.env.local` (`.gitignore:36` `.env*`), and verified by name only —
+`vercel env ls --project veritas` lists `MISTRAL_API_KEY  Hidden  Secret  Preview`
+and `… Production`. The value was never printed, echoed or committed. The arm is
+the only consumer, so the deployment becomes armed on its next build and every
+rollback to this commit's predecessor is dormant again.

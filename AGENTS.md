@@ -1127,6 +1127,56 @@ it never adds a second theme to a packet that already has one. Evidence:
 paraphrases move, `I am at the end of my rope` and `I am scared` stay cued, 20
 controls and 12 guards byte-identical).
 
+**Dated addition, 2026-12-04, the semantic arm.** The embedding tier §12.10 said
+would close the remainder is built, and it is deliberately *narrower* than the
+brief that asked for it:
+
+- **Dormant without `MISTRAL_API_KEY`.** `semanticArmEnabled()`
+  (`lib/services/semantic-embeddings.ts`) is the only switch. Absent, empty,
+  false — the arm returns `null` before building a request, and
+  `loadTopicPassage` returns today's packet. Every failure (provider error,
+  3 s embed timeout, 2 s query timeout, a malformed vector, an empty result, a
+  reference the corpus no longer prints, a missing Supabase configuration) is
+  `null`, and the lexical packet stands. Never empty a packet that is not empty.
+- **It fires only on a mentions sweep.** `shouldRunSemanticArm` requires the key,
+  no lexical cue, `isReaderExperience(question)` (the pastoral arm's own shape
+  test, so a teaching question and another person's distress are refused), and
+  `merged.size > SEMANTIC_SWEEP_CANDIDATES` — **1,000**, 3.2 % of the 31,228
+  stored AIV verses. Measured bands: the two wall idioms merge 1,015–1,021; the
+  highest first-person negative control (`I am reading about the fall of
+  Jerusalem`) merges 766; `I feel like I'm sinking` merges 917–925 and keeps its
+  sweep. **An empty candidate pool is NOT in the band** — that was measured and
+  refused, because `I am grateful` merges nothing and the arm moved it, and a
+  §12 control does not move.
+- **The cosine floor is not the classifier.** `SEMANTIC_FLOOR = 0.62` rejects
+  junk only. Measured 2026-12-04, whole-corpus cosine does not separate the
+  class: distress top-1 median 0.7592 (min 0.6723, max 0.8605) against §12
+  first-person controls median 0.7765 (max 0.8369, `We are singing Psalm 23`,
+  which beats 13 of the 14 distress paraphrases). Do not raise the floor to
+  classify questions; it refuses the class before it refuses the controls.
+- **Do not widen the gate without the comparison.** The 12 ranking guards, the
+  14 §11 packets and the 20 §12 controls are byte-identical with the key present
+  (reference, note, `version`, `passageVersions`, `aivFallbackVerses`,
+  `mixedVersion`, passage / cross-reference / lexicon SHAs), and the §11 packets
+  are identical by construction because a cued theme returns before the plan.
+  A future widening must re-run all three sets and show which question moved;
+  the band at 600 was tried first and moved a control, and the counts drift a few
+  percent between runs because the reads are deadline-bounded (drift can only
+  *skip* the arm, never fire it on a control).
+- **The store is offline, AIV-only, and shared.** `scripts/embed-passages.ts`
+  embeds one AIV text per distinct reference (31,228) into the pre-existing
+  `passage_embeddings` (1024-dim, ivfflat `lists = 100`, `search_similar_passages`
+  RPC), keyed by `model:`/`ref:` tags in `thematic_tags` because no DDL channel
+  existed in the session that built it. No licensed-edition vector store, no
+  reader data. `--dry-run` must print `0 to embed` after a run.
+- Downstream is untouched: the eight references (`SEMANTIC_VERSE_CAP`) go through
+  `packTopicPassage`, `readTopicHitsInEdition` and `packetEvidence` like the
+  lexical path, never relabelled, and the reply is never rewritten, so
+  `deltas === stored` holds. The selection is ordered by similarity and then by
+  reference, not by the store's scan order, so one question's passage order is
+  reproducible. Evidence:
+  `docs/audits/2026-12-03-semantic-topic-retrieval.md` §13 and §13.11.
+
 ### The voice rules (model prose and page furniture)
 
 Packet modes answer in prose. `VOICE_RULES` in `lib/services/study-chat.ts`

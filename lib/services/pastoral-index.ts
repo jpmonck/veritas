@@ -617,6 +617,11 @@ export function isOtherDirected(question: string): boolean {
   return OTHER_DIRECTED.some((frame) => frame.test(question))
 }
 
+export function isReaderExperience(question: string): boolean {
+  if (!FIRST_PERSON.test(question) && !EXPERIENCE_NEAR.test(question)) return false
+  return !isOtherDirected(question)
+}
+
 /**
  * True when the question is a first-person distress disclosure by shape.
  *
@@ -651,8 +656,7 @@ export function isComfortDisclosure(question: string): boolean {
  *   a second statement (`… and I feel hopeless`) carries the second theme.
  */
 export function matchPastoralThemes(question: string): PastoralTheme[] {
-  if (!FIRST_PERSON.test(question) && !EXPERIENCE_NEAR.test(question)) return []
-  if (isOtherDirected(question)) return []
+  if (!isReaderExperience(question)) return []
 
   const clauses = clausesOf(question)
   const claimed = new Set<number>()
