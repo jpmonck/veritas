@@ -973,8 +973,17 @@ three whole passages (`grace`, `justification`, `the Trinity`, 37 of the 66
 quotations) came back `read-error`; re-run with a 20,000 ms ceiling, those 37
 resolved to **27 `text-not-found`** and **10 `author-not-in-corpus`**, and none
 became verified. So a tight budget drops, never shows, and the shipped ceiling is
-6,000 ms: the 63-quotation run above took **2,141–3,355 ms** per passage with
-**zero** `read-error`.
+6,000 ms: three runs over the same 63 cached quotations on the shipped code took
+**2,141–3,474 ms** per passage with **zero** `read-error`.
+
+One earlier 63-quotation artifact (written 22:02, before `94febed`) reads **45
+`text-not-found` / 18 `author-not-in-corpus`**. It is pre-fix: it resolves
+`Gregory of Nazianzus` to Gregory the Great and `Richard of St. Victor` to
+Richard Rolle, because it matched any one word of a multi-word name. The
+name-order fix makes both `author-not-in-corpus`, and a re-run on the shipped
+code over the same cached model outputs reproduces **43 / 20** exactly. The two
+rows were dropped either way; the reason label is the fix's only visible effect
+on this set.
 
 The machinery does keep a real one. Two direct controls, both sentences the
 corpus holds, return `verified: true`:
