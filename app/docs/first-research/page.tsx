@@ -34,7 +34,7 @@ export default function YourFirstResearchProjectGuide() {
                     </span>
                     <span className="flex items-center">
                       <span className="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>
-                      Tools used: 8+ platform features
+                      Workflow: 5 guided steps
                     </span>
                   </div>
                 </div>

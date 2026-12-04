@@ -14,7 +14,7 @@
  * here rather than in a browser.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -42,9 +42,15 @@ const APP_AND_COMPONENTS = [...walk(join(ROOT, 'app')), ...walk(join(ROOT, 'comp
 describe('invented people and institutions', () => {
   const REMOVED = [
     'Dr. Michael Chen',
+    'Dr. Sarah Chen',
+    'Dr. Rebecca Lin',
+    'Dr. Michael Thompson',
+    'Dr. Emily Zhang',
+    'Dr. James Wilson',
     'Sarah Rodriguez',
     'Pastor Mark Johnson',
     'Rev. Sarah Williams',
+    'Rev. Emily Rodriguez',
     'Joshua Miller',
     'Rebecca Chen',
     'Divinity University',
@@ -73,6 +79,11 @@ describe('unmeasured figures', () => {
     '40-60 Hours',
     '100% Theological Accuracy',
     '10.1234/veritas.2024.001',
+    '5-10 hours per sermon',
+    'Hours Saved Weekly',
+    'Theological Accuracy Maintained',
+    'Theologians: 8+',
+    'Tools used: 8+',
   ]
 
   it('appear nowhere under app/ or components/', () => {
@@ -144,5 +155,143 @@ describe('the surviving "For …" calls to action resolve', () => {
     }
     expect(tabs.length).toBeGreaterThan(0)
     expect(tabs.filter((id) => !CREATE_TOOLS.some((tool) => tool.id === id))).toEqual([])
+  })
+})
+
+/**
+ * The structural guard. A pinned-name list only catches names somebody already
+ * found; the shapes below catch the next one — a titled human, a percentage of
+ * "accuracy", a multiplier, a crowd, or "trusted by" — in `components/` or
+ * `app/`, including client branches a server-rendered route sweep never runs.
+ *
+ * `ALLOWLIST` is the shape this repo uses elsewhere: a hit passes only when its
+ * file and text are named here *and* the entry states the evidence that makes
+ * it legitimate. The first test fails when an entry loses its reason, so an
+ * exemption cannot rot into a bare permission.
+ */
+describe('no new titled human or unmeasured claim', () => {
+  const ALLOWLIST: Array<{ path: string; text: string; reason: string }> = [
+    {
+      path: 'app/docs/calvin-luther/page.tsx',
+      text: 'Dr. Luther',
+      reason:
+        'Martin Luther (1483-1546), the historical Reformer, addressed in a labelled sample conversation that cites his Galatians commentary and the 95 Theses; he is not a living endorser, client, reviewer or testimonial.',
+    },
+  ]
+
+  const PATTERNS: Array<{ label: string; pattern: RegExp }> = [
+    { label: 'titled human', pattern: /\b(?:Dr|Prof|Rev)\.\s+[A-Z][a-z]+/g },
+    { label: 'titled human', pattern: /\bPastor\s+[A-Z][a-z]+/g },
+    {
+      label: 'unmeasured percentage',
+      pattern:
+        /(?:\d+(?:\.\d+)?\s?%\s*(?:accuracy|faster|reduction|improvement|saved|success|satisfaction|precision|retention|uptime)|(?:accuracy|reduction|improvement|success|satisfaction)\s*(?:of\s+|:\s*)?\d+(?:\.\d+)?\s?%)/gi,
+    },
+    { label: 'multiplier claim', pattern: /\b\d+(?:\.\d+)?\s?x\s+faster\b/gi },
+    {
+      label: 'population claim',
+      pattern: /\b(?:hundreds|thousands|millions)\s+of\s+(?:users|scholars|pastors|students|churches|readers)\b/gi,
+    },
+    { label: 'social proof', pattern: /\btrusted\s+by\b/gi },
+    { label: 'time-saved claim', pattern: /\bhours?\s+saved\b/gi },
+  ]
+
+  it('every allowlist entry states its substantiating source', () => {
+    expect(ALLOWLIST.length).toBeGreaterThan(0)
+    for (const entry of ALLOWLIST) {
+      expect(entry.path.startsWith('app/') || entry.path.startsWith('components/')).toBe(true)
+      expect(entry.text.length).toBeGreaterThan(0)
+      expect(entry.reason.trim().length).toBeGreaterThan(40)
+    }
+  })
+
+  it('has no hit outside the allowlist', () => {
+    const hits: string[] = []
+    for (const path of APP_AND_COMPONENTS) {
+      const rel = relative(ROOT, path)
+      const text = readFileSync(path, 'utf8')
+      for (const { label, pattern } of PATTERNS) {
+        for (const match of text.matchAll(pattern)) {
+          const allowed = ALLOWLIST.some(
+            (entry) => entry.path === rel && match[0].includes(entry.text),
+          )
+          if (!allowed) hits.push(`${path}: ${label}: ${match[0]}`)
+        }
+      }
+    }
+    expect(hits).toEqual([])
+  })
+})
+
+/**
+ * The locale catalogues outlived the English pages that used them: the removed
+ * people, the "hours saved" badges and the deleted `/for-scholars` and
+ * `/scholarly-papers` bodies were still shipped in all five languages long
+ * after nothing rendered them. They are deleted now, and these pin the removal
+ * by text and by key so a stale translation cannot bring a fabrication back.
+ */
+describe('locale catalogues carry no removed fabrication', () => {
+  const LOCALES = ['en', 'es', 'fr', 'zh', 'zh-Hant']
+
+  const FABRICATED = [
+    'Dr. Michael Chen',
+    'Dr. Sarah Chen',
+    'Dr. Rebecca Lin',
+    'Dr. Michael Thompson',
+    'Dr. Emily Zhang',
+    'Dr. James Wilson',
+    'Sarah Rodriguez',
+    'Pastor Mark Johnson',
+    'Rev. Sarah Williams',
+    'Rev. Emily Rodriguez',
+    'Joshua Miller',
+    'Rebecca Chen',
+    'Divinity University',
+    'Global Seminary',
+    'Hours Saved Weekly',
+    'Theological Accuracy Maintained',
+    'Trusted by Scholars',
+    'Automated literature review assistance',
+  ]
+
+  const REMOVED_KEYS = [
+    'text.pastor.testimonials',
+    'text.student.spotlight',
+    'text.hours.saved.weekly',
+    'text.hours.monthly.for.pastoral.care',
+    'text.theological.accuracy.maintained',
+    'text.trusted.by.scholars.pastors',
+    'text.scholarly.papers',
+    'text.for.scholars',
+    'text.student.success.package',
+    'text.apply.for.student.access',
+  ]
+
+  it('ships none of the removed strings in any locale file', () => {
+    const hits: string[] = []
+    for (const locale of LOCALES) {
+      const directory = join(ROOT, 'locales', locale)
+      for (const entry of readdirSync(directory)) {
+        if (!entry.endsWith('.json')) continue
+        const path = join(directory, entry)
+        const text = readFileSync(path, 'utf8')
+        for (const string of FABRICATED) {
+          if (text.includes(string)) hits.push(`${path}: ${string}`)
+        }
+      }
+    }
+    expect(hits).toEqual([])
+  })
+
+  it('keeps the removed component keys out of every catalogue', () => {
+    const hits: string[] = []
+    for (const locale of LOCALES) {
+      const path = join(ROOT, 'locales', locale, 'components.json')
+      const catalogue = JSON.parse(readFileSync(path, 'utf8')) as Record<string, string>
+      for (const key of REMOVED_KEYS) {
+        if (key in catalogue) hits.push(`${path}: ${key}`)
+      }
+    }
+    expect(hits).toEqual([])
   })
 })

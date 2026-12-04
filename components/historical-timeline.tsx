@@ -74,8 +74,14 @@ export function HistoricalTimeline({ passage: initialPassage = '', era: initialE
         throw new Error(errorMsg);
       }
       
-      // Parse the AI response into timeline structure
-      const parsed = parseHistoricalResponse(data.analysis, inputPassage.trim());
+      // Parse the AI response into timeline structure. A reply that does not
+      // carry a timeline is reported as an error; it is never replaced with a
+      // synthesised one, because every era, year, quotation and attribution in
+      // this view must come from the model's own text.
+      const parsed = parseHistoricalResponse(data.analysis);
+      if (parsed.length === 0) {
+        throw new Error('The historical analysis could not be read as a timeline. Please try again.');
+      }
       setTimeline(parsed);
     } catch (error) {
       console.error('Historical timeline error:', error);
@@ -325,7 +331,7 @@ export function HistoricalTimeline({ passage: initialPassage = '', era: initialE
   );
 }
 
-function parseHistoricalResponse(text: string, passage: string): TimelineEvent[] {
+function parseHistoricalResponse(text: string): TimelineEvent[] {
   // Try to extract JSON from the response
   try {
     // Look for JSON object in the response
@@ -347,93 +353,9 @@ function parseHistoricalResponse(text: string, passage: string): TimelineEvent[]
     console.warn('Could not parse JSON from historical response:', e);
   }
 
-  // Fallback: Try to extract information using regex patterns
-  const timeline: TimelineEvent[] = [];
-
-  // Patterns for different eras
-  const eraPatterns = [
-    {
-      era: 'Early Church',
-      period: '100-500 AD',
-      keywords: ['patristic', 'church father', 'augustine', 'chrysostom', 'nicaea', 'chalcedon', 'early church'],
-      defaultTheologians: ['Augustine of Hippo', 'John Chrysostom', 'Gregory of Nazianzus'],
-      defaultYear: 325,
-    },
-    {
-      era: 'Medieval Period',
-      period: '500-1500 AD',
-      keywords: ['medieval', 'scholastic', 'aquinas', 'anselm', 'monastic'],
-      defaultTheologians: ['Thomas Aquinas', 'Anselm of Canterbury'],
-      defaultYear: 1100,
-    },
-    {
-      era: 'Reformation',
-      period: '1500-1700 AD',
-      keywords: ['reformation', 'luther', 'calvin', 'reformers', 'confession'],
-      defaultTheologians: ['Martin Luther', 'John Calvin'],
-      defaultYear: 1540,
-    },
-    {
-      era: 'Modern Era',
-      period: '1700-present',
-      keywords: ['modern', 'contemporary', 'barth', 'bonhoeffer', 'twentieth century'],
-      defaultTheologians: ['Karl Barth', 'Dietrich Bonhoeffer'],
-      defaultYear: 1900,
-    },
-  ];
-
-  const textLower = text.toLowerCase();
-
-  eraPatterns.forEach((pattern) => {
-    const hasEraContent = pattern.keywords.some((keyword) => textLower.includes(keyword));
-
-    if (hasEraContent || true) { // Include all eras for now
-      // Extract theologians mentioned
-      const theologians: string[] = [];
-      const theologianNames = [
-        'Augustine', 'John Chrysostom', 'Gregory', 'Thomas Aquinas', 'Anselm',
-        'Luther', 'Calvin', 'Barth', 'Bonhoeffer', 'Wesley',
-      ];
-      theologianNames.forEach((name) => {
-        if (textLower.includes(name.toLowerCase())) {
-          theologians.push(name);
-        }
-      });
-
-      // Extract quotes (look for quoted text)
-      const quotes: Array<{ author: string; text: string; work: string }> = [];
-      const quoteMatches = text.match(/"([^"]+)"/g);
-      if (quoteMatches && quoteMatches.length > 0) {
-        quoteMatches.slice(0, 2).forEach((match) => {
-          quotes.push({
-            author: pattern.defaultTheologians[0] || 'Unknown',
-            text: match.replace(/"/g, ''),
-            work: 'Various works',
-          });
-        });
-      }
-
-      timeline.push({
-        era: pattern.era,
-        period: pattern.period,
-        year: pattern.defaultYear,
-        events: [
-          `Theological reflection on ${passage}`,
-          `Historical developments in ${pattern.era.toLowerCase()}`,
-        ],
-        theologians: theologians.length > 0 ? theologians : pattern.defaultTheologians,
-        quotes: quotes.length > 0 ? quotes : undefined,
-      });
-    }
-  });
-
-  return timeline.length > 0 ? timeline : [
-    {
-      era: 'Early Church',
-      period: '100-500 AD',
-      year: 325,
-      events: [`Theological reflection on ${passage}`, 'Formulation of key doctrines'],
-      theologians: ['Augustine', 'John Chrysostom', 'Gregory of Nazianzus'],
-    },
-  ];
+  // No fallback timeline is synthesised. Eras, years, quotations and
+  // attributions are the model's output; if the reply carries none, the caller
+  // shows an error rather than an invented harmony.
+  return [];
 }
+

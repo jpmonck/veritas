@@ -646,3 +646,224 @@ is the same document. Measured on a local production build (`npm run build`,
   this pass.
 
 
+
+## 12. The unrendered surfaces, 2026-12-04 (client branches, catalogues, badges)
+
+### 12.1 The gap this pass was asked to close
+
+§9 removed the fabrications a **manual sweep of 92 rendered routes** could see and
+said so: *"it cannot prove no invented name survives inside unread client
+branches"*. This pass searched the surfaces that sweep could not run: every
+client component, every branch that only executes after a click, the mock/sample
+data under `lib/`, all five locale catalogues, the metadata/JSON-LD exports, and
+the Supabase tables a page renders.
+
+**What was searched, and the counts.**
+
+- **Source scan.** 332 files under `app/` (184) and `components/` (148) — every
+  `.ts`, `.tsx`, `.md` and `.mdx` — grepped for `Dr\.`, `Prof\.`, `Rev\.`,
+  `Pastor`, `Dr `, `University`, `Seminary`, `Institute`, `PhD`, `MDiv`,
+  `D.Min`, and for `%` beside accuracy/faster/saved/reduction/improvement,
+  `x faster`, `hours saved`, `thousands of`, `millions of`, `trusted by`,
+  `used by`. Result: **two** classes of hit, one legitimate (Martin Luther
+  addressed as "Dr. Luther" in a labelled sample conversation on
+  `app/docs/calvin-luther/page.tsx`, which is now the guard's only allowlisted
+  entry) and one fabricated (§12.2, item 1). Every other hit was a role word
+  (`Pastor`/`pastors` as a category, `pastoral` as an adjective) or Calvin's
+  *Institutes*.
+- **Client branches.** Each tab and modal a visitor reaches by clicking was
+  read, and the ones with a data path were exercised: the `/search` tabs
+  (scripture, geography, theologians, historical timeline, semantic map,
+  commentary, exegesis), the `/create` studio panels (sermon, blog, social,
+  podcast, newsletter, email series, content calendar, crisis response), the
+  word-study panel's export, the theologian chat stream, and the `?tab=`
+  state. No invented person, institution or testimony was found in any of them.
+  The one fabricated branch found is the historical-timeline **parser fallback**
+  (§12.2, item 1), which runs only after a form submit and therefore rendered
+  nothing during a route sweep.
+- **Mock/sample data.** `lib/data/`, `lib/mock*`, `*sample*`, `*demo*`,
+  `*fixture*` — the only curated data an in-product route renders is
+  `components/semantic-bible-map-integrated.tsx`'s `generateThemeVerses`
+  fallback. Those are authentic Scripture references, and the component already
+  calls them `curated`, prints the count as "curated or verified nodes", and
+  prints "Grey nodes are unverified leads, not evidence" — provenance is stated,
+  so nothing was changed. Everything else under those names is test-only.
+- **Dead components.** `components/live-demo-section.tsx` and
+  `components/research-journey-section.tsx` are unmounted (no importer) but
+  contain no invented person or number: a John 1:14 illustration and a
+  Nicene-creed flow. Dead code is not fabrication, so both are left.
+- **Locale catalogues.** 45 JSON files across `locales/{en,es,fr,zh,zh-Hant}`.
+  The fabricated strings survived in `components.json` in all five languages
+  (§12.2, item 5).
+- **Metadata and structured data.** Every `metadata` export, `openGraph`,
+  `alternates`, `robots` and JSON-LD block was read: no `author`, `review`,
+  `rating`, `aggregateRating` or invented `Organization` member. The `<script
+  type="application/ld+json">` blocks carry `BreadcrumbList`, `Book`,
+  `Article` and `WebSite` only.
+- **Database content.** Read-only through the Management API
+  (`/tmp/vsql/q.sh`): `community_profiles`, `community_groups`,
+  `community_posts`, `community_threads` and `personal_lexicon_entries` all
+  hold **0 rows**, so no seeded neighbours, reviews or personal glosses are
+  rendered. `translation_quality_reports` holds **4** rows, every one
+  `reviewer: "automated-evaluator"`, and the weakest row says so plainly
+  ("DeepSeek evaluation failed. Report derived from heuristic signals."). No
+  row presents a human reviewer.
+
+### 12.2 The findings and the fixes
+
+**1. `components/historical-timeline.tsx` — a synthesised timeline whenever the
+model's reply was not the requested JSON.** Reachable at `/search` → *Historical
+Timeline* (`app/search/page.tsx:383` mounts it), after submitting a passage;
+`parseHistoricalResponse(data.analysis)` fell through to a regex branch that:
+
+- emitted **all four** eras unconditionally (`if (hasEraContent || true)`), with
+  hard-coded `defaultYear` **325 / 1100 / 1540 / 1900** and hard-coded
+  `period` strings, whatever the passage;
+- invented the events `Theological reflection on ${passage}` and
+  `Historical developments in ${pattern.era.toLowerCase()}`;
+- filled a missing theologian list from `defaultTheologians`
+  (`Augustine of Hippo, John Chrysostom, Gregory of Nazianzus` / `Thomas
+  Aquinas, Anselm of Canterbury` / `Martin Luther, John Calvin` / `Karl Barth,
+  Dietrich Bonhoeffer`);
+- took up to two quoted strings from the model's prose and printed them as
+  quotations **attributed to `defaultTheologians[0]`** with `<em>Various
+  works</em>`, so any sentence the model wrote in quotation marks became a
+  quotation from Augustine;
+- and ended with a hard-coded `Early Church / 325` timeline when nothing
+  matched.
+
+Fixed: the whole fallback block and the hard-coded return are deleted. The
+parser now returns `[]` when the reply carries no timeline, and `fetchTimeline`
+throws `The historical analysis could not be read as a timeline. Please try
+again.`, which the component already renders as an error with a retry form. The
+JSON path — the model's own eras, events, quotations and attributions — is
+unchanged, as is the note that those are the model's claims.
+
+**2. `app/docs/sermon-generator-guide/page.tsx:28` — "Time Savings: 5-10 hours
+per sermon".** A rendered docs card (blue callout) claiming a saving no test or
+measurement in this repo supports; §9 removed the same class of claim from
+`/for-pastors` but this card was missed. Fixed by deleting the clause, leaving
+`Pastoral Tool: Create theologically sound sermons`.
+
+**3. `app/docs/calvin-luther/page.tsx:29` — "Theologians: 8+ key figures".** The
+page profiles **four** (Luther, Calvin, Zwingli, Knox) at lines 68, 102, 136 and
+171; nothing on it names an eighth. Fixed to `Theologians: 4 figures profiled`,
+a figure the page itself substantiates.
+
+**4. `app/docs/first-research/page.tsx:37` — "Tools used: 8+ platform
+features".** The guide walks **five** numbered steps (Step 1–Step 5, lines 102,
+174, 233, 290, 351) and names no eighth tool. Fixed to `Workflow: 5 guided
+steps`, the count its own markup proves. The same header's "Time to complete:
+30-45 minutes" is left: it is the reader's estimated reading time for a
+tutorial, not a measured product claim.
+
+**5. All five locale catalogues — 51 dead keys of removed fabrication (255
+strings).** Every key was confirmed unreferenced by `app/`, `components/`,
+`lib/`, `scripts/` and `tests/`, and every one was already orphaned before this
+pass because the pages that used it were deleted in §9. The names included three
+the previous pass never recorded: **Dr. Sarah Chen**, **Dr. Rebecca Lin** and
+**Rev. Emily Rodriguez**, plus **Dr. Michael Thompson** ("Led by: Dr. Michael
+Thompson"). Quote, from `locales/en/components.json` before the fix:
+
+```
+  "text.pastor.mark.johnson": "Pastor Mark Johnson",
+  "text.rev.emily.rodriguez": "Rev. Emily Rodriguez",
+  "text.mdiv.student.divinity.university": "MDiv Student, Divinity University",
+  "text.hours.saved.weekly": "Hours Saved Weekly",
+  "text.theological.accuracy.maintained": "Theological Accuracy Maintained",
+  "text.trusted.by.scholars.pastors": "Trusted by Scholars & Pastors",
+  "text.scholarly.papers": "Scholarly Papers",
+  "text.for.scholars": "For Scholars",
+  "text.automated.literature.review.assistance": "Automated literature review assistance",
+  "text.apply.for.student.access": "Apply for Student Access",
+```
+
+The 51 deletions are the four fabricated bylines and four persona/badge strings,
+`Pastor Testimonials`, `Student Spotlight`, the three "hours saved / accuracy"
+badges, the "serves pastors, scholars and students worldwide" line, the two
+removed page titles, the deleted `/for-scholars` body (research acceleration,
+automated literature review, citation generation, peer-review preparation,
+conference formatting, the statistical/variant/method/source-criticism rows,
+collaboration and publication support, `Academic Partnerships`), and the
+`Student Success Package` block (`For Verified Students`, `All Features`, `Full
+Platform Access`, `Priority Support`, `Academic Assistance`, `Mentorship`,
+`Faculty Connections`, `Apply for Student Access`).
+
+All five files were edited identically: **1,222 → 1,171 keys each**, JSON
+re-parsed after the edit, so `tests/i18n/catalogue-guard.test.ts` stays green.
+
+### 12.3 The guard
+
+`tests/content/marketing-honesty.test.ts` grew from 7 tests to 11.
+
+- `invented people and institutions` now pins **Dr. Sarah Chen, Dr. Rebecca Lin,
+  Dr. Michael Thompson, Dr. Emily Zhang, Dr. James Wilson, Rev. Emily
+  Rodriguez** beside the names §9 removed.
+- `unmeasured figures` now pins `5-10 hours per sermon`, `Hours Saved Weekly`,
+  `Theological Accuracy Maintained`, `Theologians: 8+` and `Tools used: 8+`.
+- **New: `no new titled human or unmeasured claim`** scans all 332 files under
+  `app/` and `components/` for seven shapes: a titled human
+  (`Dr.|Prof.|Rev.` + name), `Pastor` + name, an unmeasured percentage
+  (a number adjacent to accuracy/faster/reduction/improvement/saved/success/
+  satisfaction/precision/retention/uptime), `Nx faster`, `hundreds|thousands|
+  millions of users|scholars|pastors|students|churches|readers`, `trusted by`,
+  and `hours saved`. The allowlist is a required-reason list:
+
+  ```ts
+  const ALLOWLIST: Array<{ path: string; text: string; reason: string }> = [
+    {
+      path: 'app/docs/calvin-luther/page.tsx',
+      text: 'Dr. Luther',
+      reason:
+        'Martin Luther (1483-1546), the historical Reformer, addressed in a labelled sample conversation that cites his Galatians commentary and the 95 Theses; he is not a living endorser, client, reviewer or testimonial.',
+    },
+  ]
+  ```
+
+  A hit passes only when its file **and** text match an entry, and a separate
+  test fails when an entry's `reason` is shorter than 40 characters or its path
+  is outside `app/`/`components/` — so an exemption cannot rot into a bare
+  permission. The current allowlist has exactly one entry, which is why the
+  structural scan is a real check rather than a formality.
+- **New: `locale catalogues carry no removed fabrication`** walks all 45 locale
+  JSON files for the removed people, the two badges and the deleted page body
+  (`Automated literature review assistance`), and asserts that ten removed keys
+  — `text.pastor.testimonials`, `text.student.spotlight`,
+  `text.hours.saved.weekly`, `text.hours.monthly.for.pastoral.care`,
+  `text.theological.accuracy.maintained`, `text.trusted.by.scholars.pastors`,
+  `text.scholarly.papers`, `text.for.scholars`,
+  `text.student.success.package`, `text.apply.for.student.access` — are absent
+  from every `components.json`. Run against `HEAD` before the fix, this test
+  fails on all five locales.
+
+### 12.4 Gates
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,577 passed in 302 files** (4,573 + four guard tests).
+- `npx vitest run tests/seo/` — **146 passed in 16 files**, unchanged.
+- `npm run lint` — **60 errors / 248 warnings**, unchanged.
+- `tests/i18n` — 17 passed in 2 files.
+- `docs/OPEN_TASKS.md` — 90 lines.
+- **The URL set did not change**, so the sitemap was not re-measured: no route,
+  no `STATIC_ROUTES` entry and no `DOC_PATHS` entry moved. The standing
+  measurement is still **29,151** `<loc>`, md5 `48751bd1…`, from §9.3.
+
+### 12.5 Honest limits
+
+- The structural guard catches the shapes it names. A fabrication that is
+  neither a titled human nor a numeric claim — an invented anecdote, an
+  unattributed historical assertion — still needs a reader. The scan is a floor,
+  not a proof.
+- The historical timeline's JSON path still prints the model's own eras,
+  events, quotations and attributions. This pass removed the repo's invented
+  fallback, not the model's possible invention; unlike the Ask surface, this
+  route has no verification pass, and the panel has no provenance badge. That is
+  recorded here rather than fixed, because verifying a patristic quotation needs
+  the same evidence store Ask uses and is a separate piece of work.
+- The two unmounted demo components were read, not rendered; they contain no
+  person or number, so no render was required to clear them.
+- The locale sweep covers `components.json` keys by name and all five catalogues
+  by text. `docs.json` is not loaded by `loadAllMessages`; it still carries
+  docs-page strings including "Peer Review Simulator", which describes a tool
+  that does not exist. It is dead weight, not a rendered claim, and deleting a
+  700-key namespace is a separate change.

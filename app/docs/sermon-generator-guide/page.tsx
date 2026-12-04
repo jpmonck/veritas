@@ -25,8 +25,7 @@ export default function SermonGeneratorGuide() {
             <Card className="bg-blue-500/10 border-blue-500/20">
               <CardContent className="p-6">
                 <p className="text-blue-600 dark:text-blue-400">
-                  <strong>Pastoral Tool:</strong> Create theologically sound sermons | <strong>Time Savings:</strong> 5-10
-                  hours per sermon
+                  <strong>Pastoral Tool:</strong> Create theologically sound sermons
                 </p>
               </CardContent>
             </Card>
