@@ -1207,11 +1207,23 @@ residual paraphrases move (`I am done` and `I am out of options` from no passage
 to the despair set; the wall and `like` sweeps to collapse/loneliness), 9 stay
 lexical in the mid-band the gate deliberately does not reach, and 11 were already
 curated by the comfort shape. The classifier replaces the **decision**; the
-embedding arm is the ordered fallback behind a `none` and is dormant in production
-(MISTRAL key absent). Measured p50 **1.07 s** / p95 1.38 s per call — the brief's
-600 ms target was not met — so it is bounded and fail-open, not fast: any failure
-returns today's packet. Evidence: `docs/audits/2026-12-03-semantic-topic-retrieval.md`
-§15.
+embedding arm is the ordered fallback behind a `none`. Measured p50 **1.07 s** /
+p95 1.38 s per call — the brief's 600 ms target was not met — so it is bounded
+and fail-open, not fast: any failure returns today's packet. Evidence:
+`docs/audits/2026-12-03-semantic-topic-retrieval.md` §15.
+
+**Dated correction, 2026-12-04, both arms are armed in production.**
+`vercel env ls production` lists `DEEPSEEK_API_KEY` (Production, Preview,
+Development) and `MISTRAL_API_KEY` (Production, Preview), so the classifier gate
+is live and the embedding arm is **not** dormant — §15 and this file said it was,
+on the belief that no Mistral key was configured, and that belief was wrong. The
+ordering is therefore the one measured: the classifier decides, and a `none`
+falls through to the cosine arm before the lexical plan. `classifierArmEnabled()`
+reads `DEEPSEEK_API_KEY` and `semanticArmEnabled()` reads `MISTRAL_API_KEY`
+(`lib/services/pastoral-classifier.ts`, `lib/services/semantic-embeddings.ts`).
+A local run without either key exercises the unarmed path, so a probe must set
+both or say which one it is testing. Do not restate "dormant in production"
+without re-reading `vercel env ls`.
 
 ### The voice rules (model prose and page furniture)
 

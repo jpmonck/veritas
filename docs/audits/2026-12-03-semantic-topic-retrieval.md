@@ -1672,10 +1672,20 @@ On the same battery the cosine arm's only reachable case is the one wall idiom,
 and its packet is the weaker one; the classifier names a theme for **10 of 10**
 band questions it is asked, with no wrong label and no `none` among them. So the
 **classifier replaces the count-gate decision**; the embedding arm stays behind
-it as an ordered fallback for a sweep question the classifier declines, and it is
-dormant in production anyway because `MISTRAL_API_KEY` is not set there (§13.4).
+it as an ordered fallback for a sweep question the classifier declines.
 The loser is not deleted — it is a second opinion that this battery never
 reaches — but a future change must not put it back in front.
+
+**Correction, 2026-12-04: this paragraph's "dormant in production anyway
+because `MISTRAL_API_KEY` is not set there (§13.4)" is false.** §13.4 recorded
+that no embedding key appeared in a `vercel env ls` taken earlier that day, but
+`vercel env ls production` on 2026-12-04 lists `MISTRAL_API_KEY` as a Secret in
+Production and Preview, alongside `DEEPSEEK_API_KEY` in Production, Preview and
+Development. Both arms are therefore armed in production, and the measured
+ordering above — classifier decides, `none` falls through to the cosine arm —
+is what production does. Nothing else in §15 moves: every battery in it was run
+with both keys present, which is why the fallback rows appear at all. `AGENTS.md`
+carries the same correction.
 
 ### 15.7 Fail-open, pinned
 
