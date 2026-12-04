@@ -915,6 +915,17 @@ The matching rule reuses Ask rather than inventing a second one:
   The pattern is the first five distinct content words of three or more
   characters, joined by `%`.
 
+The author query is one ordered pattern — `%john%chrysostom%` — not an OR of
+one pattern per word. Measured against the live corpus, the OR version's
+200-row limit filled with other Johns and resolved three real John Chrysostom
+quotations to nothing, so they were reported as `author-not-in-corpus`. The
+ordered pattern cannot do that: it only returns rows whose author prints the
+model's words in order. The name fold also requires every word of a two-word
+name, so "John Calvin" no longer resolves to John Chrysostom or John Wesley;
+for a one-word name ("Augustine") a longer corpus name ("Augustine of Hippo")
+still matches, and when an exact name and a longer one both match ("Clement of
+Rome" against "Pseudo-Clement of Rome") the exact name wins.
+
 The first implementation used only the whole-corpus read. A live positive
 control then failed: the Julian of Norwich triple was outside the first 60 rows
 that pattern matched, so a real quotation was falsely dropped. The author-scoped
@@ -939,18 +950,19 @@ with the shipped code and the full 6 s budget:
 | John 3:16 | 12 | 0 | 8 | 4 |
 | grace | 12 | 0 | 9 | 3 |
 | justification | 8 | 0 | 6 | 2 |
-| the Trinity | 12 | 0 | 9 | 3 |
+| the Trinity | 12 | 0 | 7 | 5 |
 | Romans 8:28 | 8 | 0 | 6 | 2 |
 | the Lord's Supper | 11 | 0 | 7 | 4 |
-| **Total** | **63** | **0** | **45** | **18** |
+| **Total** | **63** | **0** | **43** | **20** |
 
 The match rate is **0 / 63 (0.0 %)**. No read errors and no truncation: the
-largest timeline had 12 quotations, under the 16 cap. The 18
+largest timeline had 12 quotations, under the 16 cap. The 20
 `author-not-in-corpus` rows name Karl Barth (6), Dietrich Bonhoeffer (5),
-Rudolf Bultmann, Karl Rahner, Jürgen Moltmann, Jacob Arminius (2), Huldrych
-Zwingli and Ratramnus of Corbie — writers the 42-author library does not hold.
-The 45 `text-not-found` rows are quotations by writers it does hold, in wording
-it does not print.
+Jacob Arminius (2), Rudolf Bultmann, Gregory of Nazianzus, Richard of St.
+Victor, Karl Rahner, Jürgen Moltmann, Ratramnus of Corbie and Huldrych
+Zwingli — writers the 42-author library does not hold. The 43
+`text-not-found` rows are quotations by writers it does hold, in wording it
+does not print.
 
 The machinery does keep a real one. Two direct controls, both sentences the
 corpus holds, return `verified: true`:
@@ -1061,16 +1073,18 @@ empty-quote state is rendered by a test rather than asserted from the source.
 
 ### 13.5 Tests and gates
 
-`tests/services/historical-quote-verification.test.ts` — **17 tests**: a match
+`tests/services/historical-quote-verification.test.ts` — **19 tests**: a match
 is kept; an absent sentence is dropped; a match the broad read truncates is
-still kept; a misattribution is dropped with `author-mismatch`; an author read
-error is `read-error`; a diagnostic read error is a miss, not an error; an
-unknown writer is `author-not-in-corpus`; an ellipsis is checked as segments;
-the translator column is never read; an empty list makes no read; the pattern
-is bounded; a wrapped summary loses its quotation marks; the timeline keeps the
-verified quote and reframes the miss; the reframed sentence carries no work
-title; an empty quote list renders nothing; non-JSON passes through unchanged;
-a verifier fault strips every quote rather than returning the unchecked JSON.
+still kept; a two-word name resolves only the writer who carries both words;
+an exact corpus name beats a longer one that contains it; a misattribution is
+dropped with `author-mismatch`; an author read error is `read-error`; a
+diagnostic read error is a miss, not an error; an unknown writer is
+`author-not-in-corpus`; an ellipsis is checked as segments; the translator
+column is never read; an empty list makes no read; the pattern is bounded; a
+wrapped summary loses its quotation marks; the timeline keeps the verified
+quote and reframes the miss; the reframed sentence carries no work title; an
+empty quote list renders nothing; non-JSON passes through unchanged; a verifier
+fault strips every quote rather than returning the unchecked JSON.
 
 `tests/components/historical-timeline.test.ts` — **4 tests** with
 `renderToStaticMarkup`: no quotes prints no quotation block and no dash; a
@@ -1081,7 +1095,7 @@ present.
 Measured gates:
 
 - `npx tsc --noEmit` — clean.
-- `npx vitest run` — **4,598 passed in 304 files** (4,577 + 21).
+- `npx vitest run` — **4,600 passed in 304 files** (4,577 + 23).
 - `npx vitest run tests/seo/` — **146 passed in 16 files**, unchanged.
 - `npm run lint` — **60 errors / 248 warnings**, unchanged.
 - `docs/OPEN_TASKS.md` — ≤ 90 lines.

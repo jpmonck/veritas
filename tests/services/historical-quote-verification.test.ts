@@ -191,6 +191,35 @@ describe('historical quotation verification', () => {
     expect(result.results[0]).toMatchObject({ verified: false, reason: 'text-not-found' })
   })
 
+  it('resolves a two-word name to the writer who carries both words', async () => {
+    state.authorNames = [{ author: 'John Calvin' }, { author: 'John Chrysostom' }]
+    state.authorRows = []
+    state.broadRows = []
+
+    await verifyHistoricalQuotes([
+      { author: 'John Calvin', text: AUGUSTINE_QUOTE, work: 'Institutes' },
+    ])
+
+    expect(state.calls).toContain('in:author=John Calvin')
+    expect(state.calls.some((call) => call.includes('John Chrysostom'))).toBe(false)
+  })
+
+  it('prefers the exact corpus name over a longer one containing it', async () => {
+    state.authorNames = [
+      { author: 'Clement of Rome' },
+      { author: 'Pseudo-Clement of Rome' },
+    ]
+    state.authorRows = []
+    state.broadRows = []
+
+    await verifyHistoricalQuotes([
+      { author: 'Clement of Rome', text: AUGUSTINE_QUOTE, work: 'Epistle to the Corinthians' },
+    ])
+
+    expect(state.calls).toContain('in:author=Clement of Rome')
+    expect(state.calls.some((call) => call.includes('Pseudo-Clement'))).toBe(false)
+  })
+
   it('drops a writer the corpus does not hold', async () => {
     state.authorNames = []
 

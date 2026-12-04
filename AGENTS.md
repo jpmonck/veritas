@@ -1350,7 +1350,7 @@ author's rows; an ellipsis is checked as its segments. A miss is removed from
 summary" (wrapping quotation marks stripped), with no `— Author, Work`; an
 `author-mismatch` is dropped; a read error drops the quotation, never the page;
 the cap is 16 quotations and a 6 s budget. Measured 2026-12-04: 63 real model
-quotations, **0 kept** (45 `text-not-found`, 18 `author-not-in-corpus`), while
+quotations, **0 kept** (43 `text-not-found`, 20 `author-not-in-corpus`), while
 two direct corpus sentences verify; Calvin's *Institutes* III.11.2 is a faithful
 modernization the exact check must drop, which is why the miss is reframed
 rather than fuzzy-matched. Do not loosen the check into a paraphrase matcher and

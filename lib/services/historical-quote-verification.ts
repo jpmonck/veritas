@@ -95,6 +95,9 @@ function normaliseHistoricalProse(value: string): string {
   return normaliseProse(value).replace(/[0-9]+/g, '')
 }
 
+/** Honorifics a reader may type but the corpus author column does not carry. */
+const NAME_STOP_WORDS = new Set(['pope', 'saint'])
+
 /** The words of a name, folded the same way the author column is read. */
 function foldedWords(value: string): string[] {
   return value
@@ -102,7 +105,7 @@ function foldedWords(value: string): string[] {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .split(/[^a-z]+/)
-    .filter((word) => word.length >= 4)
+    .filter((word) => word.length >= 4 && !NAME_STOP_WORDS.has(word))
 }
 
 /**
@@ -154,22 +157,44 @@ async function resolveQuoteAuthors(
   const candidates = [...new Set(foldedWords(author))]
   if (candidates.length === 0) return []
 
+  // One ordered pattern, not one pattern per word. `%john%chrysostom%` is
+  // selective and cannot fill the row limit with every other John; an OR of
+  // `%john%` and `%chrysostom%` could, and measured against the live corpus it
+  // did: three real John Chrysostom quotations resolved to nothing because the
+  // first 200 rows were other Johns.
+  const pattern = `%${candidates.join('%')}%`
   const { data, error } = await client
     .from('historical_texts')
     .select('author')
-    .or(candidates.map((word) => `author.ilike.%${word}%`).join(','))
+    .ilike('author', pattern)
     .limit(200)
 
   if (error || !data) throw new Error('The historical author column could not be read.')
 
-  return [...new Set(
+  const resolved = [...new Set(
     (data as Array<Record<string, unknown>>)
       .map((row) => String(row.author || '').trim())
       .filter(Boolean),
-  )].filter((name) => {
+  )]
+
+  // A two-word name must match both words; otherwise "John Calvin" would
+  // resolve to John Chrysostom and John Wesley too, and a sentence by any of
+  // them would be credited to Calvin. A one-word name ("Augustine") is allowed
+  // to match a longer corpus name ("Augustine of Hippo").
+  const matching = resolved.filter((name) => {
     const words = new Set(foldedWords(name))
-    return candidates.some((candidate) => words.has(candidate))
+    return candidates.every((candidate) => words.has(candidate))
   })
+
+  // When a shorter name competes with a longer one that contains it — Clement
+  // of Rome against Pseudo-Clement of Rome — prefer the name whose words are
+  // exactly the model's. A single-word name has no exact corpus match, so it
+  // keeps the longer-name matches.
+  const exact = matching.filter((name) => {
+    const words = new Set(foldedWords(name))
+    return words.size === candidates.length
+  })
+  return exact.length > 0 ? exact : matching
 }
 
 function toRows(data: unknown[]): HistoricalRow[] {
