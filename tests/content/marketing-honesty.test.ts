@@ -131,4 +131,18 @@ describe('the surviving "For …" calls to action resolve', () => {
     expect(hrefs.length).toBeGreaterThan(0)
     expect(hrefs.filter((href) => !resolves(href))).toEqual([])
   })
+
+  it('every create tab the "For …" pages open is a real studio panel', () => {
+    // The pages carry `/create` in `href` and the panel in `tab` now, so the
+    // route check above cannot see the tab. A `/create` that exists with a tab
+    // id that does not is still an inert call to action.
+    const tabs: string[] = []
+    for (const path of ['app/for-pastors/page.tsx', 'app/for-students/page.tsx']) {
+      for (const match of source(path).matchAll(/tab:\s*['"]([^'"]+)['"]/g)) {
+        tabs.push(match[1])
+      }
+    }
+    expect(tabs.length).toBeGreaterThan(0)
+    expect(tabs.filter((id) => !CREATE_TOOLS.some((tool) => tool.id === id))).toEqual([])
+  })
 })

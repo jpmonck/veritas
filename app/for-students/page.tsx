@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { ToolLink } from "@/components/tool-link"
 import { pageMetadata } from "@/lib/seo"
 
 export const metadata: Metadata = pageMetadata({
@@ -11,7 +12,21 @@ export const metadata: Metadata = pageMetadata({
   path: "/for-students",
 })
 
-const studentResources = [
+interface StudentResource {
+  name: string
+  description: string
+  icon: string
+  /**
+   * The surface the resource opens. `/create` is one indexable page, so its tab
+   * is state carried in `tab` and applied at activation time, never written
+   * into the href (a `/create?tab=…` anchor is a crawlable duplicate of
+   * `/create`).
+   */
+  href: string
+  tab?: string
+}
+
+const studentResources: Array<{ category: string; resources: StudentResource[] }> = [
   {
     category: "Academic Success",
     resources: [
@@ -19,7 +34,8 @@ const studentResources = [
         name: "Academic Tools",
         description: "Abstracts, proposals, and footnotes for research writing",
         icon: "📝",
-        href: "/create?tab=academic",
+        href: "/create",
+        tab: "academic",
       },
       {
         name: "Original Language Courses",
@@ -53,7 +69,8 @@ const studentResources = [
         name: "Devotional Generator",
         description: "Custom daily reading and reflection plans",
         icon: "📖",
-        href: "/create?tab=devotional",
+        href: "/create",
+        tab: "devotional",
       },
       {
         name: "Read the Library",
@@ -88,9 +105,15 @@ export default function ForStudentsPage() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-muted-foreground mb-4 text-sm">{resource.description}</p>
-                    <Button size="sm" className="bg-primary text-primary-foreground" asChild>
-                      <Link href={resource.href}>Open</Link>
-                    </Button>
+                    {resource.tab ? (
+                      <ToolLink href={resource.href} tab={resource.tab}>
+                        Open
+                      </ToolLink>
+                    ) : (
+                      <Button size="sm" className="bg-primary text-primary-foreground" asChild>
+                        <Link href={resource.href}>Open</Link>
+                      </Button>
+                    )}
                   </CardContent>
                 </Card>
               ))}

@@ -471,3 +471,90 @@ links: `AGENTS.md` (dated correction), `docs/OPEN_TASKS.md`,
   threads and form submissions were not rendered; the sweep is the public
   marketing and guide routes named in the brief.
 
+## 10. The `/create?tab=` regression, 2026-12-04
+
+Section 9 above removed the fabricated controls from `/for-pastors` and
+`/for-students`, but `e763422` and `be49ef2` repointed the surviving cards at
+`<Link href="/create?tab=…">`. Seven anchors reopened the debt `AGENTS.md`
+closed on 2026-11-25: five on `/for-pastors` (`sermon`, `calendar`,
+`newsletter`, `devotional`, `crisis`) and two on `/for-students` (`academic`,
+`devotional`). `/create` is one indexable page in the sitemap at 0.7 and is
+self-canonical, so each anchor was a crawlable query-string duplicate of it —
+the same shape that gave `/create` fourteen duplicates before `575c45d`.
+
+### 10.1 The fix
+
+`components/tool-link.tsx` is a small `'use client'` island. The two pages stay
+server components, so their `pageMetadata` and server-rendered card bodies are
+unchanged. Each card now carries the surface in `href` (`/create`) and the view
+in `tab`; only the tab CTAs render through `ToolLink`, which is a
+`<button type="button">` whose `onClick` calls
+`router.push(\`${href}?tab=${tab}\`)`, exactly the `navigation.tsx` /
+`create-studio.tsx` shape. Document links (`/word-study`, `/education`,
+`/search`, `/scholar`) stay `<Link>`s and remain crawlable. The label ("Try
+Now" / "Open"), the description, the icon and the button classes are the ones
+section 9 left.
+
+Measured on a local production build (`npm run build`, `next start -p 3117`),
+with the response body counted by `grep -o 'href="[^"]*"'`:
+
+```
+=== /for-pastors  bytes 46415  query hrefs: 0
+=== /for-students bytes 49177  query hrefs: 0
+```
+
+The server HTML carries five `<button … type="button">Try Now</button>` on
+`/for-pastors` (plus the `/word-study` anchor) and two `<button …>Open</button>`
+on `/for-students` (plus four document anchors). In the browser, the Content
+Calendar CTA navigated to `http://127.0.0.1:3117/create?tab=calendar` and the
+page heading read `Content Calendar`; the Academic Tools CTA navigated to
+`/create?tab=academic` and the studio announced `Academic Tools / Abstracts,
+proposals, and footnotes`. The URL is still the studio's address on activation;
+it is simply no longer in a crawlable anchor.
+
+### 10.2 The guard
+
+`tests/seo/lexicon-query-strings.test.ts` now forbids the third spelling:
+
+```ts
+const FORBIDDEN_HREF_QUERY_STATE = ['?language=', '/search?', '/create?'] as const
+```
+
+The class-wide scan under `components/` and `app/` reads source with comments
+stripped (`codeOnly`), so a doc comment may still name the old spelling while
+an emitted `href` cannot carry it. New assertions:
+
+- `it.each` over `app/for-pastors/page.tsx` and `app/for-students/page.tsx`
+  fails on any emitted `href` containing `/create?`, and requires the page to
+  mount `<ToolLink>`.
+- A shape test pins `'use client'`, `router.push` and `?tab=${tab}` in the
+  island.
+- `tests/content/marketing-honesty.test.ts` now checks every `tab:` id in the
+  two pages against `CREATE_TOOLS`, because `href` no longer carries the tab
+  and the older route check could no longer see it.
+
+No `ALLOWED_QUERY_HREFS` entry was added; the list stays empty. A
+`/create?tab=` anchor is not correct on any of these surfaces: the tab selects
+a view of the one `/create` document, so the control belongs in a button.
+
+### 10.3 Gates and limit
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,572 passed in 302 files** (4,568 + 4 new assertions;
+  no test removed).
+- `npm run lint` — **60 errors / 248 warnings**, unchanged from `be49ef2`.
+- `npx vitest run tests/seo/` — **145 passed in 16 files** (142 + 3).
+- Sitemap, local production server: **29,151** `<loc>`, **29,151** unique,
+  **0** with a query, 4,844,499 bytes, md5
+  `48751bd144377d95f76a940a220f4451` — no URL added or removed.
+- `docs/OPEN_TASKS.md` — 90 lines.
+
+**Limit.** The tab CTA needs JavaScript, like the nav disclosure and the studio
+tabs it mirrors; without it the button does not navigate. The pages are still
+linked from the footer and the nav's own `/create` anchor opens the default
+studio, so the surface is reachable without the island. The raw response still
+contains `/create?` inside the client chunk that defines `ToolLink`; the rule
+is about `href`s a crawler can follow, and none of those remain on the two
+pages.
+
+

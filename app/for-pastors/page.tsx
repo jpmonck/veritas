@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { ToolLink } from "@/components/tool-link"
 import { pageMetadata } from "@/lib/seo"
 
 export const metadata: Metadata = pageMetadata({
@@ -11,14 +12,27 @@ export const metadata: Metadata = pageMetadata({
   path: "/for-pastors",
 })
 
-const pastorTools = [
+interface PastorTool {
+  name: string
+  description: string
+  /**
+   * The surface the tool opens. `/create` is one indexable page, so its tab is
+   * state carried in `tab` and applied at activation time, never written into
+   * the href (a `/create?tab=…` anchor is a crawlable duplicate of `/create`).
+   */
+  href: string
+  tab?: string
+}
+
+const pastorTools: Array<{ category: string; tools: PastorTool[] }> = [
   {
     category: "Sermon Preparation",
     tools: [
       {
         name: "Sermon Generator",
         description: "Create full sermons in 15-60 minute formats",
-        href: "/create?tab=sermon",
+        href: "/create",
+        tab: "sermon",
       },
       {
         name: "Exegetical Research",
@@ -33,12 +47,14 @@ const pastorTools = [
       {
         name: "Content Calendar",
         description: "Plan sermons, blogs, and social media in one place",
-        href: "/create?tab=calendar",
+        href: "/create",
+        tab: "calendar",
       },
       {
         name: "Newsletter Builder",
         description: "Keep your congregation updated",
-        href: "/create?tab=newsletter",
+        href: "/create",
+        tab: "newsletter",
       },
     ],
   },
@@ -48,12 +64,14 @@ const pastorTools = [
       {
         name: "Devotional Generator",
         description: "Create daily devotionals for your church",
-        href: "/create?tab=devotional",
+        href: "/create",
+        tab: "devotional",
       },
       {
         name: "Crisis Response",
         description: "Create pastoral messages for difficult times",
-        href: "/create?tab=crisis",
+        href: "/create",
+        tab: "crisis",
       },
     ],
   },
@@ -81,9 +99,15 @@ export default function ForPastorsPage() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-muted-foreground mb-4 text-sm">{tool.description}</p>
-                    <Button size="sm" className="bg-primary text-primary-foreground" asChild>
-                      <Link href={tool.href}>Try Now</Link>
-                    </Button>
+                    {tool.tab ? (
+                      <ToolLink href={tool.href} tab={tool.tab}>
+                        Try Now
+                      </ToolLink>
+                    ) : (
+                      <Button size="sm" className="bg-primary text-primary-foreground" asChild>
+                        <Link href={tool.href}>Try Now</Link>
+                      </Button>
+                    )}
                   </CardContent>
                 </Card>
               ))}

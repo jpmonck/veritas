@@ -35,6 +35,18 @@ function source(file: string): string {
   return readFileSync(join(process.cwd(), file), 'utf8')
 }
 
+/**
+ * The source with comments removed, so a doc comment may name the old
+ * spelling without being mistaken for an emitted `href`. Both styles in this
+ * repo are covered: `/* … *\/` blocks (including JSX `{/* … *\/}`) and
+ * line-leading `//`.
+ */
+function codeOnly(text: string): string {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+}
+
 /** Every `.ts`/`.tsx` file under a directory, as paths relative to the repo. */
 function sourceFiles(dir: string): string[] {
   return readdirSync(join(process.cwd(), dir), { withFileTypes: true }).flatMap((entry) => {
@@ -53,17 +65,26 @@ const HREF_PATTERNS = [/href=\{([^}]*)\}/g, /href="([^"]*)"/g, /href='([^']*)'/g
  *
  * Each selects a view of one indexable page, so an anchor spelling it out is a
  * crawlable duplicate of that page rather than a document of its own:
- * `?language=` was the Aramaic hint (641 discovered URLs) and `/search?` is the
+ * `?language=` was the Aramaic hint (641 discovered URLs), `/search?` is the
  * search page's category/tab state (33 anchors across 22 `app/` files, closed
- * 2026-11-26). Client-side `router.push` calls are not anchors and stay: they
- * are how the search box and the create/nav controls perform the same state
- * change without putting a URL in server HTML.
+ * 2026-11-26), and `/create?` is the studio's fourteen tabs on a self-canonical
+ * page in the sitemap at 0.7 (closed 2026-11-25, reopened on the two "For …"
+ * landing pages on 2026-12-04, and closed again by rendering those CTAs as
+ * buttons through `components/tool-link.tsx`). Client-side `router.push` calls
+ * are not anchors and stay: they are how the search box and the create/nav
+ * controls perform the same state change without putting a URL in server HTML.
  *
  * `/api/` hrefs are downloads (`/api/word-study/export?format=…` answers
  * `Content-Disposition: attachment`, and robots.txt disallows `/api`), not
  * pages, and are exempt.
  */
-const FORBIDDEN_HREF_QUERY_STATE = ['?language=', '/search?'] as const
+const FORBIDDEN_HREF_QUERY_STATE = ['?language=', '/search?', '/create?'] as const
+
+/** The two landing pages whose CTAs reopen `/create?` if they become anchors. */
+const CREATE_TAB_LANDING_PAGES = [
+  'app/for-pastors/page.tsx',
+  'app/for-students/page.tsx',
+] as const
 
 /**
  * Genuine exemptions, each with its reason. Empty is the correct state: an
@@ -93,7 +114,7 @@ describe('no emitted href is a query string', () => {
     // misses nothing a page-level crawl of 29,155 URLs would eventually find.
     const offenders: string[] = []
     for (const file of [...sourceFiles('components'), ...sourceFiles('app')]) {
-      const text = source(file)
+      const text = codeOnly(source(file))
       for (const pattern of HREF_PATTERNS) {
         for (const match of text.matchAll(pattern)) {
           const value = match[1]
@@ -111,6 +132,34 @@ describe('no emitted href is a query string', () => {
       }
     }
     expect(offenders).toEqual([])
+  })
+
+  it.each(CREATE_TAB_LANDING_PAGES)(
+    '%s keeps every create tab out of an anchor href',
+    (file) => {
+      // The 2026-12-04 nonsense pass rendered these cards as `<Link
+      // href="/create?tab=…">`, which gave `/create` query-string duplicates
+      // from an indexable page. The tab is a control on `/create`, so it is
+      // carried as `tab` data and pushed by a button; no anchor may spell it.
+      // Comments in the page may explain the old spelling (they are stripped);
+      // only an emitted `href` is the regression.
+      const text = codeOnly(source(file))
+      for (const pattern of HREF_PATTERNS) {
+        for (const match of text.matchAll(pattern)) {
+          expect(match[1], `${file} emits ${match[0]}`).not.toContain('/create?')
+        }
+      }
+      expect(source(file)).toContain('<ToolLink')
+    },
+  )
+
+  it('renders the create-tab CTA from the client island, not an anchor', () => {
+    // One mount for the button shape keeps the two pages from drifting: the
+    // island is a client component, and the URL is built only on click.
+    const text = source('components/tool-link.tsx')
+    expect(text).toContain("'use client'")
+    expect(text).toContain('router.push')
+    expect(text).toContain('?tab=${tab}')
   })
 
   it('keeps the nav disclosure data free of query-bearing hrefs', () => {
