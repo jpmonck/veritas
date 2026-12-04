@@ -511,7 +511,11 @@ export function browseRangeTitle(summary: LexiconBrowseSummary, range: LexiconRa
 }
 
 export function browseRangeDescription(summary: LexiconBrowseSummary, range: LexiconRange): string {
-  return `${range.label}: ${range.count.toLocaleString('en-US')} of the ${summary.count.toLocaleString('en-US')} ${summary.label} entries, each linking to its definition, reference works and occurrence verses.`
+  const body =
+    summary.language === 'latin'
+      ? 'each linking to its definition and its Clementine Vulgate occurrences'
+      : 'each linking to its definition, reference works and occurrence verses'
+  return `${range.label}: ${range.count.toLocaleString('en-US')} of the ${summary.count.toLocaleString('en-US')} ${summary.label} entries, ${body}.`
 }
 
 export type BrowseRangeResolution =

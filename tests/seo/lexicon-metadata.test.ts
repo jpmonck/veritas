@@ -72,6 +72,18 @@ describe('headGloss', () => {
     expect(headGloss('Flesh. John 1:14 The Word became flesh.', 60)).toBe('Flesh')
   })
 
+  it('does not join a later sentence of a prose definition', () => {
+    expect(
+      headGloss(
+        'Word. In John 1:1 the Clementine text reads Verbum for λόγος. Erasmus later preferred sermo; the Clementine keeps Verbum.',
+        60,
+      ),
+    ).toBe('Word')
+    expect(headGloss('Grace, favor. The usual Clementine rendering of χάρις.', 60)).toBe(
+      'Grace, favor',
+    )
+  })
+
   it('does not split on an abbreviation', () => {
     expect(headGloss('love, i.e. affection or benevolence', 60)).toBe(
       'love, i.e. affection or benevolence',
@@ -128,6 +140,21 @@ describe('lexiconDescription', () => {
     expect(lexiconDescription(entry())).not.toBe(
       lexiconDescription(entry({ strongsNumber: 'G26', lemma: 'ἀγάπη', definition: 'love' })),
     )
+  })
+
+  it('does not claim imported reference works for a curated Latin entry', () => {
+    const description = lexiconDescription(
+      entry({
+        language: 'latin',
+        strongsNumber: 'L0001',
+        lemma: 'verbum',
+        transliteration: 'verbum',
+        definition: 'Word. The Clementine rendering of λόγος in John 1:1.',
+      }),
+    )
+    expect(description).not.toContain('BDB')
+    expect(description).not.toContain('TBESG')
+    expect(description).toContain('curated Veritas definition')
   })
 })
 

@@ -36,7 +36,10 @@ export function LexiconLanguageIndex({ summary }: { summary: LexiconBrowseSummar
           <h1 className="font-serif text-4xl text-foreground">{summary.label} lexicon</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {summary.count.toLocaleString('en-US')} entries in {summary.ranges.length} range
-            {summary.ranges.length === 1 ? '' : 's'}, in Strong&rsquo;s-number order. Each range is a
+            {summary.ranges.length === 1 ? '' : 's'}
+            {summary.language === 'latin'
+              ? ', in curated order — each is a Clementine headword Veritas has defined. Each range is a'
+              : ', in Strong’s-number order. Each range is a'}{' '}
             server-rendered list of links; no entry needs JavaScript to be reached.
           </p>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{summary.note}</p>

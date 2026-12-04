@@ -241,7 +241,7 @@ function HeardWordResult({ payload, t }: { payload: HeardWordPayload; t: Transla
           <p className="text-sm text-gray-600">
             {t(
               'translate.heard.semantic.unavailable',
-              'The meaning search has no Latin lexicon, so no meaning match is possible. Only attested Vulgate forms are shown for Latin.',
+              'The meaning search has no Latin index, so no meaning match is possible. Only attested Vulgate forms are shown for Latin.',
             )}
           </p>
         ) : semantic.state === 'none' ? (

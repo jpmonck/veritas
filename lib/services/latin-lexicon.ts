@@ -2,9 +2,6 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
 
-const UNLINKED =
-  'A form as it stands in the Clementine Vulgate. Latin has no Strong’s number, and this form is not yet tied to a Greek or Hebrew lemma.'
-
 type LatinOccurrence = { passage: string; form: string; context?: string }
 
 type LatinRecord = {
@@ -59,7 +56,7 @@ function load(): LatinRecord[] {
     lemma: String(word.lemma || ''),
     transliteration: String(word.transliteration || word.lemma || ''),
     phonetic: String(word.phonetic || ''),
-    definition: String(word.definition || UNLINKED),
+    definition: String(word.definition || ''),
     partOfSpeech: String(word.partOfSpeech || ''),
     note: String(word.note || ''),
     frequency: typeof word.frequency === 'number' ? word.frequency : 0,
@@ -68,6 +65,20 @@ function load(): LatinRecord[] {
     occurrences: Array.isArray(word.occurrences) ? word.occurrences : [],
   }))
   return records
+}
+
+/**
+ * A row may be served as a lexicon entry only when it has a real headword and a
+ * real gloss. The 46,215 uncurated forms imported from the Clementine text pass
+ * neither test, so they stay in `latinAttestedForms()` (where "this form is
+ * attested" is the whole claim) and never become `/lexicon/L####` pages.
+ */
+function isEntry(word: LatinRecord): boolean {
+  return Boolean(word.curated && word.id && word.lemma.trim() && word.definition.trim())
+}
+
+function entries(): LatinRecord[] {
+  return load().filter(isEntry)
 }
 
 /**
@@ -160,7 +171,7 @@ export function searchLatinLexicon(options: {
   const offset = Math.max(options.offset ?? 0, 0)
   const q = (options.q || '').trim()
   const letter = (options.letter || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 1)
-  const all = load()
+  const all = entries()
 
   let chosen: LatinRecord[]
   if (q) {
@@ -174,7 +185,7 @@ export function searchLatinLexicon(options: {
       .filter((word) => word.transliteration.toLowerCase().startsWith(letter))
       .sort((a, b) => b.frequency - a.frequency || a.lemma.localeCompare(b.lemma))
   } else {
-    chosen = all.filter((word) => word.curated).sort((a, b) => b.frequency - a.frequency)
+    chosen = all.sort((a, b) => b.frequency - a.frequency)
   }
 
   return { words: chosen.slice(offset, offset + limit).map(toEntry) }
@@ -182,7 +193,7 @@ export function searchLatinLexicon(options: {
 
 export function getLatinLexiconEntry(id: string): LatinLexiconEntry | null {
   const key = id.trim().toUpperCase()
-  const word = load().find((item) => item.id.toUpperCase() === key)
+  const word = entries().find((item) => item.id.toUpperCase() === key)
   return word ? toEntry(word) : null
 }
 
@@ -192,8 +203,7 @@ export function getLatinLexiconEntry(id: string): LatinLexiconEntry | null {
  * The sitemap uses this to advertise only pages with a real entry behind them.
  */
 export function curatedLatinIds(): string[] {
-  return load()
-    .filter((word) => word.curated)
+  return entries()
     .map((word) => word.id)
     .filter(Boolean)
 }

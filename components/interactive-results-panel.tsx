@@ -2,11 +2,10 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
-import { Book, History, Library, Languages, ChevronRight, BookOpen } from "lucide-react"
+import { Book, History, Library, Languages, ChevronRight } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { LexicalWordSchema } from '@/lib/schemas/theological'
 import type { LexicalWord } from '@/lib/schemas/theological'
 import { DynamicVerseViewer } from './dynamic-verse-viewer'
@@ -15,7 +14,6 @@ import { requestDeduplicator } from '@/lib/utils/request-deduplication'
 import { renderMarkdown } from '@/lib/utils/markdown'
 import { ExportResearch } from '@/components/export-research'
 import { ExportErrorBoundary } from '@/components/error-boundary-wrapper'
-import { WordStudyPanel } from '@/components/word-study-panel'
 import { TextBaseProvenance, type ProvenanceLanguage } from '@/components/text-base-provenance'
 import type { TextBase } from '@/lib/bible/text-base'
 
@@ -32,7 +30,6 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
   const [loading, setLoading] = useState(false)
   const [verseText, setVerseText] = useState<string | null>(null)
   const [loadingVerse, setLoadingVerse] = useState(false)
-  const [wordStudyOpen, setWordStudyOpen] = useState(false)
   const [historicalText, setHistoricalText] = useState<string | null>(null)
   const [systematicText, setSystematicText] = useState<string | null>(null)
   const [originalWords, setOriginalWords] = useState<any[] | null>(null)
@@ -158,18 +155,7 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
           {/* Left Panel - Source Explorer */}
           <Card className="lg:col-span-3 bg-card">
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-serif text-accent">Source Explorer</CardTitle>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setWordStudyOpen(true)}
-                  className="text-xs"
-                >
-                  <BookOpen className="h-3 w-3 mr-1" />
-                  Word Studies
-                </Button>
-              </div>
+              <CardTitle className="text-lg font-serif text-accent">Source Explorer</CardTitle>
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[500px] pr-4">

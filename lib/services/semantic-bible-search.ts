@@ -10,14 +10,21 @@ interface SemanticSearchRequest {
 }
 
 interface SemanticSearchResult {
+  /** The verse text, when the row is a passage. */
+  text?: string;
+  /** A citation such as `John 1:1`, when the row carries one. */
+  reference?: string;
+  /** Display form of `reference` for older callers. */
   passage?: string;
+  /** The edition the text is printed in, e.g. `AIV`. */
   translation?: string;
   originalText?: string;
   similarity: number;
   thematicTags?: string[];
   linguisticFeatures?: string[];
   crossReferences?: string[];
-  aiInsights?: string;
+  /** The stored reason the row matched, when the search recorded one. */
+  matchExplanation?: string;
   // For word-level results
   lemma?: string;
   strongsNumber?: string;
@@ -71,9 +78,7 @@ export class SemanticBibleSearch {
         ]);
 
         const fusedResults = this.fuseAndRankResults(searches.flat(), request);
-        const enhancedResults = await this.enhanceWithAIInsights(fusedResults, request.query);
-        
-        return enhancedResults;
+        return fusedResults;
       } catch (embeddingError) {
         logger.warn('Embedding search failed, returning Supabase results', embeddingError);
         return supabaseResults;
@@ -101,15 +106,16 @@ export class SemanticBibleSearch {
       }
 
       return (data || []).map((item: any) => ({
+        reference: item.passage,
         passage: item.passage,
+        text: item.text_content,
         translation: item.translation,
-        text_content: item.text_content,
         book: item.book,
         chapter: item.chapter,
         verse: item.verse,
         similarity: item.relevance_score / 100, // Normalize to 0-1
         thematicTags: item.matching_themes || [],
-        aiInsights: item.explanation,
+        matchExplanation: item.explanation,
       })) as SemanticSearchResult[];
     } catch (error) {
       logger.warn('Pure Supabase search not available', error);
@@ -134,7 +140,8 @@ export class SemanticBibleSearch {
       }
 
       return (data || []).map((item: any) => ({
-        passage: item.passage,
+        text: item.passage,
+        reference: item.book && item.chapter ? `${item.book} ${item.chapter}` : undefined,
         translation: item.translation,
         similarity: item.similarity,
         thematicTags: item.thematic_tags || [],
@@ -308,7 +315,7 @@ export class SemanticBibleSearch {
     // Sort by similarity, remove duplicates, and limit
     const seen = new Set<string>();
     const unique = results.filter((result) => {
-      const key = result.passage || result.lemma || result.word || '';
+      const key = result.reference || result.text || result.lemma || result.word || '';
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -317,29 +324,6 @@ export class SemanticBibleSearch {
     return unique
       .sort((a, b) => (b.similarity || 0) - (a.similarity || 0))
       .slice(0, request.maxResults || 10);
-  }
-
-  private async enhanceWithAIInsights(
-    results: SemanticSearchResult[], 
-    query: string
-  ): Promise<SemanticSearchResult[]> {
-    // Add AI-generated insights to each result
-    // For now, we'll add a placeholder - you can enhance this with actual AI calls
-    return results.map((result) => ({
-      ...result,
-      aiInsights: this.generateBasicInsight(result, query)
-    }));
-  }
-
-  private generateBasicInsight(result: SemanticSearchResult, query: string): string {
-    if (result.passage) {
-      return `This passage semantically relates to "${query}" with ${Math.round((result.similarity || 0) * 100)}% similarity. The connection may involve shared theological themes or conceptual relationships.`;
-    } else if (result.lemma) {
-      // `SemanticSearchResult` has no `word` field; word-level rows are keyed by
-      // `lemma`, so the old `result.word` branch was unreachable.
-      return `The ${result.language} word "${result.lemma}" (${result.strongsNumber}) semantically connects to "${query}" with ${Math.round((result.similarity || 0) * 100)}% similarity.`;
-    }
-    return `Semantically related to "${query}"`;
   }
 }
 

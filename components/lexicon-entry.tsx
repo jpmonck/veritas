@@ -206,7 +206,7 @@ export function LexiconEntry({
             {entry.lemma}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {entry.language === 'latin' ? `Lemma ${entry.strongsNumber}` : entry.strongsNumber}
+            {entry.language === 'latin' ? `Latin entry ${entry.strongsNumber}` : entry.strongsNumber}
           </p>
         </div>
         {sound && <p className="mt-3 text-lg text-muted-foreground">{sound}</p>}
@@ -214,7 +214,9 @@ export function LexiconEntry({
           {[
             partOfSpeech,
             entry.frequency
-              ? `${entry.frequency.toLocaleString('en-US')} occurrences in the source lexicon`
+              ? `${entry.frequency.toLocaleString('en-US')} occurrences in ${
+                  entry.language === 'latin' ? 'the Clementine Vulgate' : 'the source lexicon'
+                }`
               : '',
           ]
             .filter(Boolean)

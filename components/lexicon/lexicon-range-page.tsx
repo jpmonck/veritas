@@ -61,9 +61,10 @@ export function LexiconRangePage({
             {summary.label} {range.label}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            {range.count.toLocaleString('en-US')} {range.count === 1 ? 'entry' : 'entries'} in
-            Strong&rsquo;s-number order, each linking to its full entry with definition, reference works
-            and occurrence verses.
+            {range.count.toLocaleString('en-US')} {range.count === 1 ? 'entry' : 'entries'}
+            {summary.language === 'latin'
+              ? ', each linking to its full entry with a definition and its Clementine Vulgate occurrences.'
+              : ', in Strong’s-number order, each linking to its full entry with definition, reference works and occurrence verses.'}
           </p>
         </header>
 

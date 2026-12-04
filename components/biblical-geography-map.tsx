@@ -229,36 +229,10 @@ export function BiblicalGeographyMap({
         // for every period — is gone.
       } catch (error) {
         console.error('Error fetching geography data:', error)
-        // Use sample data for now
-        setPlaces([
-          {
-            id: '1',
-            name: 'Jerusalem',
-            alternate_names: ['City of David', 'Zion'],
-            coordinates: [31.7683, 35.2137],
-            place_type: 'city',
-            country: 'Israel',
-            historical_periods: ['united_kingdom', 'divided_kingdom', 'exile', 'post_exilic', 'nt'],
-            first_mentioned: 'Genesis 14:18',
-            ot_mentions: 811,
-            nt_mentions: 144,
-            significance: 'Capital of Israel and Judah, site of the Temple',
-            kingdom: 'Judah',
-          },
-          {
-            id: '2',
-            name: 'Bethlehem',
-            alternate_names: ['Ephrathah'],
-            coordinates: [31.7054, 35.2024],
-            place_type: 'city',
-            country: 'West Bank',
-            historical_periods: ['patriarchal', 'judges', 'united_kingdom', 'nt'],
-            first_mentioned: 'Genesis 35:19',
-            ot_mentions: 44,
-            nt_mentions: 8,
-            significance: 'Birthplace of David and Jesus',
-          },
-        ])
+        // No fabricated places: an empty map is truthful about a failed read.
+        setPlaces([])
+        setBoundaries([])
+        setEvents([])
       } finally {
         setLoading(false)
       }

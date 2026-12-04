@@ -9,7 +9,8 @@ import { logger } from '@/lib/logger';
 export interface PopularSearch {
   query: string;
   count: number;
-  averageSimilarity: number;
+  /** Null when no stored result carried a similarity score. Never a default. */
+  averageSimilarity: number | null;
   languages: string[];
 }
 
@@ -42,9 +43,7 @@ export class CommunityInsightsEngine {
    */
   async getPopularSearches(limit: number = 10): Promise<PopularSearch[]> {
     try {
-      if (!this.supabase) {
-        return this.getDefaultPopularSearches(limit);
-      }
+      if (!this.supabase) return [];
 
       const { data, error } = await this.supabase
         .from('semantic_searches')
@@ -54,7 +53,7 @@ export class CommunityInsightsEngine {
 
       if (error) {
         logger.error('Error fetching popular searches:', error);
-        return this.getDefaultPopularSearches(limit);
+        return [];
       }
 
       // Aggregate searches
@@ -92,7 +91,7 @@ export class CommunityInsightsEngine {
           count: data.count,
           averageSimilarity: data.similarities.length > 0
             ? data.similarities.reduce((sum, s) => sum + s, 0) / data.similarities.length
-            : 0.7,
+            : null,
           languages: Array.from(data.languages)
         }))
         .sort((a, b) => b.count - a.count)
@@ -101,7 +100,7 @@ export class CommunityInsightsEngine {
       return popular;
     } catch (error) {
       logger.error('Error getting popular searches:', error);
-      return this.getDefaultPopularSearches(limit);
+      return [];
     }
   }
 
@@ -281,16 +280,6 @@ export class CommunityInsightsEngine {
   // =======================
   // PRIVATE HELPER METHODS
   // =======================
-
-  private getDefaultPopularSearches(limit: number): PopularSearch[] {
-    return [
-      { query: 'divine love', count: 42, averageSimilarity: 0.85, languages: ['greek', 'hebrew'] },
-      { query: 'covenant faithfulness', count: 38, averageSimilarity: 0.82, languages: ['hebrew', 'greek'] },
-      { query: 'grace and mercy', count: 35, averageSimilarity: 0.88, languages: ['greek'] },
-      { query: 'kingdom of God', count: 31, averageSimilarity: 0.79, languages: ['greek', 'hebrew'] },
-      { query: 'salvation through faith', count: 28, averageSimilarity: 0.86, languages: ['greek'] }
-    ].slice(0, limit);
-  }
 
   private calculateUserSimilarity(user1: any, user2: any): number {
     const interests1 = new Set(user1.theological_interests || []);

@@ -4,6 +4,8 @@ import {
   LEXICON_RANGE_SIZE,
   browseHubDescription,
   browseHubTitle,
+  browseRangeDescription,
+  browseRangeTitle,
   browseLanguageForEntry,
   browseLanguagePath,
   browseRangePath,
@@ -214,5 +216,23 @@ describe('the hub trail', () => {
     }
     expect(browseHubTitle(summary)).toContain('5,699')
     expect(browseHubDescription(summary)).toContain('1 range')
+  })
+
+  it('never tells a Latin reader the list is in Strong\'s-number order', () => {
+    const summary = {
+      language: 'latin' as const,
+      label: 'Latin',
+      trailLabel: 'Latin',
+      letter: 'L' as const,
+      path: '/lexicon/latin',
+      count: 40,
+      ranges: buildLexiconRanges('latin', ['L0001', 'L0002']),
+      note: '',
+    }
+    expect(browseHubDescription(summary)).toContain('curated order')
+    expect(browseHubDescription(summary)).not.toContain('Strong')
+    expect(browseRangeDescription(summary, summary.ranges[0])).not.toContain('Strong')
+    expect(browseRangeDescription(summary, summary.ranges[0])).not.toContain('reference works')
+    expect(browseRangeTitle(summary, summary.ranges[0])).toContain('2 entries')
   })
 })

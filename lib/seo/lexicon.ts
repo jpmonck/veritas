@@ -67,10 +67,12 @@ const LANGUAGE_LABEL: Record<LexiconLanguage, string> = {
  * marker rather than truncated mid-section.
  */
 export function headGloss(definition: string, max = 60): string {
-  const senses = glossSource(definition)
+  // The first sentence is the gloss; what follows is commentary or a citation.
+  // Splitting on commas first turned the second sentence of a prose definition
+  // into a second "sense" ("Word, the Clementine keeps Verbum").
+  const senses = firstSentence(glossSource(definition))
     .split(/[,;]/)
     .map((sense) => sense.replace(/(?:^|\s)\d+\)\s*/g, ' ').trim())
-    .map(firstSentence)
     .filter(Boolean)
   if (senses.length === 0) return ''
 
@@ -162,9 +164,14 @@ export function lexiconDescription(entry: Pick<
   const gloss = clip(headGloss(entry.definition, 110), 110)
   const count =
     entry.frequency > 0
-      ? `${entry.frequency.toLocaleString('en-US')} occurrences in the source lexicon`
+      ? entry.language === 'latin'
+        ? `${entry.frequency.toLocaleString('en-US')} occurrences in the Clementine Vulgate`
+        : `${entry.frequency.toLocaleString('en-US')} occurrences in the source lexicon`
       : 'every occurrence in the biblical text'
   const opening = gloss ? `${head}${sound}: ${gloss}.` : `${head}${sound}.`
+  if (entry.language === 'latin') {
+    return `${opening} ${count}, with a curated Veritas definition and the Clementine forms the entry records.`
+  }
   return `${opening} ${count}, with imported BDB, TBESH, Gesenius, TBESG and Strong's entries where they attest the word.`
 }
 

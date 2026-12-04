@@ -135,7 +135,11 @@ export function LexiconBrowser() {
           <Input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Sound, transliteration, gloss, or Strong's number"
+            placeholder={
+              language === 'latin'
+                ? 'Latin headword or gloss'
+                : "Sound, transliteration, gloss, or Strong's number"
+            }
             aria-label="Search the lexicon"
           />
           <Button type="submit">Search</Button>
@@ -177,7 +181,9 @@ export function LexiconBrowser() {
               <Link href={lexiconEntryHref(word.strongsNumber, word.language)} className="block py-4 hover:bg-muted/40">
                 <div className="flex items-baseline justify-between gap-4">
                   <span className="font-serif text-2xl leading-none" {...scriptProps(word.language)}>{word.lemma}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{word.strongsNumber}</span>
+                  {word.language !== 'latin' && (
+                    <span className="shrink-0 text-xs text-muted-foreground">{word.strongsNumber}</span>
+                  )}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {[word.transliteration, word.phonetic ? `/${word.phonetic}/` : '', word.partOfSpeech, word.frequency ? `${word.frequency.toLocaleString('en-US')}×` : '']
@@ -194,7 +200,11 @@ export function LexiconBrowser() {
         </ul>
 
         {!loading && words.length === 0 && !error && !phraseQuery && (
-          <p className="mt-6 text-sm text-muted-foreground">No entry matched. Try another spelling of the sound, a Strong’s number, or the other language.</p>
+          <p className="mt-6 text-sm text-muted-foreground">
+            {language === 'latin'
+              ? 'No entry matched. The Latin lexicon holds 40 curated Clementine headwords; try one of those or another language.'
+              : 'No entry matched. Try another spelling of the sound, a Strong’s number, or the other language.'}
+          </p>
         )}
         {loading && <p className="mt-4 text-sm text-muted-foreground">Opening the lexicon…</p>}
         {hasMore && !loading && (

@@ -38,23 +38,35 @@ export function ReferenceWorksSection({
     <section className="mt-10">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Reference works</h2>
-        <SourceBadge>Imported text</SourceBadge>
+        {groups.length > 0 && <SourceBadge>Imported text</SourceBadge>}
       </div>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        These entries are reproduced from published lexica, in each source&apos;s own wording and
-        sense numbering. Veritas has not paraphrased, merged or generated them. The attribution and
-        licence for each work are printed with it;{' '}
-        <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">
-          full source and licence details
-        </Link>
-        .
-      </p>
+      {groups.length > 0 ? (
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          These entries are reproduced from published lexica, in each source&apos;s own wording and
+          sense numbering. Veritas has not paraphrased, merged or generated them. The attribution and
+          licence for each work are printed with it;{' '}
+          <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">
+            full source and licence details
+          </Link>
+          .
+        </p>
+      ) : null}
 
       {groups.length === 0 ? (
         <p className="mt-4 max-w-3xl border-l-2 border-border/70 pl-3 text-sm text-muted-foreground">
-          No reference-work entry has been imported for {strongs} yet. The definition and
-          occurrences above come from Veritas&apos;s own lexicon tables. This section stays empty
-          rather than filling the gap with a generated description.
+          {strongs.toUpperCase().startsWith('L') ? (
+            <>
+              No published reference work is imported for the Latin lexicon. The definition above is
+              the curated Veritas entry for this Clementine headword, and this section stays empty
+              rather than filling the gap with an imported claim.
+            </>
+          ) : (
+            <>
+              No reference-work entry has been imported for {strongs} yet. The definition and
+              occurrences above come from Veritas&apos;s own lexicon tables. This section stays empty
+              rather than filling the gap with a generated description.
+            </>
+          )}
         </p>
       ) : (
         <div className="mt-5 space-y-7">
@@ -161,11 +173,13 @@ export function CorpusStatsSection({
         <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Corpus statistics</h2>
         <SourceBadge>Computed by Veritas</SourceBadge>
       </div>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        Counted from Veritas&apos;s own stored Hebrew, Aramaic and Greek tokens. These are
-        occurrence counts, not lexical claims: they say where and how often the number is used in
-        the texts we hold, not what it means.
-      </p>
+      {!strongs.toUpperCase().startsWith('L') && (
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          Counted from Veritas&apos;s own stored Hebrew, Aramaic and Greek tokens. These are
+          occurrence counts, not lexical claims: they say where and how often the number is used in
+          the texts we hold, not what it means.
+        </p>
+      )}
 
       {stats === null ? (
         <p className="mt-4 max-w-3xl border-l-2 border-border/70 pl-3 text-sm text-muted-foreground">
@@ -173,9 +187,19 @@ export function CorpusStatsSection({
         </p>
       ) : stats.totalTokens === 0 ? (
         <p className="mt-4 max-w-3xl border-l-2 border-border/70 pl-3 text-sm text-muted-foreground">
-          No stored token in the corpus is attached to {strongs}. Bound forms that the source does
-          not link to a numbered entry are deliberately not attributed to one here, so this can be
-          zero even for a word that appears in the text.
+          {strongs.toUpperCase().startsWith('L') ? (
+            <>
+              These counts are computed over the stored Hebrew, Greek and Aramaic token tables, so
+              there is no corpus count for a Latin headword. The occurrence verses above come from
+              the curated Clementine record instead.
+            </>
+          ) : (
+            <>
+              No stored token in the corpus is attached to {strongs}. Bound forms that the source does
+              not link to a numbered entry are deliberately not attributed to one here, so this can be
+              zero even for a word that appears in the text.
+            </>
+          )}
         </p>
       ) : (
         <div className="mt-5 space-y-6">

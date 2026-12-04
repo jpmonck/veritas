@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { LEXICON_INDEX_LIMIT, strongsIndexEntries } from '@/lib/seo/lexicon-index'
-import { curatedLatinIds, getLatinLexiconEntry } from '@/lib/services/latin-lexicon'
+import { curatedLatinIds, getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
 
 /**
  * The index on `/lexicon` is the only internal link most of the 14,362
@@ -82,6 +82,19 @@ describe('the curated Latin set', () => {
     for (const id of ids) {
       expect(id).toMatch(/^L\d{4}$/)
       expect(getLatinLexiconEntry(id)).not.toBeNull()
+    }
+  })
+
+  it('never serves an uncurated Clementine form as an entry', () => {
+    // The 46k-form vocabulary has no definition and no Strong's number; it is
+    // attested-form data for the heard-word surface, not a lexicon entry.
+    expect(getLatinLexiconEntry('L10001')).toBeNull()
+    expect(getLatinLexiconEntry('L56215')).toBeNull()
+    for (const letter of ['a', 'e', 'v']) {
+      for (const word of searchLatinLexicon({ letter }).words) {
+        expect(word.definition.trim()).not.toBe('')
+        expect(Number(word.strongsNumber.slice(1))).toBeLessThanOrEqual(40)
+      }
     }
   })
 })

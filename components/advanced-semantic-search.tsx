@@ -10,14 +10,17 @@ import { Loader2, Search, Sparkles, Globe, TrendingUp, TrendingDown, Users } fro
 type SearchMode = 'semantic' | 'cross-linguistic' | 'thematic-trajectory';
 
 interface SearchResult {
+  reference?: string;
+  text?: string;
   passage?: string;
   translation?: string;
+  word?: string;
   originalText?: string;
   similarity: number;
   thematicTags?: string[];
   linguisticFeatures?: string[];
   crossReferences?: string[];
-  aiInsights?: string;
+  matchExplanation?: string;
   lemma?: string;
   strongsNumber?: string;
   definition?: string;
@@ -86,12 +89,8 @@ export function AdvancedSemanticSearch() {
         }
       } catch (error) {
         console.error('Error loading community data:', error);
-        // Set defaults on error
-        setPopularSearches([
-          { query: 'divine love', count: 42 },
-          { query: 'covenant faithfulness', count: 38 },
-          { query: 'grace and mercy', count: 35 }
-        ]);
+        // No stored popular searches to show; never invent counts.
+        setPopularSearches([]);
       }
     };
 
@@ -325,7 +324,7 @@ export function AdvancedSemanticSearch() {
               Search Results
             </h2>
             <p className="text-muted-foreground font-serif">
-              Found {results.length} semantically similar {results.length === 1 ? 'result' : 'results'}
+              Found {results.length} {results.length === 1 ? 'result' : 'results'}
             </p>
           </div>
           {results.map((result, index) => (
@@ -333,12 +332,12 @@ export function AdvancedSemanticSearch() {
               {/* Passage/Word Header */}
               <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <h3 className="text-xl font-serif font-bold text-foreground">
-                  {result.passage || result.lemma || result.period || `Result ${index + 1}`}
+                  {result.reference || result.word || result.lemma || result.period || 'Passage'}
                 </h3>
                 <div className="flex items-center gap-2 flex-wrap">
                   {result.similarity !== undefined && (
                     <span className="bg-accent/20 text-accent-foreground px-3 py-1 rounded-full text-sm font-semibold">
-                      {Math.round(result.similarity * 100)}% Match
+                      {Math.min(100, Math.round(result.similarity * 100))}% Match
                     </span>
                   )}
                   {result.language && (
@@ -360,9 +359,24 @@ export function AdvancedSemanticSearch() {
                 <div>
                   <h4 className="font-serif font-semibold text-foreground mb-3">Content</h4>
                   <div className="bg-muted/50 rounded-lg p-4 border border-border">
-                    <p className="text-card-foreground italic text-lg leading-relaxed font-serif">
-                      "{result.translation || result.definition || 'N/A'}"
-                    </p>
+                    {result.text ? (
+                      <p className="text-card-foreground italic text-lg leading-relaxed font-serif">
+                        “{result.text}”
+                        {result.translation && (
+                          <span className="ml-2 not-italic text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            {result.translation}
+                          </span>
+                        )}
+                      </p>
+                    ) : result.definition ? (
+                      <p className="text-card-foreground text-lg leading-relaxed font-serif">
+                        {result.definition}
+                      </p>
+                    ) : (
+                      <p className="text-muted-foreground text-sm">
+                        This result carries no stored text or definition.
+                      </p>
+                    )}
                     {result.originalText && (
                       <p className="text-muted-foreground mt-3 text-sm">
                         <strong>Original:</strong> {result.originalText}
@@ -376,47 +390,51 @@ export function AdvancedSemanticSearch() {
                   </div>
                 </div>
 
-                {/* AI Insights */}
-                <div>
-                  <h4 className="font-serif font-semibold text-foreground mb-3">AI Insights</h4>
-                  <div className="bg-secondary/50 rounded-lg p-4 border border-border">
-                    <p className="text-card-foreground leading-relaxed">
-                      {result.aiInsights || "Semantic connection found based on contextual and thematic analysis."}
-                    </p>
+                {/* Why this matched — only what the search recorded */}
+                {(result.matchExplanation ||
+                  (result.thematicTags && result.thematicTags.length > 0) ||
+                  (result.semanticDomain && result.semanticDomain.length > 0)) && (
+                  <div>
+                    <h4 className="font-serif font-semibold text-foreground mb-3">Why this matched</h4>
+                    <div className="bg-secondary/50 rounded-lg p-4 border border-border">
+                      {result.matchExplanation && (
+                        <p className="text-card-foreground leading-relaxed">{result.matchExplanation}</p>
+                      )}
 
-                    {/* Thematic Tags */}
-                    {result.thematicTags && result.thematicTags.length > 0 && (
-                      <div className="mt-4">
-                        <div className="flex flex-wrap gap-2">
-                          {result.thematicTags.slice(0, 5).map((tag: string, tagIndex: number) => (
-                            <span
-                              key={tagIndex}
-                              className="bg-accent/20 text-accent-foreground px-3 py-1 rounded-full text-sm"
-                            >
-                              {tag}
-                            </span>
-                          ))}
+                      {/* Thematic Tags */}
+                      {result.thematicTags && result.thematicTags.length > 0 && (
+                        <div className="mt-4">
+                          <div className="flex flex-wrap gap-2">
+                            {result.thematicTags.slice(0, 5).map((tag: string, tagIndex: number) => (
+                              <span
+                                key={tagIndex}
+                                className="bg-accent/20 text-accent-foreground px-3 py-1 rounded-full text-sm"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Semantic Domain */}
-                    {result.semanticDomain && result.semanticDomain.length > 0 && (
-                      <div className="mt-3">
-                        <div className="flex flex-wrap gap-1">
-                          {result.semanticDomain.map((domain: string, domainIndex: number) => (
-                            <span
-                              key={domainIndex}
-                              className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded text-xs"
-                            >
-                              {domain}
-                            </span>
-                          ))}
+                      {/* Semantic Domain */}
+                      {result.semanticDomain && result.semanticDomain.length > 0 && (
+                        <div className="mt-3">
+                          <div className="flex flex-wrap gap-1">
+                            {result.semanticDomain.map((domain: string, domainIndex: number) => (
+                              <span
+                                key={domainIndex}
+                                className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded text-xs"
+                              >
+                                {domain}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Cross-Linguistic Matches */}
@@ -484,7 +502,7 @@ export function AdvancedSemanticSearch() {
             No results found
           </h3>
           <p className="text-muted-foreground font-serif">
-            Try different search terms or adjust your search mode. The semantic AI is learning!
+            Try different search terms or another search mode.
           </p>
         </div>
       )}

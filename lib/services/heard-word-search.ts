@@ -124,7 +124,7 @@ export interface HeardWordPayload {
   }
   semantic: {
     state: 'match' | 'none' | 'unavailable'
-    /** True when the chosen language has no lexicon at all (Latin). */
+    /** True when the meaning index has no Latin rows (Latin is not in the token tables). */
     latinHasNoLexicon: boolean
     candidates: HeardSemanticCandidate[]
   }
