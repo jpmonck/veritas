@@ -964,6 +964,18 @@ Zwingli — writers the 42-author library does not hold. The 43
 `text-not-found` rows are quotations by writers it does hold, in wording it
 does not print.
 
+A second live run (66 quotations from the same six passages) is the corroborating
+case, because it is a live reply and not a direct control: **2 of 66** were kept
+— Julian of Norwich's triple under *Revelations of Divine Love*, and Aquinas's
+"sacrament" sentence under *Summa Theologica*. It also measured the budget's
+fail-open direction. That probe still held the earlier **3,000 ms** ceiling, and
+three whole passages (`grace`, `justification`, `the Trinity`, 37 of the 66
+quotations) came back `read-error`; re-run with a 20,000 ms ceiling, those 37
+resolved to **27 `text-not-found`** and **10 `author-not-in-corpus`**, and none
+became verified. So a tight budget drops, never shows, and the shipped ceiling is
+6,000 ms: the 63-quotation run above took **2,141–3,355 ms** per passage with
+**zero** `read-error`.
+
 The machinery does keep a real one. Two direct controls, both sentences the
 corpus holds, return `verified: true`:
 
