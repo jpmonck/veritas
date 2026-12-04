@@ -35,6 +35,16 @@ const nextConfig = {
        * loop.
        */
       { source: '/words/:path*', destination: '/lexicon', permanent: true },
+      /**
+       * `/docs` is the address every reader guesses for the guides, and the
+       * guides live at `/documentation` with their pages at `/docs/<slug>`.
+       * The bare index answered 404 while `/docs/ask-modes` answered 200, so a
+       * typed or remembered URL looked broken. Measured 2026-12-04: `/docs`
+       * 404, `/documentation` 200, and no route or component linked `/docs`
+       * itself. The index redirects to the living parent; a slug keeps falling
+       * through to its own page, which is why the rule names the exact path.
+       */
+      { source: '/docs', destination: '/documentation', permanent: true },
     ]
   },
 

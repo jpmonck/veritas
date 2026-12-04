@@ -34,3 +34,26 @@ describe('the retired /words surface', () => {
     expect(existsSync(join(process.cwd(), 'app/words'))).toBe(false)
   })
 })
+
+/**
+ * The guides live at `/documentation` with their pages at `/docs/<slug>`, so
+ * the bare `/docs` is the address a reader guesses and it answered 404 while
+ * `/docs/ask-modes` answered 200. Measured 2026-12-04. The index redirects to
+ * its living parent; the rule names the exact path so a real slug still falls
+ * through to its own page rather than being swallowed by a wildcard.
+ */
+describe('the bare /docs index', () => {
+  it('redirects permanently to /documentation', async () => {
+    const redirects = await config.redirects()
+    const rule = redirects.find((entry) => entry.source === '/docs')
+    expect(rule, 'next.config.mjs lost the /docs redirect').toBeDefined()
+    expect(rule?.destination).toBe('/documentation')
+    expect(rule?.permanent).toBe(true)
+  })
+
+  it('does not use a wildcard, so a real guide slug is still served', async () => {
+    const redirects = await config.redirects()
+    expect(redirects.some((entry) => entry.source.startsWith('/docs/'))).toBe(false)
+    expect(existsSync(join(process.cwd(), 'app/docs/ask-modes'))).toBe(true)
+  })
+})
