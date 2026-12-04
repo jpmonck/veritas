@@ -1358,3 +1358,19 @@ do not print a miss as a quotation. Evidence:
 `docs/audits/2026-12-04-nonsense-audit.md` §13; tests
 `tests/services/historical-quote-verification.test.ts` and
 `tests/components/historical-timeline.test.ts`.
+
+**Dated correction, 2026-12-05, the timeline prompt names the shelf and offers
+the sentences.** The verifier above is unchanged; the prompt that feeds it is
+not. `app/api/research/historical/route.ts` now sends the model the actual
+catalogue (`lib/services/historical-catalogue.ts`: 42 authors / 79 works,
+2,759 characters, one-hour `unstable_cache`, `[]` on failure) and up to 12
+sentences `lib/services/historical-candidates.ts` retrieved from
+`historical_texts` for the passage, each tagged with its era. The prompt permits
+only those sentences, copied exactly. Measured over the six §13 passages:
+63 quotations / 0 verified with no shelf, 43 / 3 with the shelf alone (all 40
+misses name held works), **23 / 23** with the list, 0 dropped. Do not remove
+either read, and do not widen the list to "any real sentence": the exact
+verifier is the boundary. The five in-copyright writers named in §13 are still
+never added. Evidence: `docs/audits/2026-12-04-nonsense-audit.md` §14; tests
+`tests/services/historical-catalogue.test.ts` and
+`tests/services/historical-candidates.test.ts`.

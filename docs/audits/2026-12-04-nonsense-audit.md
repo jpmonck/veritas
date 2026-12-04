@@ -1156,3 +1156,201 @@ Measured gates:
 holds it, and the author must own it; an unverified sentence is the model's
 summary, never a quotation with an attribution. The `historical_texts` reader is
 read-only; no quotation was seeded and no migration was applied.
+
+## 14. The timeline prompt offers the shelf and the sentences (2026-12-05)
+
+§13 left the failure named and unfixed: `app/api/research/historical/route.ts`
+asked the model for "key theologians who commented on this passage" without
+telling it what the library holds. The model reached for what it remembered —
+Barth, Bonhoeffer, Bultmann, a modern commentary — and `verifyTimelineAnalysis`
+dropped the result as `author-not-in-corpus`, or as `text-not-found` when it
+named a held writer and paraphrased the wording. Re-measured live on 2026-12-05,
+the corpus is **10,440 rows / 42 authors / 79 works / 72,533,916 characters**,
+unchanged from §13, and the 12/12 direct-sentence control still verifies. The
+0/63 was a corpus-and-prompt problem, and the prompt was the fixable half.
+
+### 14.1 Step 1 — the shelf, alone
+
+`lib/services/historical-catalogue.ts` reads `(era, author, work_title)` by
+paging `id` (11 requests of 1,000 rows; a sparse `author` order cannot page
+without repeating or skipping), groups it to **42 authors / 79 works**, and
+formats **2,759 characters (~690 tokens)** in the panel's four-era order.
+`unstable_cache` holds it for an hour; a read failure returns `[]` and the
+prompt is sent without the shelf, never as a 500. The route passes
+`historicalSystemPrompt(passage, shelf, candidates)`.
+
+Measured with the shelf and no text, the same six passages and settings
+(`deepseek-chat`, temperature 0.3, 3,000 output tokens):
+
+| Passage | Quotations | Kept | `text-not-found` | `author-not-in-corpus` | `author-mismatch` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| John 3:16 | 4 | 1 | 2 | 0 | 1 |
+| grace | 12 | 0 | 12 | 0 | 0 |
+| justification | 6 | 0 | 6 | 0 | 0 |
+| the Trinity | 13 | 0 | 13 | 0 | 0 |
+| Romans 8:28 | 4 | 1 | 2 | 0 | 1 |
+| the Lord's Supper | 4 | 1 | 3 | 0 | 0 |
+| **Total** | **43** | **3** | **38** | **0** | **2** |
+
+The catalogue does exactly what it was for: `author-not-in-corpus` goes
+**20 → 0**. It does not make the model's memory exact, and the misses are not
+missing books: all **40** dropped quotations name an author and work the corpus
+already holds — 38 are the wrong words, 2 the wrong writer (the model
+attributed a sentence another author's row prints to Aquinas and to Wesley).
+That classification is the load-bearing
+measurement for Step 2, and it is why no work was imported.
+
+### 14.2 Step 2 — the sentences the library actually prints
+
+`lib/services/historical-candidates.ts` retrieves up to **12** stored sentences
+for the passage, spread across the four eras, and the prompt makes them the only
+quotations the model may use. The verifier is unchanged: a sentence the model
+alters is still dropped exactly as before, so the list changes what is offered,
+not what is accepted.
+
+- A named verse is resolved to its stored AIV text and searched by two
+  non-overlapping 3–5-word runs of the verse's own wording (`God so loved the
+  world`, `perish but have eternal life`). A chapter reads its first verse. A
+  theme of one content word searches that word; a multi-word theme searches the
+  phrase (`%lord%supper%`), never its separate words.
+- Each term gets one read per era (25 rows), in parallel; the list takes up to
+  three per era, one sentence per author, then fills to 12. Candidates are
+  40–280 characters, headings and table-of-contents lines are skipped, and the
+  sentence around the matched term is kept even when the row's head is cut.
+- A sentence is admitted only when it prints every whole word of the term;
+  `%lord%` alone had offered "Lord Bacon" for the Lord's Supper, and a substring
+  test had read Rolle's "softened" as `so` and "worldly" as `world` for John
+  3:16. The heading filter drops "CHAPTER XV …", Roman-numeral labels, ` -- `
+  separators and all-caps titles.
+- A reader who narrows the panel to one era gets only that era's sentences, so
+  the list cannot offer a quotation the panel will not show.
+
+Measured on the shipped code, retrieval is **265–1,497 ms** for the six passages,
+and the whole prompt (catalogue + list) is **6,207–8,214 characters**. Both
+reads fail open: a failed catalogue or an empty candidate list sends the
+narrower prompt and leaves the verifier to reframe a miss.
+
+The four retrieval defects that were measured and fixed while building it:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| "Lord Bacon" offered for the Lord's Supper | the single word `lord` read the corpus | a multi-word theme searches the phrase only |
+| Rolle on money offered for John 3:16 | `softened` contains `so`, `worldly` contains `world` | whole-word membership, not substring |
+| John 3:16 found one early-church candidate | the sentence scan anchored on `God` and stopped after 6 occurrences | anchor on the term's longest word, scan 24 occurrences |
+| the second verse phrase found nothing | one OR read spent the page on the commoner phrase | one read per term, not one OR |
+
+### 14.3 The final measurement
+
+Same six passages, same settings, shipped prompt (catalogue + retrieved list):
+
+| Passage | Candidates offered | Quotations | Kept | Dropped |
+| --- | ---: | ---: | ---: | ---: |
+| John 3:16 | 6 | 3 | 3 | 0 |
+| grace | 12 | 4 | 4 | 0 |
+| justification | 12 | 4 | 4 | 0 |
+| the Trinity | 12 | 4 | 4 | 0 |
+| Romans 8:28 | 5 | 4 | 4 | 0 |
+| the Lord's Supper | 12 | 4 | 4 | 0 |
+| **Total** | **59** | **23** | **23** | **0** |
+
+Every quotation the model emitted was one of the offered sentences and
+verified; there were **0 `text-not-found`**, **0 `author-not-in-corpus`**, **0
+`author-mismatch`** and **0 read errors**. A fresh run on this retrieval returned
+23/23; an earlier run with the same prompt and an unordered page returned 24/24,
+and the chosen writers varied (`Irenaeus` vs `Augustine` for justification,
+`Wesley` vs `Jeremy Taylor` for the Supper). The selection varies because the
+model chooses among real sentences; the verification does not.
+
+The stage comparison:
+
+| Prompt | Quotations | Verified | `text-not-found` | `author-not-in-corpus` | `author-mismatch` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| §13, no shelf (§13's run) | 63 | 0 | 43 | 20 | 0 |
+| shelf only | 43 | 3 | 38 | 0 | 2 |
+| shelf + retrieved list | 23 | 23 | 0 | 0 | 0 |
+
+### 14.4 Why no work was imported
+
+The brief's Step 2 assumed corpus growth might be needed. The measurement says
+it is not, and adding books to justify the step would be the bulk import the
+repo refuses. After the shelf, **every** quotation named a held work; the 40
+misses are wrong wording or wrong attribution inside those works. The
+`text-not-found` class is a modern translation the model remembers (Calvin's
+*Institutes* III.11.2, Anselm's "I believe in order that I may understand")
+against the public-domain wording the corpus prints (§13.2). The brief also
+suggested Augustine's *On Grace and Free Will*, Bernard's
+*Sermons on the Song of Songs*, Luther's *95 Theses* and Chrysostom's *Homilies
+on Matthew*. None was imported, because the measured miss class is not a gap on
+the shelf: the shelf changes what the model may name, not whether it can copy an
+exact sentence, and that is what the candidate list fixes. Bernard's *Sermons*,
+Chrysostom's *Homilies on Matthew*, Luther's *Bondage of the Will* and *Large
+Catechism* are already recorded as blocked on unit boundaries in
+`docs/OPEN_TASKS.md`, so they were not re-litigated here.
+
+The five in-copyright writers in §13's 20 — Barth, Bonhoeffer, Bultmann, Rahner
+and Moltmann — can never verify in this design and were not attempted. The
+shelf lets the model name a writer outside the library in `theologians` and
+discuss the view in `events`, but not put a quotation in `quotes`; the panel
+therefore states no words those writers did not, and prints no fabricated
+attribution.
+
+No importer ran. Corpus totals remain **10,440 rows / 42 authors / 79 works /
+72,533,916 characters**; `historical_texts.updated_at` did not move; no
+migration was applied and no materialized view was refreshed. No route or
+sitemap source changed, so the URL set stays at **29,151** `<loc>` (the §9.3 /
+§13 value), **0** with a query.
+
+### 14.5 What this does not claim
+
+- **23 is not a recall win over 63; it is a precision win.** The list permits at
+  most one quotation per era, and the model emits three or four where it has
+  real sentences. The panel now shows fewer quotations, but every one is a
+  sentence the corpus prints. A real sentence outside the 12-item list is not used; that
+  is the same evidence boundary Ask applies to a tool result, and the alternative
+  is the 43 paraphrases §13 measured.
+- **The list is lexical, not semantic.** The model must reject a sentence that
+  matched the words but does not illuminate the passage: Boethius's
+  "justification" is a legal defence, not the doctrine. The prompt states the
+  rule, and the measured replies kept Irenaeus, Bernard, Calvin and Wesley; the
+  judgement is the model's and is not machine-checked.
+- **Only quotations are verified.** The eras, years, events and theologian chips
+  are still the model's, as §13.6 records.
+- **Fail-open is the safe direction here.** A failed catalogue or retrieval
+  returns the shelf-only prompt (3/43, not 0/63) or no candidates, and the
+  verifier reframes whatever misses. It never fails the turn and never shows an
+  unverified sentence as a quotation.
+
+### 14.6 Tests and gates
+
+- `tests/services/historical-catalogue.test.ts` — **7 tests**: de-duplication,
+  era order, alphabetical authors/works, the prompt's shelf, the clean omission
+  on failure, `[]` on a read error and on a cache error, the uncached fallback,
+  and paging past 1,000 rows.
+- `tests/services/historical-candidates.test.ts` — **16 tests**: `bestPhrase`
+  selection and its null case, one sentence per author, verse-first search, a
+  chapter at verse 1, heading skip, era narrowing, OCR quote stripping, phrase
+  search, long-sentence window, floor and de-duplication, the 12 cap, fail-open,
+  no-term, and both prompt forms.
+- The exact prompt line is pinned with its era tag
+  (`[Early Church (100–500)] Augustine of Hippo (On Christian Doctrine)`), so a
+  future edit cannot silently drop the list.
+
+Measured gates at this pass:
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — **4,625 passed in 306 files** (23 service tests for this
+  surface, all passing).
+- `npx vitest run tests/seo/` — **148 passed in 16 files**, unchanged.
+- `npm run lint` — **60 errors / 248 warnings**, unchanged.
+- Sitemap — unchanged at **29,151**; no `<loc>` was added or removed.
+- `docs/OPEN_TASKS.md` — one Recently closed entry, still ≤ 90 lines.
+
+### 14.7 The invariant pinned
+
+`AGENTS.md` gains a dated correction: the timeline prompt must name the shelf
+and offer retrieved stored sentences; removing either returns the surface to the
+3/43 paraphrase rate this pass measured. The verifier stays the sole arbiter,
+and a miss is still reframed rather than shown as a quotation. Evidence scripts
+are temporary (not committed): `scripts/tmp/timeline-probe-production.ts` for
+the six-passage run, `scripts/tmp/reverify.ts` for a cached run, and
+`scripts/tmp/catalogue-preview.ts` for the 42/79/2,759 measurement.
