@@ -17,9 +17,12 @@ returns **0 / 0 / 0**. The 40 advertised Latin entries are not database rows. Th
 from `lib/data/latin-clementine.json`, which holds **46,255** records: **40 curated**
 (`L0001`–`L0040`, with lemma, gloss, pronunciation, cognates and Clementine
 occurrences) and **46,215 uncurated surface forms** imported from the Vulgate
-(`L10001`–`L56215`, no gloss). So the surface was synthesised, but not from nothing:
-the 40 curated entries are real and defined, and the other 46,215 were being served
-as if they were entries.
+(`L10001`–`L56215`). **117** of the uncurated records do carry a one-word gloss,
+but their "lemma" is often the surface form (`tu` glossed "to you", `is` glossed
+"him"), so they are not reliable dictionary entries either; the other 46,098 have
+no gloss at all. So the surface was synthesised, but not from nothing: the 40
+curated entries are real and defined, and the rest were being served as if they
+were entries.
 
 `lib/services/latin-lexicon.ts` substituted a constant for every missing definition:
 
@@ -105,13 +108,13 @@ Latin stub sentence, `Result N`, an empty quotation, a fabricated popular-search
 count, "Strong's-number order", and a `${…}` template leak.
 
 The 92 routes covered `/`, `/lexicon`, all four language hubs, Latin range 1, four
-browse windows, **20 entry pages** (Hebrew, Greek, Aramaic and all four sampled Latin
-entries plus `L10001`), `/lexicon/analysis` and its Greek and Aramaic documents,
-`/read` plus **10 sampled chapters**, `/study`, `/create`, `/community`, `/explore`,
-`/search`, `/search/semantic`, `/word`, `/word-study`, `/for-pastors`, `/scholar`,
-`/scholar/historical-texts`, **10 sampled library unit pages**, **6 `/docs` pages**,
-`/credits`, `/settings`, `/translate`, `/blog`, **6 `/education` pages**, and an
-intentionally absent path.
+browse windows, **20 entry-route samples** (Hebrew, Greek, Aramaic and six curated
+Latin entries, plus the retired `L10001`), `/lexicon/analysis` and its Greek and
+Aramaic documents, `/read` plus **10 sampled chapters**, `/study`, `/create`,
+`/community`, `/explore`, `/search`, `/search/semantic`, `/word`, `/word-study`,
+`/for-pastors`, `/scholar`, `/scholar/historical-texts`, **10 sampled library unit
+pages**, **6 `/docs` pages**, `/credits`, `/settings`, `/translate`, `/blog`, **6
+`/education` pages**, and an intentionally absent path.
 
 Every hit was then read in place. No hit is counted as a defect until the quoted text
 was checked against its source.
@@ -261,11 +264,12 @@ Measured on the final tree, after the code changes and the clean rebuild:
   read plausibly. The scholarly-papers cluster was found by following names and
   figures, not by the 92-route sweep; a different fabricated paragraph with no
   trigger word would still pass.
-- **The sweep is a sample, not a census.** It audited 92 routes: 20 entry pages, 10
-  chapter reads, 10 library units, 6 docs, 6 education pages and the fixed list.
-  Authenticated `/settings` states, stored Study threads, form submissions and
-  client-only result states were not rendered; the word-study panel and the semantic
-  result card were checked by reading their code and their pre-fix fetched text.
+- **The sweep is a sample, not a census.** It audited 92 routes: 20 entry-route
+  samples, 10 chapter reads, 10 library units, 6 docs, 6 education pages and the
+  fixed list. Authenticated `/settings` states, stored Study threads, form
+  submissions and client-only result states were not rendered; the word-study panel
+  and the semantic result card were checked by reading their code and their pre-fix
+  fetched text.
 - **The Latin range gloss cache can mislead a local verifier.** `cachedRangeRows` is an
   `unstable_cache` entry keyed by `(language, key, idsKey)` with a 24-hour revalidate.
   After the `headGloss` fix, `/lexicon/latin/1` still served the pre-fix

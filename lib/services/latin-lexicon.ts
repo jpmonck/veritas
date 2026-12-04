@@ -68,10 +68,12 @@ function load(): LatinRecord[] {
 }
 
 /**
- * A row may be served as a lexicon entry only when it has a real headword and a
- * real gloss. The 46,215 uncurated forms imported from the Clementine text pass
- * neither test, so they stay in `latinAttestedForms()` (where "this form is
- * attested" is the whole claim) and never become `/lexicon/L####` pages.
+ * A row may be served as a lexicon entry only when it is curated and has a real
+ * headword and a real gloss. The 46,215 uncurated forms imported from the
+ * Clementine text are not entries: 117 carry a one-word gloss whose lemma is
+ * often the surface form (`tu` glossed "to you", `is` glossed "him"), and the
+ * rest have no gloss at all. They stay in `latinAttestedForms()` (where "this
+ * form is attested" is the whole claim) and never become `/lexicon/L####` pages.
  */
 function isEntry(word: LatinRecord): boolean {
   return Boolean(word.curated && word.id && word.lemma.trim() && word.definition.trim())
