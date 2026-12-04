@@ -22,6 +22,7 @@
  */
 import { unstable_cache } from 'next/cache'
 
+import { ERA_BLURBS, ERA_ORDER, eraLabel } from '@/lib/library/eras'
 import type { HistoricalCandidate } from '@/lib/services/historical-candidates'
 import { corpusClient } from '@/lib/services/study-context'
 
@@ -33,15 +34,19 @@ export interface HistoricalCatalogueEra {
   authors: Array<{ author: string; works: string[] }>
 }
 
-/** The order the panel presents, and the order the prompt prints. */
-const ERA_ORDER = ['early-church', 'medieval', 'reformation', 'modern'] as const
-
-const ERA_LABELS: Record<string, string> = {
-  'early-church': 'Early Church (100–500)',
-  medieval: 'Medieval (500–1500)',
-  reformation: 'Reformation (1500–1700)',
-  modern: 'Modern (1700–present)',
-}
+/**
+ * The shelf order and the shelf names come from `lib/library/eras.ts`, not a
+ * copy.
+ *
+ * This module first carried its own list and its own labels with date ranges
+ * ("Modern (1700–present)"). The second was false: the library files Bunyan
+ * (1628–1688), Owen (1616–1683), Taylor (1613–1667), Pascal (1623–1662) and
+ * Mather (1663–1728) on the `modern` shelf, so a heading claiming 1700–present
+ * contradicted the rows beneath it — in the prompt the model read, and
+ * therefore in the era labels it wrote back. `eras.ts` owns this vocabulary,
+ * and its blurb for `modern` ("Puritan, evangelical and revival voices")
+ * describes the shelf accurately; only the invented years were wrong.
+ */
 
 /** Page size for the catalogue read. PostgREST caps a response at 1,000 rows
  * by default, and `historical_texts` holds 10,440 rows, so the read pages. */
@@ -98,7 +103,7 @@ async function readHistoricalCatalogue(): Promise<HistoricalCatalogueEra[]> {
 
   return ordered.map((era) => ({
     era,
-    label: ERA_LABELS[era] ?? era,
+    label: eraLabel(era),
     authors: [...(byEra.get(era) ?? new Map<string, Set<string>>()).entries()]
       .map(([author, works]) => ({ author, works: [...works].sort() }))
       .sort((a, b) => a.author.localeCompare(b.author)),
@@ -193,7 +198,7 @@ Each line below is a sentence the reader's library actually prints, with the wri
 
 ${candidates
   .map((candidate) => {
-    const era = ERA_LABELS[candidate.era] ?? candidate.era
+    const era = eraLabel(candidate.era)
     return `- [${era}] ${candidate.author} (${candidate.work}): "${candidate.text}"`
   })
   .join('\n')}
@@ -228,11 +233,10 @@ CRITICAL: You must format your response as structured JSON for parsing:
   ]
 }
 
-Organize by historical periods:
-- Early Church (100-500 AD): Patristic era, Church Fathers, councils (Nicaea, Chalcedon)
-- Medieval (500-1500 AD): Scholasticism, monastic tradition, Thomas Aquinas, Anselm
-- Reformation (1500-1700 AD): Luther, Calvin, reformers, confessions
-- Modern (1700-present): later theology and biblical scholarship
+Organize by historical periods. The library's own four shelves are the
+periodization; a writer belongs to the shelf this prompt lists them on, so do
+not re-date a writer to a period the shelf does not put them in:
+${ERA_ORDER.map((era) => `- ${eraLabel(era)}: ${ERA_BLURBS[era]}`).join('\n')}
 
 For each era, provide:
 - Key theologians who commented on this passage (specific names)

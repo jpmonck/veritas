@@ -747,7 +747,8 @@ a local production build served **29,151** `<loc>`, md5 `48751bd1…`. Evidence:
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,
-and absent from the 29,156-entry sitemap. The `/study?mode=language&q=…` family
+and absent from the sitemap (29,156 entries when this was written; 29,151 after
+the 2026-12-04 deletions below). The `/study?mode=language&q=…` family
 recorded above stopped being an `href` on 2026-11-24: `components/lexicon-entry.tsx`
 renders it as a GET `<form action="/study">`, so the URL is still produced on
 submission but no crawlable link carries it. The one sitemap address the Ask
@@ -1374,3 +1375,19 @@ verifier is the boundary. The five in-copyright writers named in §13 are still
 never added. Evidence: `docs/audits/2026-12-04-nonsense-audit.md` §14; tests
 `tests/services/historical-catalogue.test.ts` and
 `tests/services/historical-candidates.test.ts`.
+
+**Dated correction, 2026-12-05, the shelf's era labels were false.** The
+catalogue first carried its own `ERA_ORDER`/`ERA_LABELS` with date ranges —
+`Modern (1700–present)` among them — while the library files Bunyan
+(1628–1688), Owen (1616–1683), Taylor (1613–1667), Pascal (1623–1662) and
+Mather (1663–1728) on the `modern` shelf. The heading contradicted the rows
+beneath it, and the model echoed the range back: a re-run on `justification`
+before the fix wrote `period="1700-present"` over a 1678 citation. Both lists
+now come from `lib/library/eras.ts` (`ERA_ORDER`, `ERA_BLURBS`, `eraLabel`),
+which is the module that already documents those shelves and whose `modern`
+blurb ("Puritan, evangelical and revival voices") is accurate; the invented
+years are gone from the shelf, the candidate tags and the prompt's periodization
+guidance. Measured after the fix on `justification`: 4 / 4 quotations verified,
+one per era, and the model wrote `period="1600-1900 AD"`, `year=1678`. Never
+re-declare the era vocabulary in a service module. Evidence:
+`docs/audits/2026-12-04-nonsense-audit.md` §14.

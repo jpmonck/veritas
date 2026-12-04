@@ -81,12 +81,28 @@ describe('formatHistoricalCatalogue', () => {
     state.cacheError = 'Invariant: incrementalCache missing in unstable_cache'
     const text = formatHistoricalCatalogue(await loadHistoricalCatalogue())
 
-    expect(text).toContain('Early Church (100–500)')
+    expect(text).toContain('Early Church')
     expect(text).toContain('- Augustine of Hippo: City of God; Confessions')
-    expect(text.indexOf('Early Church')).toBeLessThan(text.indexOf('Medieval (500–1500)'))
-    expect(text.indexOf('Medieval (500–1500)')).toBeLessThan(text.indexOf('Reformation (1500–1700)'))
+    expect(text.indexOf('Early Church')).toBeLessThan(text.indexOf('Medieval'))
+    expect(text.indexOf('Medieval')).toBeLessThan(text.indexOf('Reformation'))
     // Five rows, but four distinct author/work pairs.
     expect(text.match(/Augustine of Hippo/g)?.length).toBe(1)
+  })
+
+  it('labels the shelves without inventing date ranges the rows contradict', async () => {
+    // The library files Bunyan (1628–1688) and Owen (1616–1683) on `modern`.
+    // A "Modern (1700–present)" heading told the model — and therefore the
+    // reader — something false about the rows beneath it.
+    state.rows = [
+      { id: '1', era: 'modern', author: 'John Bunyan', work_title: 'The Pilgrim\'s Progress' },
+      { id: '2', era: 'modern', author: 'John Owen', work_title: 'The Death of Death' },
+    ]
+    state.cacheError = 'Invariant: incrementalCache missing in unstable_cache'
+
+    const text = formatHistoricalCatalogue(await loadHistoricalCatalogue())
+
+    expect(text).toContain('Modern')
+    expect(text).not.toMatch(/1700|1500|100–500|\(100/)
   })
 })
 

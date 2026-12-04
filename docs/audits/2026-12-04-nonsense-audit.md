@@ -1354,3 +1354,50 @@ and a miss is still reframed rather than shown as a quotation. Evidence scripts
 are temporary (not committed): `scripts/tmp/timeline-probe-production.ts` for
 the six-passage run, `scripts/tmp/reverify.ts` for a cached run, and
 `scripts/tmp/catalogue-preview.ts` for the 42/79/2,759 measurement.
+
+### 14.8 The shelf's era labels were false, and the model repeated them
+
+The catalogue module first carried its own `ERA_ORDER` and `ERA_LABELS` rather
+than importing `lib/library/eras.ts`, and attached date ranges to the labels:
+`Modern (1700–present)` among them. The library's `modern` shelf holds John
+Bunyan (1628–1688), John Owen (1616–1683), Jeremy Taylor (1613–1667), Blaise
+Pascal (1623–1662) and Cotton Mather (1663–1728) — five writers before the
+range's own start date — so the heading contradicted the rows printed under it.
+`lib/library/eras.ts` documents exactly why it carries no years, and its
+`modern` blurb ("Puritan, evangelical and revival voices reading the same
+Scriptures in a new age") describes the shelf correctly.
+
+The error was not cosmetic. Because the range went into the prompt, the model
+wrote it back to the reader. Measured on a live `justification` run before the
+fix: `period="1700-present"` over a quotation of Owen dated 1678, rendered by
+`components/historical-timeline.tsx` as a badge and a year. A false claim about
+the corpus dates, produced by the corpus's own prompt, is the same defect class
+this audit exists for.
+
+Fix: `lib/services/historical-catalogue.ts` imports `ERA_ORDER`, `ERA_BLURBS`
+and `eraLabel` from `lib/library/eras.ts`; the invented years are removed from
+the shelf headings, the candidate era tags and the prompt's periodization
+guidance, which now names the four shelves with their own blurbs and tells the
+model a writer belongs to the shelf it is listed on. `ERA_BLURBS` had been
+exported and unused until now, which is how the duplicate survived review.
+
+Measured after the fix, same passage, one live turn:
+
+| Field | Before | After |
+| --- | --- | --- |
+| Prompt's Modern heading | `Modern (1700–present)` | `Modern: Puritan, evangelical and revival voices…` |
+| Model's Modern period | `1700-present` | `1600-1900 AD` |
+| Model's Bunyan/Owen year | 1678 (contradicting its own period) | 1678 (consistent) |
+| Quotations verified | — | **4 / 4**, one per era |
+
+A second independent control on `John 3:16` verified **3 / 3** with the shipped
+prompt. `tests/services/historical-catalogue.test.ts` now fails if a date range
+reappears in a shelf heading, and its original assertion of
+`Early Church (100–500)` was corrected rather than deleted.
+
+The transience is worth recording: `loadHistoricalCatalogue` returns `[]` on any
+read error by design, so a slow read silently degrades one turn to the narrower
+prompt. That is the chosen fail-open direction — a narrower prompt still works
+and still verifies, and the verifier remains the arbiter — but it means a
+degraded turn is invisible from the outside, which is why the shelf is measured
+in tests rather than inferred from a successful answer.

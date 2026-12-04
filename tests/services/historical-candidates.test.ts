@@ -285,7 +285,13 @@ describe('historicalSystemPrompt with candidates', () => {
     ])
 
     expect(prompt).toContain('QUOTATION LIST — the only quotations you may use')
-    expect(prompt).toContain('[Early Church (100–500)] Augustine of Hippo (On Christian Doctrine)')
+    // The era tag is the shelf name from `lib/library/eras.ts`, with no
+    // invented date range (the library's `modern` shelf holds 17th-century
+    // writers, so "1700–present" contradicted its own rows).
+    expect(prompt).toContain('[Early Church] Augustine of Hippo (On Christian Doctrine)')
+    expect(prompt).not.toContain('[Early Church (')
+    expect(prompt).not.toContain('1700–present')
+    expect(prompt).not.toContain('1700-present')
     expect(prompt).toContain(augustine.full_text)
     expect(prompt).toContain('copied character for character')
     expect(prompt).toContain('at most one quotation per era')
