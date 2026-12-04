@@ -1416,8 +1416,12 @@ The first seven verses were stable in every run.
 
 `npx tsc --noEmit` clean; `npx vitest run` **4,532 in 299 files** (unchanged:
 the two rewired test files keep 13 and 14); `npm run lint` **61 errors / 257
-warnings**, identical to a clean `a1ee0f9` worktree measured on this machine
-(the brief's 258 is stale by one; this pass adds 0); `npx vitest run tests/seo/`
+warnings**, one below the 258 that §13.9 measured on a stash of its work:
+`eslint .` counts warnings from the gitignored `scripts/tmp/` directory (3
+today), and this pass's scratch harness carried the now-deleted
+`SEMANTIC_MODEL_TAG`, whose unused import was that 258th warning — removing it to
+keep `tsc` clean dropped exactly one and no tracked line changed count;
+`npx vitest run tests/seo/`
 **138 in 16 files**;
 `scripts/verify-pastoral-index.ts` **16 themes / 128 verses / 0 failed**; sitemap
 from a local production build **29,156 `<loc>` / 4,845,152 bytes / md5
