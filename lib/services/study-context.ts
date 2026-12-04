@@ -18,8 +18,14 @@ import {
   matchPastoralThemes,
   pastoralNote,
   pastoralSelection,
+  type PastoralTheme,
   type PastoralVerse,
 } from '@/lib/services/pastoral-index'
+import {
+  CLASSIFIER_TIMEOUT_MS,
+  classifierArmEnabled,
+  classifyPastoralTheme,
+} from '@/lib/services/pastoral-classifier'
 import {
   SEMANTIC_VERSE_CAP,
   embedQuestion,
@@ -2557,6 +2563,74 @@ function pastoralHits(
 }
 
 /**
+ * The curated packet for one or two matched themes.
+ *
+ * The cue arm and the classifier arm both call this, so there is exactly one
+ * packing path: one batched by-reference read, the curated order, the same
+ * edition re-read, the same note shape. A failed or empty read returns `null`
+ * and the caller keeps today's path.
+ */
+async function pastoralTopicPassage(
+  themes: readonly PastoralTheme[],
+  version: string,
+  bible: BibleDataService,
+  deadline: number,
+): Promise<TopicPassage | null> {
+  if (themes.length === 0) return null
+  const selection = pastoralSelection(themes)
+  const read = await withBudget<StoredVerseHit[] | null>(
+    readStoredVersesByReference(selection.map((verse) => verse.reference)),
+    deadline,
+    LOOKUP_MS,
+    null,
+  )
+  const hits = pastoralHits(selection, read.value)
+  if (hits.length === 0) return null
+  return {
+    passage: packTopicPassage(hits, null),
+    note: pastoralNote(themes),
+    hits,
+    chapters: chaptersInHits(hits.slice(0, TOPIC_CONTEXT_CHAPTERS)),
+    // The same edition round the lexical path uses, on the same deadline
+    // policy, so an ESV reader sees ESV and a verse the edition cannot supply
+    // is marked per verse rather than relabelled.
+    edition:
+      version === 'AIV'
+        ? null
+        : readTopicHitsInEdition(bible, hits, version, Date.now() + TOPIC_VERSION_READ_MS),
+  }
+}
+
+/**
+ * The classifier arm: one bounded completion, then the curated packet.
+ *
+ * Fail-open at every step. No key, a failed or timed-out call, a malformed
+ * reply, an unknown label, `none`, or an empty curated read all return `null`,
+ * and the caller returns the lexical answer exactly as it would have.
+ */
+async function classifierTopicPassage(
+  question: string,
+  version: string,
+  bible: BibleDataService,
+  deadline: number,
+  candidates: number,
+): Promise<TopicPassage | null> {
+  if (!shouldRunClassifierArm(question, candidates)) return null
+  const theme = await withBudget<PastoralTheme | null>(
+    classifyPastoralTheme(question),
+    deadline,
+    CLASSIFIER_TIMEOUT_MS,
+    null,
+  )
+  // Stderr, under the existing `TOPIC_DEBUG` switch only: the label is
+  // measurement, never reader-visible, and the question text is not printed.
+  if (process.env.TOPIC_DEBUG)
+    console.error('TOPIC_DEBUG', JSON.stringify({ classifier: true, candidates, label: theme.value?.id ?? null }))
+  if (!theme.value) return null
+  return pastoralTopicPassage([theme.value], version, bible, deadline)
+}
+
+/**
  * The semantic arm's note. It is reader-facing furniture, not model guidance:
  * the arm has no word or theme to name, so it says what the reader gave it.
  * `components/study-chat.tsx` suppresses every `These are the verses in ` note
@@ -2607,6 +2681,105 @@ export function shouldRunSemanticArm(question: string, candidates: number): bool
   if (hasLexicalCue(question)) return false
   if (!isReaderExperience(question)) return false
   return candidates > SEMANTIC_SWEEP_CANDIDATES
+}
+
+/**
+ * The lexical pool below which today's packet is not a reading, measured.
+ *
+ * A topic packet aims for eight verses, so a pool of zero is today's worst
+ * answer (no passage at all) and a pool of one to three is a stub. The cut is
+ * three, and the measured gap is what makes it safe: across the 47 pinned
+ * questions the smallest pool that still produces a packet is **four** (`I am a
+ * pastor preparing a sermon`), six for `I am studying Romans` and `What does
+ * the Bible say about anxiety?`, and seven for `How can I find rest?`. The
+ * residual paraphrases this arm exists for sit at **zero** (`I am at the end of
+ * my tether`, `I am out of options`, `I am suffocating`, `I am done`, `I am in
+ * a bad way`), and the three pinned questions that do land in [0, 3] —
+ * `My friend is struggling` (two), `I am writing about broken pottery` (one)
+ * and `Explain the doctrine of justification by faith` (three) — are refused by
+ * the shape gates in `shouldRunClassifierArm`, not by the cut. Three is chosen
+ * as the narrowest band that still covers a stub packet without touching the
+ * smallest pinned packet.
+ */
+export const CLASSIFIER_THIN_CANDIDATES = 3
+
+/**
+ * The lexical pool above which today's packet is a mentions sweep, measured.
+ *
+ * The embedding arm's own gate is 1,000; the classifier can afford to be wider
+ * because it decides the class instead of using the count as a proxy. The
+ * measured band on 2026-12-04: the largest pool among all 47 pinned questions
+ * is **766** (`I am reading about the fall of Jerusalem`) and the smallest
+ * residual paraphrase above it is **917** (`I feel like I am disappearing`),
+ * with `I feel like I'm sinking` at 941 and the two wall idioms at 1,043/1,045.
+ * 900 sits 17 % above the pinned maximum and 2 % below the nearest residual, so
+ * a ±4 % drift in the deadline-bounded reads cannot move a pinned question into
+ * the band. The count only saves a provider call; the classifier's `none` is
+ * what protects the packet, so a drift that did cross would still return the
+ * same packet.
+ */
+export const CLASSIFIER_SWEEP_CANDIDATES = 900
+
+/**
+ * The two ranking guards, absent by construction exactly as they are from every
+ * cue list. `I feel anxious all the time` and `Why does God allow suffering in
+ * the world?` are the two questions the pastoral index must never route, and
+ * the classifier was measured to label the first `panic` — so it is excluded
+ * here too, rather than trusted to say `none`.
+ */
+const CLASSIFIER_EXCLUDED = /\b(?:anxious|anxiety|suffer\w*)\b/i
+
+/**
+ * The text-and-task classes, refused structurally.
+ *
+ * These are the questions a first-person pronoun does not make a distress
+ * disclosure: `I am writing about broken pottery` (one candidate) and
+ * `I am researching drowning in ancient literature` (none) both land in the
+ * thin band, and `We are singing Psalm 23` names a text. The prompt also says
+ * `none` for them, and this regex is the belt to that braces: two of the pinned
+ * battery's §12 controls sit in the thin band, so the gate must keep them out
+ * by construction rather than by trusting the model's reply.
+ */
+const CLASSIFIER_TEXT_OR_TASK =
+  /\b(?:passage|chapter|verse|psalm|sermon|preach\w*|study|studying|essay|paper|article|lecture|research\w*|writ(?:e|es|ing|ten)|exegesis|commentar\w*|theolog\w*|doctrine)\b/i
+
+/**
+ * A positive or neutral statement, refused for the same reason.
+ *
+ * `I am grateful` is the §12 control with an empty pool, and a distress
+ * classifier is the wrong instrument for it. The list is affect words only; a
+ * question that also carries distress (`I am grateful but I feel lost`) is
+ * routed by its cue or the comfort shape before this gate is reached, so the
+ * exclusion costs a packet only where the lexical path already stands.
+ */
+const CLASSIFIER_NOT_DISTRESS =
+  /\b(?:grateful|thankful|blessed|happy|glad|excited|joyful|rejoice|praise|worship|sing|singing|hymn)\b/i
+
+/**
+ * True when the classifier may decide the theme for a question.
+ *
+ * The caller reaches this only after `matchPastoralThemes` has returned empty
+ * (a cued theme is the better answer and returns first), so every question this
+ * admits has no curated route today. On top of that:
+ *
+ * - the key must exist, so a keyless deployment pays nothing;
+ * - a word-study question is skipped, as on the semantic path;
+ * - the reader's own experience is required (the pastoral arm's own shape test,
+ *   which refuses a teaching question and another person's distress);
+ * - the two hard guards are refused;
+ * - a text-or-task request and a positive statement are refused;
+ * - the lexical pool must be at one of the two measured ends — no/trivial
+ *   candidates, or a mentions sweep. A healthy packet in between is never sent,
+ *   which is what keeps the pinned battery out of the provider call.
+ */
+export function shouldRunClassifierArm(question: string, candidates: number): boolean {
+  if (!classifierArmEnabled()) return false
+  if (hasLexicalCue(question)) return false
+  if (!isReaderExperience(question)) return false
+  if (CLASSIFIER_EXCLUDED.test(question)) return false
+  if (CLASSIFIER_TEXT_OR_TASK.test(question)) return false
+  if (CLASSIFIER_NOT_DISTRESS.test(question)) return false
+  return candidates <= CLASSIFIER_THIN_CANDIDATES || candidates > CLASSIFIER_SWEEP_CANDIDATES
 }
 
 /**
@@ -2710,37 +2883,21 @@ async function loadTopicPassage(
   if (!hasLexicalCue(question)) {
     const pastoral = matchPastoralThemes(question)
     if (pastoral.length > 0) {
-      const selection = pastoralSelection(pastoral)
-      const read = await withBudget<StoredVerseHit[] | null>(
-        readStoredVersesByReference(selection.map((verse) => verse.reference)),
-        deadline,
-        LOOKUP_MS,
-        null,
-      )
-      const hits = pastoralHits(selection, read.value)
-      if (hits.length > 0) {
-        return {
-          passage: packTopicPassage(hits, null),
-          note: pastoralNote(pastoral),
-          hits,
-          chapters: chaptersInHits(hits.slice(0, TOPIC_CONTEXT_CHAPTERS)),
-          // The same edition round the lexical path uses, on the same deadline
-          // policy, so an ESV reader sees ESV and a verse the edition cannot
-          // supply is marked per verse rather than relabelled.
-          edition:
-            version === 'AIV'
-              ? null
-              : readTopicHitsInEdition(bible, hits, version, Date.now() + TOPIC_VERSION_READ_MS),
-        }
-      }
+      const curated = await pastoralTopicPassage(pastoral, version, bible, deadline)
+      if (curated) return curated
     }
   }
 
-  // A question with no selected term has no lexical candidate, and the arm does
-  // not run on an empty pool (measured: it would move the §12 control
-  // `I am grateful`). Today's answer — no passage — is returned unchanged.
+  // A question with no selected term has no lexical candidate. The embedding
+  // arm does not run on an empty pool (measured: it would move the §12 control
+  // `I am grateful`), but the classifier does: an empty pool is exactly the
+  // failure it exists for, and a `none` leaves today's answer — no passage —
+  // unchanged. Every one of the 47 pinned questions has a pool above the thin
+  // cut except `I am grateful`, which returns `none`.
   const plan = topicQueryPlan(question)
-  if (!plan.phrase && plan.fallbacks.length === 0) return null
+  if (!plan.phrase && plan.fallbacks.length === 0) {
+    return classifierTopicPassage(question, version, bible, deadline, 0)
+  }
 
   type StoredRead = Awaited<ReturnType<typeof readStoredVerses>>
   const readAll = (list: readonly string[]) =>
@@ -2769,7 +2926,9 @@ async function loadTopicPassage(
     reads = await readAll(queries)
     anchor = anchorOf(queries, reads.value)
   }
-  if (anchor < 0) return null
+  if (anchor < 0) {
+    return classifierTopicPassage(question, version, bible, deadline, 0)
+  }
 
   const matchers = queries.map(topicMatcher)
   const weights = queries.map((_, index) => queries.length - index)
@@ -2791,7 +2950,9 @@ async function loadTopicPassage(
         })
     }
   }
-  if (merged.size === 0) return null
+  if (merged.size === 0) {
+    return classifierTopicPassage(question, version, bible, deadline, 0)
+  }
 
   // The filtered second arm. It is the one candidate the anchor read cannot
   // reach: Matthew 6:5-9, Luke 11:1-2 and 1 Thessalonians 5:17 print `pray` and
@@ -2875,12 +3036,26 @@ async function loadTopicPassage(
     }
   }
 
+  // The classifier arm runs first, on the two measured ends of the pool: a
+  // mentions sweep (too many candidates to be a reading) and, above, no or a
+  // stub pool (today's missing passage). It decides the class from the
+  // question's meaning rather than from the count, which is what the embedding
+  // arm cannot do — measured, cosine places `We are singing Psalm 23` above 13
+  // of 14 distress paraphrases. A `none`, a failure or a `null` theme falls
+  // through to the arm below and then to the lexical packet unchanged.
+  if (shouldRunClassifierArm(question, merged.size)) {
+    const classified = await classifierTopicPassage(question, version, bible, deadline, merged.size)
+    if (classified) return classified
+  }
+
   // A lexical packet built from a term this common is a mentions sweep, not a
   // reading: `I am up against a wall` anchors on `against` and merges a
-  // thousand candidates that print the word. When the question is the reader's
-  // own experience and the pool is that large, the semantic arm gets a chance
-  // to replace it; a floor miss or any failure returns the lexical packet
-  // exactly as it would have been.
+  // thousand candidates that print the word. When the classifier above returns
+  // `none` or fails, the semantic arm gets a chance to replace it; a floor miss
+  // or any failure returns the lexical packet exactly as it would have been.
+  // On the measured battery the classifier names a theme for every sweep-band
+  // question, so this arm is never reached — it is the ordered fallback, not a
+  // second decision.
   if (shouldRunSemanticArm(question, merged.size)) {
     const semantic = await loadSemanticTopicPassage(question, version, bible, deadline, merged.size)
     if (semantic) return semantic

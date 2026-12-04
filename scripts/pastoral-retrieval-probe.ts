@@ -33,6 +33,7 @@ function fingerprint(question: string, ms: number, packet: StudyPacket) {
     references,
     note: packet.note,
     version: packet.passage?.version ?? null,
+    verseVersions: packet.passage?.verseVersions ?? [],
     mixedVersion: packet.passage?.mixedVersion ?? false,
     aivFallbackVerses: packet.passage?.aivFallbackVerses ?? [],
     passageChars: text.length,

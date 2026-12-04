@@ -1177,6 +1177,30 @@ brief that asked for it:
   reproducible. Evidence:
   `docs/audits/2026-12-03-semantic-topic-retrieval.md` §13 and §13.11.
 
+**Dated addition, 2026-12-04, the classifier arm and its structural gate.** The
+theme can now be decided from the question's meaning by one closed DeepSeek
+completion (`lib/services/pastoral-classifier.ts`, `deepseek-chat`,
+`temperature: 0`, `max_tokens: 80`, JSON mode, `CLASSIFIER_TIMEOUT_MS = 3_000`);
+the gate and the packet are `shouldRunClassifierArm` / `classifierTopicPassage`
+in `study-context.ts`, and both arms pack through the same `pastoralTopicPassage`
+so the edition re-read and the note shape are unchanged. The label is never shown
+to the reader. **The gate is what keeps the 47 pinned questions out, and it must
+not be replaced by prompt tuning.** It fires only when `matchPastoralThemes`
+returned empty and the merged pool is `≤ 3` or `> 900`; four shape refusals run
+first — `classifierArmEnabled()` (the key), `hasLexicalCue`,
+`isReaderExperience`, and the two hard guards `anxious|anxiety|suffer*` — plus a
+text-or-task list and a positive-affect list. Measured 2026-12-04: 52 of 52
+controls byte-identical on nine fields AIV and 10 of 10 guards in ESV; 10 of 30
+residual paraphrases move (`I am done` and `I am out of options` from no passage
+to the despair set; the wall and `like` sweeps to collapse/loneliness), 9 stay
+lexical in the mid-band the gate deliberately does not reach, and 11 were already
+curated by the comfort shape. The classifier replaces the **decision**; the
+embedding arm is the ordered fallback behind a `none` and is dormant in production
+(MISTRAL key absent). Measured p50 **1.07 s** / p95 1.38 s per call — the brief's
+600 ms target was not met — so it is bounded and fail-open, not fast: any failure
+returns today's packet. Evidence: `docs/audits/2026-12-03-semantic-topic-retrieval.md`
+§15.
+
 ### The voice rules (model prose and page furniture)
 
 Packet modes answer in prose. `VOICE_RULES` in `lib/services/study-chat.ts`

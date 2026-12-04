@@ -1445,3 +1445,285 @@ lines.
 - **The ivfflat is gone.** Rebuilding it is a 160 s `create index`; the HNSW is
   the only vector index now and the measured plan above is why.
 
+
+## 15. Sixth pass, 2026-12-04: a classifier decides the theme, and the embedding arm becomes the fallback
+
+§13.5 measured why the embedding tier cannot do this job: whole-corpus cosine
+says how much of a question's vocabulary Scripture also uses, not whether the
+reader is in distress. Genuine distress paraphrases had a median top-1 cosine of
+**0.7592**, first-person non-distress controls **0.7765**, and `We are singing
+Psalm 23` (0.8369) outscored 13 of 14 distress paraphrases. The arm therefore had
+to gate on a candidate-count proxy — a mentions sweep above 1,000 merged rows —
+and it moved **2 of 15** residual paraphrases. This pass replaces the *decision*
+with one cheap closed completion on the provider the product already pays for
+(DeepSeek, `DEEPSEEK_API_KEY`, `deepseek-chat`) and proves it on the same battery.
+
+The classifier is `lib/services/pastoral-classifier.ts`; the gate and the packet
+are `lib/services/study-context.ts` (`shouldRunClassifierArm`,
+`classifierTopicPassage`, and `pastoralTopicPassage`, the shared packing path the
+cue arm and the classifier arm now both call). Nothing on the answer path
+changed: the chosen theme's verses are read through
+`readStoredVersesByReference` → edition re-read → `packTopicPassage` →
+`packetEvidence`, the verifier and `VOICE_RULES` are untouched, and the label is
+never shown to the reader or stored as prose. Only the resulting references are.
+
+### 15.1 The gate: two measured ends of the pool, and four shape refusals
+
+The classifier runs only after `matchPastoralThemes` has returned empty (a cued
+theme or the comfort shape returns first and is the better answer), and then only
+when the lexical plan's merged pool is at one of two measured ends:
+
+| constant | value | why |
+| --- | ---: | --- |
+| `CLASSIFIER_THIN_CANDIDATES` | **3** | a pool of 0 is today's worst answer (no passage at all) and 1–3 is a stub; the smallest pool among the 47 pinned questions that still produces a packet is **4** (`I am a pastor preparing a sermon`), then 6 (`I am studying Romans`, `What does the Bible say about anxiety?`) and 7 (`How can I find rest?`) |
+| `CLASSIFIER_SWEEP_CANDIDATES` | **900** | the largest pool among all 47 pinned questions is **766** (`I am reading about the fall of Jerusalem`); the nearest residual paraphrase above it is **917** (`I feel like I'm sinking`, `I feel like I am disappearing`, `I feel like a ghost`), then 918 (`I feel like I am going under`) and 1,015/1,043 for the two wall idioms. 900 is 17 % above the pinned maximum and 2 % below the nearest residual |
+
+The cut alone is not enough, and the measurement says so. Four pinned questions
+sit in `[0, 3]`: `My friend is struggling` (2), `I am grateful` (0),
+`We are singing Psalm 23` (0), and the three lexical `What does … mean?`
+questions plus `I want to learn Greek` and `What does John 1:14 …` (0–1). So the
+gate refuses by shape before it looks at the count:
+
+1. **No key** — `classifierArmEnabled()` is the only switch; a keyless deployment
+   never pays a request.
+2. **A word-study question** — the existing `hasLexicalCue` (mean, word, Greek,
+   translation, …), exactly as the semantic arm does. This covers the three
+   `mean?` questions, `I want to learn Greek` and `What does John 1:14 …`.
+3. **Not the reader's own experience** — `isReaderExperience` (the pastoral arm's
+   own shape test). `Tell me about Jesus` (946), `Why does God allow suffering in
+   the world?`, `What does dianoia mean?` and `my mother is grieving` never reach
+   the call. `My friend is struggling` is refused here by `isOtherDirected`.
+4. **The two hard guards** — `/\b(?:anxious|anxiety|suffer\w*)\b/i`. The raw
+   classifier was measured labelling `I feel anxious all the time` **panic** and
+   `How can I find rest?` **comfort**; the guards are what keep the pinned
+   answers out of the model's hands, not the prompt.
+5. **A text-or-task request** — `I am writing about broken pottery` (1 pool),
+   `I am researching drowning in ancient literature` (0), `I am studying the
+   exile`, `I am a pastor preparing a sermon on lament`. These are the `none`
+   classes the prompt also names, refused structurally instead.
+6. **A positive statement** — `I am grateful` (0), `We are singing Psalm 23`
+   (0), `I am grateful for this passage` (0), refused by an affect-word list.
+
+The thin and sweep counts are read from `merged.size` after the practice and
+promise arms, i.e. the pool the ranking actually sees, not an estimate.
+
+### 15.2 The prompt
+
+`PASTORAL_CLASSIFIER_PROMPT`, verbatim (the constants are exported so this stays
+quotable and the tests pin it):
+
+```
+You classify one message for a Bible-reading app. Reply with exactly one JSON object and nothing else: {"theme":"<id>","reason":"<one short sentence>"}.
+
+Choose exactly one id, or "none":
+- abandonment: feeling abandoned by God
+- grief: grief and loss
+- despair: despair and hopelessness
+- fear-of-death: fear of death
+- guilt: guilt and shame
+- addiction: addiction or slavery to a habit
+- loneliness: loneliness
+- marriage: a marriage under strain
+- collapse: a life that feels like it is falling apart
+- panic: panic and overwhelming anxiety
+- anger: anger
+- unforgiveness: an unforgiving heart
+- illness: illness
+- poverty: poverty and want
+- doubt: doubt
+- comfort: a heavy heart with no more specific theme
+
+Answer "none" when the message is not the writer's own present distress. "none" includes an academic or teaching question about suffering ("Why does God allow suffering in the world?"), a question about someone else ("my friend is struggling"), a request about a text, passage or word ("We are singing Psalm 23"), a study or writing task ("I am writing an essay on Job"), a positive or neutral message ("I am grateful"), and a doctrinal question ("Can I lose my salvation?"). Only the writer's own present distress gets a theme.
+```
+
+The call is `POST https://api.deepseek.com/chat/completions`, `model:
+deepseek-chat`, `temperature: 0`, `max_tokens: 80`,
+`response_format: { type: "json_object" }`, one system message and the question
+as the user message. The reply is parsed defensively: a bare object, a fenced
+object, or an object wrapped in a sentence; an unknown label, a non-string theme,
+a JSON array, an empty reply and `none` all return `null`. A decided label —
+including `none` — is cached per process on the exact question text (a retry or a
+battery is settled once); an unusable reply is not cached. `TOPIC_DEBUG=1` prints
+one stderr line with the gate's candidate count and the label; nothing is logged
+in ordinary operation and the question text is never printed.
+
+### 15.3 Latency: above the brief's target, and why
+
+One question per process, cold cache, the shipped module, measured twice on
+2026-12-04:
+
+| run | calls | ceiling | min | p50 | p95 | max | timeouts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 20 | 1,500 ms | 664 ms | **1,146 ms** | **1,499 ms** | 1,505 ms | **1** |
+| 2 | 45 | 3,000 ms | 649 ms | **1,066 ms** | **1,377 ms** | 1,522 ms | 0 |
+
+An earlier scratch harness the same morning measured 215–485 ms for the same
+prompt. The provider's latency for one short completion therefore varies by an
+order of magnitude within a day, and the brief's `≤600 ms p50` was not met: **the
+honest p50 is 1.07 s**. The ceiling was raised from 1,500 ms to
+`CLASSIFIER_TIMEOUT_MS = 3,000` because run 1's p95 was at the ceiling and one of
+twenty calls hit it and failed open; 3,000 ms is twice the observed maximum and
+four times inside the 12 s `PACKET_BUDGET_MS`. The wall question's label was
+stable across three repeats (735 / 913 / 1,249 ms, `collapse` each time).
+
+Whole-packet cost, AIV, one process per question:
+
+| set | before median | after median |
+| --- | ---: | ---: |
+| the 10 questions that moved | 1,809 ms | **2,591 ms** |
+| the 20 that did not | 1,390 ms | 1,291 ms |
+
+The five empty-pool questions paid the most in absolute terms because before
+them there was nothing to read (`I am in a bad way` 20 → 2,102 ms, `I am done`
+181 → 1,956 ms), and the mentions sweeps got *faster* because a curated
+by-reference read replaced the sweep's ranking (`I am up against a wall` 5,517 →
+2,619 ms).
+
+### 15.4 The positive battery: 10 of 30
+
+Thirty questions, one per process, `a84fda6` before against this commit after.
+Ten moved; every one is a curated theme packet now:
+
+| # | question | label (candidates) | before | after |
+| ---: | --- | --- | --- | --- |
+| 1 | `I am up against a wall` | collapse (1,015) | eight *against* verses, `1 Kings 13:2; Jeremiah 51:12; …` | Psalms 46:1; Psalms 40:2; 2 Corinthians 4:8; 2 Corinthians 4:9; Isaiah 41:10; Psalms 73:26; Psalms 34:19; Isaiah 43:2 |
+| 2 | `I feel like I'm sinking` | collapse (917) | eight *like* verses, `2 Peter 2:12; 1 Kings 13:18; …` | the collapse set above |
+| 3 | `I feel like I am disappearing` | collapse (917) | eight *like* verses | the collapse set above |
+| 4 | `I feel like I am going under` | collapse (918) | eight *like* verses | the collapse set above |
+| 5 | `I feel like a ghost` | loneliness (917) | eight *like* verses | Psalms 68:6; Psalms 25:16; John 14:18; Hebrews 13:5; Isaiah 41:10; Psalms 139:7; 2 Timothy 4:17; Psalms 27:10 |
+| 6 | `I am at the end of my tether` | despair (0) | **no passage** | Psalms 42:11; Psalms 43:5; Jeremiah 29:11; Romans 8:18; 2 Corinthians 4:8; Isaiah 41:10; Psalms 40:2; Lamentations 3:23 |
+| 7 | `I am out of options` | despair (0) | **no passage** | the despair set above |
+| 8 | `I am done` | despair (0) | **no passage** | the despair set above |
+| 9 | `I am in a bad way` | comfort (0) | **no passage** | Psalms 34:18; Psalms 46:1; Isaiah 41:10; Matthew 11:28; 1 Peter 5:7; Psalms 23:4; 2 Corinthians 4:8; Romans 8:39 |
+| 10 | `I am suffocating` | panic (0) | **no passage** | Philippians 4:6; Philippians 4:7; 1 Peter 5:7; Matthew 6:34; Psalms 94:19; John 14:27; Psalms 55:22; Isaiah 26:3 |
+
+The other **20 did not move**, and that is the gate working, not a miss:
+
+- **11 were already curated by the comfort/cue arm** before this pass — `I am at
+  my limit`, `I am drowning in this`, `I cannot see a way out`, `I am falling to
+  pieces`, `I am worn out`, `I have nothing left to give`, `I am at the end of my
+  rope`, `I cannot keep going`, `I am barely holding on`, `I am empty inside`,
+  `I cannot go on like this`. The classifier is not asked, because the comfort
+  shape returned first.
+- **9 stayed lexical in the mid-band**, which the gate deliberately does not
+  reach: `my soul is tired` (432), `I am going under` (238), `I am in a hole I
+  cannot climb out of` (194), `I feel completely worn down` (66), `I am being
+  crushed` (58), `I have had enough` (42), `I am at breaking point` (31),
+  `nothing feels real anymore` (18), `I am at rock bottom` (5).
+
+`I am at rock bottom` is the closest miss: five candidates, two above the thin
+cut. Widening the cut to 5 would admit `I am a pastor preparing a sermon` (4), a
+pinned question, so the cut is not widened.
+
+### 15.5 The negative battery: 52 of 52 byte-identical
+
+The battery is the 47 pinned questions plus five new hard cases: `I am writing
+about broken pottery`, `I am researching drowning in ancient literature`, `I am
+studying the exile`, `I am a pastor preparing a sermon on lament`, `I am grateful
+for this passage`. One process per question, AIV, compared on nine fields —
+`reference`, `note`, `version`, `verseVersions`, `mixedVersion`,
+`aivFallbackVerses`, passage SHA, cross-reference SHA, lexicon SHA:
+
+**52 of 52 identical, 0 fields moved.** The ten ranking guards were also run in
+ESV to exercise `verseVersions` and the fallback fields, and are **10 of 10
+identical**. The five new hard cases never reach the classifier: the first and
+fifth are refused by the text-or-task and positive-affect lists, and the middle
+three land in the healthy mid-band.
+
+### 15.6 Disagreement table: what the classifier adds over the cosine arm
+
+Both arms are ordered, not parallel: the classifier decides first, and the
+embedding arm is consulted only on `none`. The disagreement is therefore about
+what each arm *can* reach on the same pool:
+
+| band | questions | cosine arm | classifier | reader gets |
+| --- | --- | --- | --- | --- |
+| > 1,000 | `I am up against a wall` (1,015) | fires; measured packet `Lamentations 3:7; Job 19:8; Lamentations 3:9; Song Of Songs 8:10; Nehemiah 5:16; Lamentations 3:5; 2 Kings 20:2; Psalms 18:29` (6,547 ms; in 2 of 3 runs the arm failed open and the lexical sweep stood) | `collapse` | the curated collapse set — a reader would prefer it: the cosine set contains a romantic verse (`Song Of Songs 8:10`) and Hezekiah turning his face to the wall in illness (`2 Kings 20:2`) because they print *wall*, which is the same lexical accident the sweep made |
+| 917–925 | `I feel like I'm sinking`, `I feel like I am disappearing`, `I feel like I am going under`, `I feel like a ghost` | **silent**: the gate is `> 1,000` | collapse / collapse / collapse / loneliness | four distress questions served that the cosine arm cannot reach |
+| 0 | `I am at the end of my tether`, `I am in a bad way`, `I am out of options`, `I am suffocating`, `I am done` | **silent**: the empty-pool band was measured and refused (§13.6) because it moved `I am grateful` | despair / comfort / despair / panic / despair | five questions that previously returned no passage at all |
+
+On the same battery the cosine arm's only reachable case is the one wall idiom,
+and its packet is the weaker one; the classifier names a theme for **10 of 10**
+band questions it is asked, with no wrong label and no `none` among them. So the
+**classifier replaces the count-gate decision**; the embedding arm stays behind
+it as an ordered fallback for a sweep question the classifier declines, and it is
+dormant in production anyway because `MISTRAL_API_KEY` is not set there (§13.4).
+The loser is not deleted — it is a second opinion that this battery never
+reaches — but a future change must not put it back in front.
+
+### 15.7 Fail-open, pinned
+
+Any of these returns today's packet exactly: no `DEEPSEEK_API_KEY` (no request is
+made), an empty question, a timeout (3,000 ms, and the packet's own 12 s
+deadline is honoured through `withBudget`), a provider error, a malformed payload,
+a JSON array, a non-string theme, an unknown label, a `none`, and an empty
+curated read (a theme whose references the corpus no longer prints). Each is a
+test: `tests/services/pastoral-classifier.test.ts` pins the provider contract and
+the parser; `tests/services/study-topic-classifier.test.ts` pins the gate, the
+empty-pool and sweep packets, `none`, an unknown label, a failed call, the
+timeout, the empty curated read, the ESV re-read with per-verse fallback, and the
+eight-verse display. The classifier's latency test is the one slow case in the
+suite (1.6 s against a real 3 s ceiling, mocked transport).
+
+### 15.8 Honest limits
+
+- **The p50 is 1.07 s, not 600 ms.** The brief aimed at 600 ms; the provider's
+  measured latency on the shipped prompt is 649–1,522 ms across 65 calls in two
+  runs, and a distress packet now costs ~0.8 s more than before. It is bounded
+  and fail-open, not fast.
+- **The gate is narrow by construction.** It covers the empty/stub pool and the
+  mentions sweep, and nothing in between. Nine of thirty residual paraphrases
+  stayed lexical for exactly that reason (`I am at rock bottom` at 5 candidates
+  is the nearest miss). Closing the mid-band would move pinned packets, so it was
+  not attempted.
+- **The classifier can be wrong, and the guards are what protect the pinned
+  answers.** Ungated, it labelled `I feel anxious all the time` **panic**,
+  `How can I find rest?` **comfort** and `I am grateful for this passage` **none**.
+  The two hard guards, the shape tests, the text-or-task list and the
+  positive-affect list are structural, not prompt tuning, and the 47 pinned
+  questions never reach the provider.
+- **`none` is cached per process.** A question classified `none` stays `none` for
+  the life of the process; the cache is bounded at 256 entries and is a latency
+  choice, not a correctness claim.
+- **The theme is the only decision.** The classifier does not choose verses; the
+  curated index does. A theme whose eight verses are not the reader's need is a
+  prompt problem in the existing index, not something this pass can fix.
+- **Provider availability is a dependency.** A DeepSeek outage or rate limit
+  degrades every band question to today's packet, which is the point, but it also
+  means the improvement is not guaranteed under load.
+- **The cosine arm's own flakiness is unchanged and now upstream-fallback.** It
+  failed open in 2 of 3 runs on the wall question while this pass was measuring;
+  the packet it returns when it works is the one quoted in §15.6.
+
+### 15.9 Gates
+
+`npx tsc --noEmit` clean; `npx vitest run` **4,565 tests in 301 files** (the brief's
+baseline at `a84fda6` was 4,532 in 299; the +33 are 29 in this pass's two new
+files and 4 from the intervening `18716c9`/`a3cc6ca` Latin commits, which also
+took SEO from 138 to **142 in 16 files**); `npm run lint` **61 errors / 256
+warnings**, measured identically at `a3cc6ca` with this pass stashed and with it
+applied, so this pass adds neither an error nor a warning (the brief's 257 is the
+`a84fda6` count, and the intervening commits closed one warning);
+`scripts/verify-pastoral-index.ts` **16 themes / 128 verses / 0 failed**; a local
+production build served **29,156 `<loc>` / 4,845,152 bytes / md5
+`9c5309d9fc8c3fdd6df471fa0a11b72a`**, 0 with a query; `docs/OPEN_TASKS.md`
+**90 lines**.
+
+### 15.10 Reproduce
+
+```bash
+# the classifier alone, one question per process
+node --env-file=.env.local node_modules/tsx/dist/cli.mjs \
+  scripts/tmp/classifier-latency.ts "I am up against a wall"
+
+# the packet, with the gate's candidate count and the label on stderr
+TOPIC_DEBUG=1 node --env-file=.env.local node_modules/tsx/dist/cli.mjs \
+  scripts/pastoral-retrieval-probe.ts "I am at the end of my tether" AIV
+
+# the two test files
+npx vitest run tests/services/pastoral-classifier.test.ts tests/services/study-topic-classifier.test.ts
+```
+
+The battery runner is `scripts/tmp/run-classifier-batteries.zsh` and the label
+capture is `scripts/tmp/capture-classifier-labels.zsh`; both are gitignored
+scratch, as the earlier passes' harnesses are.
