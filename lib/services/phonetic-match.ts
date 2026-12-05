@@ -144,3 +144,27 @@ export function bestPhoneticDistance(guess: string, stored: string[]): number | 
   }
   return best
 }
+
+/**
+ * `bestPhoneticDistance` for callers that already hold the sound keys.
+ *
+ * A ranking pass over a large fixed word list computes `soundKey()` on the same
+ * stored spellings for every query, so the caller can precompute them once and
+ * hand them here. The answers are identical to `bestPhoneticDistance`: the
+ * guards (`query.length < 3`, `target.length < 2`) and the edit budget are the
+ * ones `phoneticDistance` applies, and the keys are the values it would have
+ * computed.
+ */
+export function bestSoundKeyDistance(queryKey: string, storedKeys: string[]): number | null {
+  if (queryKey.length < 3) return null
+  const limit = maxDistance(queryKey.length)
+  let best: number | null = null
+  for (const target of storedKeys) {
+    if (target.length < 2) continue
+    const distance = editDistance(queryKey, target, limit)
+    if (distance === null) continue
+    if (best === null || distance < best) best = distance
+    if (best === 0) break
+  }
+  return best
+}

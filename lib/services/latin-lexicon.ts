@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { analyseLatinForm, type LatinFormAnalysis } from '@/lib/latin/lemmas'
 import { latinKey } from '@/lib/latin/latin-key'
-import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
+import { bestSoundKeyDistance, soundKey } from '@/lib/services/phonetic-match'
 
 export { latinKey } from '@/lib/latin/latin-key'
 
@@ -112,20 +112,30 @@ function isServableLatinRecord(word: LatinRecord): boolean {
   return word.frequency > 0 || word.occurrences.length > 0
 }
 
+let servable: LatinRecord[] | null = null
+
 /** Every record the entry page may render. */
 function entries(): LatinRecord[] {
-  return load().filter(isServableLatinRecord)
+  // The 46k-record filter is pure, so it runs once. Callers must treat the
+  // result as read-only; see `frequencyOrder` for the one place that sorts.
+  if (!servable) servable = load().filter(isServableLatinRecord)
+  return servable
 }
 
 /** The 40 hand-written records, the only ones the browse index and sitemap list. */
+let curated: LatinRecord[] | null = null
+
 function curatedEntries(): LatinRecord[] {
-  return entries().filter((word) => word.curated)
+  if (!curated) curated = entries().filter((word) => word.curated)
+  return curated
 }
+
+let curatedIds: Set<string> | null = null
 
 /** True when an id names one of the 40 curated records. */
 export function isCuratedLatinId(id: string): boolean {
-  const key = id.trim().toUpperCase()
-  return curatedEntries().some((word) => word.id.toUpperCase() === key)
+  if (!curatedIds) curatedIds = new Set(curatedEntries().map((word) => word.id.toUpperCase()))
+  return curatedIds.has(id.trim().toUpperCase())
 }
 
 let latinSounds: Map<string, string> | null = null
@@ -208,19 +218,96 @@ function toEntry(word: LatinRecord): LatinLexiconEntry {
   }
 }
 
-function rank(word: LatinRecord, needle: string, needleSound: string): number {
-  const compact = needle.toLowerCase().replace(/[^a-z0-9]/g, '')
-  const lemma = word.lemma.toLowerCase()
-  const transliteration = word.transliteration.toLowerCase()
-  if (word.id.toLowerCase() === needle.toLowerCase() || lemma === needle.toLowerCase() || transliteration === compact) return 0
-  if (needleSound && (soundKey(word.lemma) === needleSound || soundKey(word.transliteration) === needleSound)) return 1
-  const distance = bestPhoneticDistance(needle, [word.lemma, word.transliteration, word.phonetic])
+/**
+ * The query-independent half of `rank`, computed once per servable record.
+ *
+ * `rank` asks the same questions of the same record for every query: lowercase
+ * its id, lemma, transliteration and definition, fold the lemma and
+ * transliteration to a sound key, and take the definition's head word. Doing
+ * that inside the per-query map meant ~92,000 `soundKey()` calls for one
+ * search; this array is built once and indexed in parallel with `entries()`.
+ *
+ * `headWords` is the head sentence's `[^a-z]+` split, `|`-wrapped so a query
+ * term can be looked up without splitting the sentence again.
+ */
+type RankRow = {
+  idLower: string
+  lemmaLower: string
+  translitLower: string
+  lemmaSound: string
+  translitSound: string
+  phoneticSound: string
+  headWords: string
+  definitionLower: string
+}
+
+let rankRows: RankRow[] | null = null
+
+function rankIndex(): RankRow[] {
+  if (rankRows) return rankRows
+  rankRows = entries().map((word) => {
+    const head = word.definition.split('.')[0]?.toLowerCase() || ''
+    return {
+      idLower: word.id.toLowerCase(),
+      lemmaLower: word.lemma.toLowerCase(),
+      translitLower: word.transliteration.toLowerCase(),
+      lemmaSound: soundKey(word.lemma),
+      translitSound: soundKey(word.transliteration),
+      phoneticSound: soundKey(word.phonetic),
+      headWords: `|${head.split(/[^a-z]+/).join('|')}|`,
+      definitionLower: word.definition.toLowerCase(),
+    }
+  })
+  return rankRows
+}
+
+type PreparedQuery = {
+  needle: string
+  needleLower: string
+  compact: string
+  sound: string
+}
+
+function prepareQuery(needle: string): PreparedQuery {
+  return {
+    needle,
+    needleLower: needle.toLowerCase(),
+    compact: needle.toLowerCase().replace(/[^a-z0-9]/g, ''),
+    sound: soundKey(needle),
+  }
+}
+
+function rank(row: RankRow, query: PreparedQuery): number {
+  const { needle, needleLower, compact, sound } = query
+  if (row.idLower === needleLower || row.lemmaLower === needleLower || row.translitLower === compact) return 0
+  if (sound && (row.lemmaSound === sound || row.translitSound === sound)) return 1
+  const distance = bestSoundKeyDistance(sound, [row.lemmaSound, row.translitSound, row.phoneticSound])
   if (distance === 0) return 1
-  const head = word.definition.split('.')[0]?.toLowerCase() || ''
-  if (compact.length >= 3 && head.split(/[^a-z]+/).includes(compact)) return 2
+  if (compact.length >= 3 && row.headWords.includes(`|${compact}|`)) return 2
   if (distance === 1) return 4
-  if (needle.length >= 3 && word.definition.toLowerCase().includes(needle.toLowerCase())) return 5
+  if (needle.length >= 3 && row.definitionLower.includes(needleLower)) return 5
   return 9
+}
+
+/** The no-query order: every servable record, most frequent first. */
+let frequencyOrdered: LatinRecord[] | null = null
+
+function frequencyOrder(): LatinRecord[] {
+  if (!frequencyOrdered) frequencyOrdered = [...entries()].sort((a, b) => b.frequency - a.frequency)
+  return frequencyOrdered
+}
+
+let byId: Map<string, LatinRecord> | null = null
+
+function entryById(): Map<string, LatinRecord> {
+  if (byId) return byId
+  const map = new Map<string, LatinRecord>()
+  for (const word of entries()) {
+    const key = word.id.toUpperCase()
+    if (!map.has(key)) map.set(key, word)
+  }
+  byId = map
+  return map
 }
 
 export function searchLatinLexicon(options: {
@@ -237,9 +324,10 @@ export function searchLatinLexicon(options: {
 
   let chosen: LatinRecord[]
   if (q) {
-    const needleSound = soundKey(q)
+    const query = prepareQuery(q)
+    const rows = rankIndex()
     chosen = all
-      .map((word) => ({ word, rank: rank(word, q, needleSound) }))
+      .map((word, index) => ({ word, rank: rank(rows[index], query) }))
       .filter((item) => item.rank < 9)
       // Curated first on an equal rank: a reader who types `verbum` reaches
       // the hand-written entry, not a same-spelling Vulgate form. The rank
@@ -257,15 +345,14 @@ export function searchLatinLexicon(options: {
       .filter((word) => word.transliteration.toLowerCase().startsWith(letter))
       .sort((a, b) => b.frequency - a.frequency || a.lemma.localeCompare(b.lemma))
   } else {
-    chosen = all.sort((a, b) => b.frequency - a.frequency)
+    chosen = frequencyOrder()
   }
 
   return { words: chosen.slice(offset, offset + limit).map(toEntry) }
 }
 
 export function getLatinLexiconEntry(id: string): LatinLexiconEntry | null {
-  const key = id.trim().toUpperCase()
-  const word = entries().find((item) => item.id.toUpperCase() === key)
+  const word = entryById().get(id.trim().toUpperCase())
   return word ? toEntry(word) : null
 }
 
