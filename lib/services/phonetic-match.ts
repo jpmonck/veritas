@@ -1,3 +1,5 @@
+import { createStringMemo } from '@/lib/services/string-memo'
+
 /**
  * Fold a guessed spelling and a stored respelling onto one sound key.
  * Stored forms look like "kheh-SED" and "ag-AH-pay". Guesses look like
@@ -18,7 +20,26 @@ const VOWEL_SPELLINGS: Array<[string, string]> = [
   ['ei', 'i'],
 ]
 
+const SOUND_KEY_MEMO = createStringMemo({
+  limit: 131_072,
+  maxLength: 200,
+  compute: computeSoundKey,
+})
+
+/**
+ * The folded key is pure, and a catalogue search asks for the same stored
+ * spellings on every row of every query. Measured 2026-12-05 on `9f79c2f`: a
+ * warm Greek search with the catalogue already in process made no database
+ * call and spent 294 ms, 94 % of it in this fold (`applyDigraphs` 77 %,
+ * `soundKey` itself 18 %). The corpus's spellings are a fixed set, so the
+ * result is worth holding; the memo is capped and a miss past the cap folds
+ * normally (see `string-memo.ts`).
+ */
 export function soundKey(value: string): string {
+  return SOUND_KEY_MEMO.fold(value)
+}
+
+function computeSoundKey(value: string): string {
   let text = value
     .toLowerCase()
     .normalize('NFD')
@@ -167,4 +188,14 @@ export function bestSoundKeyDistance(queryKey: string, storedKeys: string[]): nu
     if (best === 0) break
   }
   return best
+}
+
+/** Test/diagnostic view of what the memo holds, without exposing the entries. */
+export function soundKeyMemoSize(): number {
+  return SOUND_KEY_MEMO.size()
+}
+
+/** Drop every memoised key. Exported for tests and operational resets. */
+export function clearSoundKeyMemo(): void {
+  SOUND_KEY_MEMO.clear()
 }

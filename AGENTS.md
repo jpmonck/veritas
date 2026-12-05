@@ -887,6 +887,41 @@ into code. The honest decomposition, measured on `9f79c2f`:
   the same call is 15 ms warm in-process. It is not a regression from the
   2026-12-05 Latin work (the two routes move together), and it predates it.
 
+**Dated correction, 2026-12-05, the ranking pass is not 11.5 ms (after the
+paragraph above).** The paragraph above records **11.5 ms** for
+`rankLexiconEntry` over the 5,599 Greek rows and advises against a memo. That
+figure is not reproducible on `2af883f` with the estimator it names. The same
+measurement — `rankLexiconEntry` over every catalogue row, **best-of-12**, one
+fresh `tsx` process — is **284.2 ms** for Greek `logos`, **278.8 ms** for the
+miss `zzzzqqq` (both over 5,599 rows), **473.0 ms** for Hebrew `chesed` (8,723
+rows), and a complete warm `searchLexiconCatalog` is 283.8 / 476.4 ms.
+Instrumenting `soundKey` with a global counter measures **61,570 calls** in one
+Greek search and **95,777** for Hebrew `chesed`, over only **11,053** distinct
+strings, while the fold costs **55.9 ms per 11,053 calls** in plain JavaScript:
+the cost is the fold, reached five to six times on the same row, not the
+estimator and not a build artefact.
+
+`soundKey` and `foldTransliteration` are therefore memoised through
+`createStringMemo` (`lib/services/string-memo.ts`): **131,072** entries each,
+insertion-order eviction, a miss past the cap folded normally, and inputs longer
+than 200 characters folded but not held. Measured after: Greek **12.5 ms**, its
+miss 10.0 ms, Hebrew **51.9 ms**; warm `searchLexiconCatalog` 12.5 / 51.6 ms.
+The four catalogues occupy **76,362** distinct sound-key strings and the same
+number of fold strings (25,817 Strong's plus 50,545 Clementine), costing
+**2.9 MB** of `heapUsed` at that occupancy (≈20 bytes per entry, measured with
+`--expose-gc`); both caps full would be ≈5.2 MB.
+
+Equivalence, measured between `2af883f` and the change: 58 queries × 4 languages
+fully paged at 80, 26 `letter=` windows × 4 languages, the no-query order per
+language, and `rankLexiconEntry`'s tier/rule/alias for every row of nine queries
+(three per language) compare **448,341 values with 0 differences**.
+`tests/services/string-memo.test.ts` pins the cap, the long-input bypass and
+the cached repeat. Do not run the two snapshots concurrently: `selectWords`
+falls back to `BASIC_SELECT` (no `phonetic`) on a read error, and exactly two
+Aramaic rows match `dabar` only through that column, so a concurrent run
+manufactures four differences while both runs repeated sequentially are
+identical. That load-dependent read is recorded, not fixed.
+
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,

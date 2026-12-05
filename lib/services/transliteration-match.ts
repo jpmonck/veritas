@@ -1,3 +1,5 @@
+import { createStringMemo } from '@/lib/services/string-memo'
+
 /**
  * Latin-transliteration matching for the Hebrew corpus, and the decomposition
  * of a fused written form into its stored parts.
@@ -149,6 +151,22 @@ export function prefixReadings(prefix: HebrewBoundPrefix): string[] {
  * `bereshit`, while `reshit` stays `reshit`.
  */
 export function foldTransliteration(value: string): string {
+  return FOLD_MEMO.fold(value)
+}
+
+/**
+ * The fold is pure and a ranking pass asks for the same stored transliteration
+ * on every row of every query; measured 2026-12-05 it was the largest
+ * remaining cost of a warm Hebrew search after `soundKey()` was memoised. Same
+ * bounded memo as `soundKey` (`string-memo.ts`).
+ */
+const FOLD_MEMO = createStringMemo({
+  limit: 131_072,
+  maxLength: 200,
+  compute: computeFoldTransliteration,
+})
+
+function computeFoldTransliteration(value: string): string {
   return value
     .replace(/[šŠ]/g, 'sh')
     .replace(/[əƏ]/g, 'e')
@@ -791,4 +809,14 @@ function elideFirstVowel(key: string): string | null {
   const index = key.search(/[aeiou]/)
   if (index <= 0) return null
   return `${key.slice(0, index)}${key.slice(index + 1)}`
+}
+
+/** Test/diagnostic view of what the fold memo holds. */
+export function foldMemoSize(): number {
+  return FOLD_MEMO.size()
+}
+
+/** Drop every memoised fold. Exported for tests and operational resets. */
+export function clearFoldMemo(): void {
+  FOLD_MEMO.clear()
 }
