@@ -84,7 +84,6 @@ describe('unmeasured figures', () => {
     'Theological Accuracy Maintained',
     'Theologians: 8+',
     'Tools used: 8+',
-    '75% of the time',
   ]
 
   it('appear nowhere under app/ or components/', () => {
@@ -96,6 +95,17 @@ describe('unmeasured figures', () => {
       }
     }
     expect(hits).toEqual([])
+  })
+
+  it('keeps the one accuracy figure that names its source', () => {
+    // The Whitaker's Words "75% of the time" figure is attributable, not
+    // invented: the tool's own ADDONS.LAT header states it, recorded in
+    // docs/audits/2026-11-18-latin-lemma-hover.md:59-60, and the 2026-12-04
+    // audit §6 reviewed and kept it. It was removed once on a mistaken premise
+    // and restored; this test fails if the attribution is dropped from the
+    // string, or if the figure is quietly detached from its source.
+    const hover = readFileSync(join(ROOT, 'components/latin-hover.tsx'), 'utf8')
+    expect(hover).toContain('Whitaker\u2019s Words calls right about 75% of the time')
   })
 })
 
@@ -335,7 +345,6 @@ describe('locale catalogues carry no removed fabrication', () => {
     'Theological Accuracy Maintained',
     'Trusted by Scholars',
     'Automated literature review assistance',
-    '75% of the time',
   ]
 
   const REMOVED_KEYS = [

@@ -127,7 +127,7 @@ export function LatinCardBody({
             : best.via === 'prefix'
               ? t(
                   'translate.source.latinHoverPrefix',
-                  'Reached by removing a prefix; this is one reading, and the alternatives are listed below.',
+                  'Reached by removing a prefix, which is the reading Whitaker’s Words calls right about 75% of the time.',
                 )
               : t(
                   'translate.source.latinHoverAttached',

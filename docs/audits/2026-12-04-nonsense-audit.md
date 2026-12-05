@@ -1457,3 +1457,104 @@ who wants the wider set has `/scholar/historical-texts`, which holds the works.
 surface. If a future pass wants more quotations per timeline, the work is the
 per-era cap and the candidate ceiling — **not** the corpus, and not the
 verifier, which stays the arbiter.
+
+## 15. A correction to this audit's own premise (2026-12-05)
+
+§6 of this document reviewed the Latin hover's Whitaker note and kept it as
+**attributable**: `docs/audits/2026-11-18-latin-lemma-hover.md:59-60` records
+that the tool's own `ADDONS.LAT` header states the phrase, so the figure has a
+named source rather than being invented. That decision was correct.
+
+It was briefly overturned. A later nonsense sweep was told, on a mistaken
+premise, that the figure was unmeasured, and removed it from
+`components/latin-hover.tsx` and all five `locales/*/translate.json` catalogues
+(commit `938f178`). The sweep's own report disputed the premise — it named the
+same §6 and 2026-11-18 entries — but removed the string because it had been
+asked to, and said so plainly.
+
+The removal is **reverted** (`938f178` reversed). The string is restored
+verbatim in all six places, and `tests/content/marketing-honesty.test.ts` no
+longer lists it among the removed figures: instead it asserts that the
+attribution survives. The lesson is the one this document keeps re-learning —
+an "unmeasured statistic" claim is itself a claim, and it has to be checked
+against the record before it is acted on. §6 already held the answer.
+
+Everything else from that sweep stands and is recorded in §16.
+
+## 16. Sweep of the surfaces §9–§14 did not cover (2026-12-05)
+
+One worker swept the reader, the courses, the scholar library, the map, the
+translate surface and the create generators against the same standard: a claim
+shown to a reader must be true and checkable, or it goes.
+
+### 16.1 Confirmed defects, fixed
+
+| # | Where | Defect | Evidence |
+| ---: | --- | --- | --- |
+| A | `content/docs/exporting-research.md:9` | Advertised `**PDF** - Print-ready format with full formatting` | No PDF path exists: `components/export-research.tsx` builds a `text/markdown` Blob and clipboard text; `app/api/word-study/export/route.ts` accepts only `markdown`/`json` through `isWordStudyExportFormat`. Searched `lib/`, `app/`, `components/` for `jspdf`, `pdf-lib`, `pdfkit`, `application/pdf`, `.pdf'` — nothing. |
+| A2 | same file, `:66` | Claimed clipboard output equals the Markdown export | They differ: the download is a full Markdown document (its word-study variant carries the lexical table); the copy is the rendered summary with a `Source:` line. |
+| C | `components/interactive-results-panel.tsx:706-733` | Three hard-coded cross-references (`Genesis 1:1`, `Psalm 33:6`, `Hebrews 1:1-3`) shown under any clicked word | The API that panel calls returns `words`, `occurrences`, `textBase` and `insights` — no cross-references. The read never happened. |
+| C2 | same file, `:745` | A quotation attributed to Augustine, *Tractates on John* | Not in the corpus. The only corpus row matching `not merely God` is Athanasius, *Against the Heathen* ch. 42, and it does not carry the rest of the sentence; the Augustine *Tractates* rows do not print it. |
+| D | same file, `:553`/`:597` | Landing state rendered a fake `John 1:1-14` containing the literal `[Verses 6-13 continue...]` | Replaced with an honest empty-prompt card. |
+| E | `content/docs/word-studies-semantic-analysis.md` | Told readers to click a `Word Studies` button that no longer exists; promised semantic-similarity scores and a computed semantic network; said λόγος is "Found in 330 verses" | `rg "Word Studies"` over `components/`/`app/` returns nothing; neither the scores nor the network are computed; the verse count was remeasured below. |
+| F | `lib/services/content-engine.ts:343`, `:329` | Bracket placeholders (`[Scripture references will be added]`) and five synthetic social posts (`'Key takeaway'`, …) when the model returned nothing | Replaced with an honest notice and an empty list the UI states. |
+| G | `docs/architecture/AGENT_ARCHITECTURE.md:245`/`:252` | Worked example quoted the same fabricated Augustine sentence and an invented Calvin sentence | Not reader-facing, but it teaches a wrong output shape. Replaced with quotations present in `historical_texts`. |
+
+The λόγος figure was remeasured against `greek_occurrences` with the read-only
+client, independently of the worker:
+
+```
+G3056 occurrences 332  rows 332  distinct verses 318
+```
+
+So `332 occurrences across 318 verses` is the true figure and `330` was wrong.
+
+### 16.2 Checked and cleared
+
+Recorded because a clean result is a finding, and because these are the claims a
+future pass would otherwise re-open:
+
+- **Reader** — `app/read/[book]/[chapter]`, `components/chapter-passage.tsx`,
+  the interlinear components: verse text and editions come from
+  `BibleDataService`; AIV fallbacks and provenance are computed per verse.
+- **Courses** — `app/education/**`, `lib/language-courses/**`: no
+  "you will learn N" figures; the only counts are Strong's numbers read from
+  `greek_occurrences`/`hebrew_occurrences`, and Aramaic hrefs are paths.
+- **Scholar library** — counts are derived from loaded rows; era labels come
+  from `lib/library/eras.ts` after the 2026-12-05 fix, so no date range
+  contradicts its rows.
+- **Map** — coordinates are curated static data; no coverage claim is made
+  beyond them.
+- **Translate** — the Latin glosses are Veritas-authored and the copy does not
+  attribute them to a named published dictionary. The one dictionary reference,
+  the Whitaker note, is restored per §15.
+- **Create generators** — `social-generator.tsx`,
+  `crisis-response-generator.tsx`, `content-*.tsx`: `.txt` downloads built from
+  the component's own text; no PDF or docx claim.
+- **`/docs` fallbacks** — `app/docs/[slug]/page.tsx` carries a "coming soon"
+  branch, but all 18 `DOC_PATHS` have committed markdown, so it is unreachable
+  rather than live.
+
+### 16.3 Found, not fixed
+
+On `/search` with no query, the three Source Explorer language links (Hebrew,
+Greek, Aramaic) POST an empty `reference` that the API rejects with
+`z.string().min(1)`. They are state-dependent controls rather than a false
+claim, and the honest repair is a landing navigation path — UI behaviour, not
+copy. Recorded here rather than filled with a sample passage.
+
+### 16.4 Tests
+
+`tests/content/marketing-honesty.test.ts` gains guards for: no `**PDF**` claim
+in the exporting guide; no `330 verses`, no `Word Studies` button and no
+semantic-similarity/network promise in the word-studies guide, and the stated
+`332`/`318` figures; none of the Augustine sentence, the three cross-reference
+literals or `[Verses 6-13 continue...]` in `interactive-results-panel.tsx`; none
+of the bracket placeholders or generic social posts in `content-engine.ts`. It
+also now asserts the Whitaker attribution **survives** (§15).
+`tests/word-study/export.test.ts` pins `isWordStudyExportFormat` to
+`markdown`/`json` and rejects `pdf`/`docx`.
+
+Gates after the restoration: `npx tsc --noEmit` clean; `npx vitest run` 4,637
+in 306 files; `npx vitest run tests/seo/` 148 in 16 files; `npm run lint` 60
+errors / 248 warnings, unchanged; sitemap unchanged at 29,151 `<loc>`.
