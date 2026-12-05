@@ -1391,3 +1391,19 @@ guidance. Measured after the fix on `justification`: 4 / 4 quotations verified,
 one per era, and the model wrote `period="1600-1900 AD"`, `year=1678`. Never
 re-declare the era vocabulary in a service module. Evidence:
 `docs/audits/2026-12-04-nonsense-audit.md` §14.
+
+**Dated correction, 2026-12-05, the timeline quotation count is a ceiling.** The
+shipped prompt permits **at most one quotation per era** and retrieves at most
+**12 candidates** (`MAX_HISTORICAL_CANDIDATES`), so a timeline carries at most
+four verified quotations, fewer when an era has no candidate. Measured per-era
+coverage over the six audit passages: `John 3:16` reaches **0** early-church
+sentences (6 total), `Romans 8:28` reaches 5, the other four reach 12. The
+achievable maximum is therefore **3 + 4 + 4 + 4 + 4 + 4 = 23**, and the shipped
+surface measures exactly **23 verified of 23**. Do not read that as a recall
+loss against the pre-fix 63 attempts: all 63 were false and all 23 are true.
+Growing the corpus cannot raise the number — the three works deferred on unit
+boundaries (Bernard *Sermons*, Chrysostom *Homilies on Matthew*, Luther
+*Bondage*) would fill at most the one missing John 3:16 era, for +1. The lever,
+if a future pass wants more quotations per timeline, is the per-era cap and the
+candidate ceiling, not the corpus. Evidence:
+`docs/audits/2026-12-04-nonsense-audit.md` §14.9.

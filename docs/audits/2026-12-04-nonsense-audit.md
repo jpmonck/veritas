@@ -1401,3 +1401,59 @@ prompt. That is the chosen fail-open direction — a narrower prompt still works
 and still verifies, and the verifier remains the arbiter — but it means a
 degraded turn is invisible from the outside, which is why the shelf is measured
 in tests rather than inferred from a successful answer.
+
+### 14.9 The 23 is a ceiling, not a shortfall (measured 2026-12-05)
+
+The §14.3 result — 23 quotations, 23 verified — reads like a recall loss
+against the baseline's 63 attempts. It is not. The 63 were 0 verified; the 23
+are all true. But the number is also not free to grow, and that was measured
+after the pass, before any further import was attempted.
+
+Two limits are structural:
+
+- **One quotation per era.** The prompt's quotation rules say "use at most one
+  quotation per era". A timeline therefore carries at most four verified
+  quotations, and fewer when an era's candidate list is empty.
+- **Twelve retrieved candidates** (`MAX_HISTORICAL_CANDIDATES`), split across
+  whatever eras the retrieval reaches.
+
+Per-era candidate coverage over the six §13 passages, measured from the shipped
+`loadHistoricalCandidates`:
+
+| Passage | Total | Early Church | Medieval | Reformation | Modern |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| John 3:16 | 6 | **0** | 3 | 2 | 1 |
+| grace | 12 | 4 | 3 | 2 | 3 |
+| justification | 12 | 5 | 2 | 2 | 3 |
+| the Trinity | 12 | 4 | 3 | 2 | 3 |
+| Romans 8:28 | 5 | 2 | 1 | 1 | 1 |
+| the Lord's Supper | 12 | 5 | 1 | 2 | 4 |
+
+`John 3:16` reaches no early-church sentence at all, so that timeline's maximum
+is three eras. The achievable maximum over the six passages is therefore
+**3 + 4 + 4 + 4 + 4 + 4 = 23**, and the measured result is **23**. The panel
+shows every quotation its own rules and its own candidate list permit. There is
+no silent dropping left to recover, and no `text-not-found` row in the shipped
+run to argue with.
+
+**What this rules out.** Growing the corpus cannot move this number: adding
+Bernard's *Sermons on the Song of Songs*, Chrysostom's *Homilies on Matthew* and
+Luther's *Bondage of the Will* — the three works deferred on unit boundaries in
+`docs/audits/2026-11-23-library-breadth-3.md` §B.3 — would fill at most the one
+missing John 3:16 era, for **+1**. It would still be worth doing for the
+library's readers, who cannot open those works today, but not as a timeline
+recall fix. The deferrals themselves remain sound: the CCEL Chrysostom volume
+omits homily LVIII, Bernard has no fetchable English text, and Luther's
+*Bondage* prints descriptive subheadings with no consecutive numbering.
+
+**What would move it.** Raising the per-era cap to two, with the candidate
+ceiling raised to about 24. That roughly doubles the quotations using the
+existing 79 works and needs no import. It was considered and refused: the
+panel's purpose is to trace a passage through the periods, and one voice per
+period is what makes it a timeline rather than a list of quotations. A reader
+who wants the wider set has `/scholar/historical-texts`, which holds the works.
+
+**The disposition.** 23/23 at the design ceiling is the finished state for this
+surface. If a future pass wants more quotations per timeline, the work is the
+per-era cap and the candidate ceiling — **not** the corpus, and not the
+verifier, which stays the arbiter.
