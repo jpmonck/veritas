@@ -17,6 +17,7 @@ import { greekInflectedSpellings } from '@/lib/services/greek-inflection'
 import { spokenReading } from '@/lib/services/spoken-reading'
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
 import { normalizeStrongsId, strongsLookupKey } from '@/lib/services/strongs'
+import { cleanLexiconQuery } from '@/lib/lexicon/query'
 import {
   attestedComposition,
   decomposeFusedForm,
@@ -362,18 +363,10 @@ export async function loadCatalogForHeardWord(
   return catalog.words
 }
 
-export function cleanLexiconQuery(raw: string): string {
-  // An apostrophe is a transliteration mark (`b'reshit`, `ha'aretz`), not a
-  // word boundary. Deleting it keeps the typed form one token, which is how
-  // `foldTransliteration` reads it; replacing it with a space split the form in
-  // two and let the sound-key path return dozens of neighbours.
-  return raw
-    .replace(/['’‘"“”]/g, '')
-    .replace(/[%_,.()\\]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 80)
-}
+// Re-exported for the server callers that have always imported it here; the
+// implementation is pure and lives in `lib/lexicon/query.ts` so a client
+// component can use the same normalisation without pulling the catalogue in.
+export { cleanLexiconQuery }
 
 export function languageForStrongs(strongs: string): LexiconLanguage {
   const prefix = strongs.trim().toUpperCase().charAt(0)

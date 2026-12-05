@@ -38,6 +38,7 @@ import { MapErrorBoundary } from '@/components/error-boundary-wrapper'
 import { SearchErrorBoundary } from '@/components/error-boundary-wrapper'
 import { TheologianErrorBoundary } from '@/components/error-boundary-wrapper'
 import { OnboardingTour } from '@/components/onboarding-tour'
+import { SearchLexiconPointer } from '@/components/search-lexicon-pointer'
 import { searchOnboardingTour } from '@/lib/onboarding-tours'
 
 type Category = 'study' | 'explore' | 'create'
@@ -202,6 +203,9 @@ function SearchPageContent() {
               </p>
             </>
           )}
+          {/* A single typed word points at its lexicon entry. Multi-word
+              queries render nothing here, so a passage search is unchanged. */}
+          {query ? <SearchLexiconPointer query={query} /> : null}
           {query && loading && (
             <div className="mt-4">
               <Card>
