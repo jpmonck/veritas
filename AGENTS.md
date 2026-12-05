@@ -853,6 +853,40 @@ through `searchLexiconAcrossLanguages`, `Laudem` **3,510 → 852 ms**,
 now bounded by the three Strong's lexica (~0.82 s), not by the 46,255-form
 corpus.
 
+**Dated correction, 2026-12-05, what a lexicon search's latency actually is
+(after the paragraph above).** The paragraphs above leave the impression that
+the remaining ~1.5 s a lexicon search takes is CPU in the ranking pass. It is
+not, and a measurement taken during this pass nearly turned that impression
+into code. The honest decomposition, measured on `9f79c2f`:
+
+- **Ranking is cheap.** `rankLexiconEntry` over every **5,599** Greek rows is
+  **11.5 ms**; over every **8,723** Hebrew rows **77.3 ms** (best-of-12, which
+  is the estimator to use — a single wall-clock sample taken while other
+  processes were building inflated the same figure to 294 ms and produced a
+  false "94 % in `soundKey`" claim). A complete warm
+  `searchLexiconCatalog({ language: 'greek', q: 'logos' })` is **10–16 ms**,
+  reproducible across consecutive calls in one process. Do not add a memo around
+  `soundKey` or `foldTransliteration` on the strength of the 294 ms figure: the
+  memo was written, measured at roughly the noise floor, and reverted
+  uncommitted. If Hebrew's 77 ms ever matters, it is dominated by
+  `foldTransliteration`/`aliasBase`/`hebrewSpellingAliasKeys`, not `soundKey`,
+  and it should be profiled afresh.
+- **The catalogue load is transport, not query time.** A cold process reads the
+  corpus in 1,000-row pages: **6** requests and ~641 ms for Greek, **9** and
+  ~835 ms for Hebrew, then caches in-process for ten minutes
+  (`CATALOG_TTL_MS`). Measured against the same host on one connection, a query
+  matching **zero rows** and returning 2 bytes still costs **21–35 ms**, and a
+  107-byte GET costs 81 ms — so the 1,000-row scan is indistinguishable from
+  free. What the paged read adds tracks its ~290 KB JSON payload (≈40–60 ms
+  above that floor); 5,599 Greek rows cost ~1.7 MB over six requests. A new
+  TCP+TLS socket is 24–51 ms. The cold cost is therefore `requests × (fixed
+  ~25 ms + payload)`, and any future saving must come from **fewer requests or
+  fewer columns**, not from the matcher.
+- **What the reader sees** is that cold load on a fresh serverless instance plus
+  the edge, which is why `/api/lexicon` measures ~1.5–1.9 s in production while
+  the same call is 15 ms warm in-process. It is not a regression from the
+  2026-12-05 Latin work (the two routes move together), and it predates it.
+
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,
