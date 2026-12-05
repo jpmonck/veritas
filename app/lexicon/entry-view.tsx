@@ -44,13 +44,21 @@ export async function LexiconEntryView({
   // The indexable half of the occurrence index: a bounded, server-rendered
   // list of verse links. The client entry still hydrates the full index; this
   // block is what a crawler (and a reader without JavaScript) can follow.
-  const passages = await loadLexiconPassages({
-    strongs: id,
-    language: data.entry.language,
-    strongsNumber: data.entry.strongsNumber,
-    totalTokens: data.corpus?.totalTokens ?? null,
-    totalVerses: data.corpus?.totalVerses ?? null,
-  })
+  //
+  // Latin is exempt: `lexicon_corpus_tokens` is keyed by Strong's number, and
+  // Latin has none, so the read can only return an empty index whose empty
+  // state would contradict the entry's own Clementine occurrences. The entry
+  // renders those occurrences (with reader links) itself.
+  const passages =
+    data.entry.language === 'latin'
+      ? null
+      : await loadLexiconPassages({
+          strongs: id,
+          language: data.entry.language,
+          strongsNumber: data.entry.strongsNumber,
+          totalTokens: data.corpus?.totalTokens ?? null,
+          totalVerses: data.corpus?.totalVerses ?? null,
+        })
 
   // Relations the stored data states, not inferred roots: the entry's recorded
   // cognate spellings resolved to entries, and the other numbers stored in the

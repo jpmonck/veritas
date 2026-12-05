@@ -1,6 +1,10 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { analyseLatinForm, type LatinFormAnalysis } from '@/lib/latin/lemmas'
+import { latinKey } from '@/lib/latin/latin-key'
 import { bestPhoneticDistance, soundKey } from '@/lib/services/phonetic-match'
+
+export { latinKey } from '@/lib/latin/latin-key'
 
 type LatinOccurrence = { passage: string; form: string; context?: string }
 
@@ -31,6 +35,19 @@ export type LatinLexiconEntry = {
   semanticDomain: string[]
   grammar: { label: string; value: string }[]
   cognates: string[]
+  /**
+   * True for the 40 hand-written records (`L0001`–`L0040`). False for an
+   * attested Clementine surface form, whose page carries no curated definition
+   * and is deliberately `noindex`.
+   */
+  curated: boolean
+  /**
+   * Whitaker's Words readings for an uncurated form. Absent on the curated
+   * records, whose gloss is Veritas's own. Present with an empty `readings`
+   * array when the analyser could not read the spelling, so the page can say
+   * so instead of inventing a gloss.
+   */
+  latin?: LatinFormAnalysis
   occurrences: Array<{
     passage: string
     book: string
@@ -68,29 +85,47 @@ function load(): LatinRecord[] {
 }
 
 /**
- * A row may be served as a lexicon entry only when it is curated and has a real
- * headword and a real gloss. The 46,215 uncurated forms imported from the
- * Clementine text are not entries: 117 carry a one-word gloss whose lemma is
- * often the surface form (`tu` glossed "to you", `is` glossed "him"), and the
- * rest have no gloss at all. They stay in `latinAttestedForms()` (where "this
- * form is attested" is the whole claim) and never become `/lexicon/L####` pages.
+ * Can this record render a truthful page?
+ *
+ * The 2026-12-04 fix refused every uncurated form because the surface had been
+ * answering with a constant placeholder for a definition. That refusal was
+ * right about the placeholder and wrong about the word: the 46,215 uncurated
+ * records are surface forms the Clementine text actually prints, with a real
+ * occurrence count and real verse coordinates. They have no gloss, and 117 of
+ * them carry a one-word gloss whose lemma is often the surface form (`tu`
+ * glossed "to you", `is` glossed "him"), which the audit found unreliable.
+ *
+ * The old `isEntry` conflated "has an authored definition" with "is a word a
+ * reader may look up". This asks the second question:
+ *
+ *   - a curated record needs its authored definition, because on that page the
+ *     definition is the whole claim;
+ *   - an uncurated record needs an occurrence or a recorded count, because its
+ *     page claims only that the Clementine text prints the form and how often.
+ *     It gets no definition, no phonetic and no Strong's number. Whitaker's
+ *     Words may supply readings; when it cannot, the page says no published
+ *     definition is imported rather than filling the gap.
  */
-function isEntry(word: LatinRecord): boolean {
-  return Boolean(word.curated && word.id && word.lemma.trim() && word.definition.trim())
+function isServableLatinRecord(word: LatinRecord): boolean {
+  if (!word.id || !word.lemma.trim()) return false
+  if (word.curated) return Boolean(word.definition.trim())
+  return word.frequency > 0 || word.occurrences.length > 0
 }
 
+/** Every record the entry page may render. */
 function entries(): LatinRecord[] {
-  return load().filter(isEntry)
+  return load().filter(isServableLatinRecord)
 }
 
-/**
- * The fold every Latin lookup in the app uses: case, the ligatures, i/j, and
- * accents removed, letters only. `scripts/build-latin-lemmas.py` has to apply
- * exactly this fold; it is exported so the two cannot drift.
- */
-export function latinKey(value: string): string {
-  const text = value.toLowerCase().replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/j/g, 'i')
-  return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z]/g, '')
+/** The 40 hand-written records, the only ones the browse index and sitemap list. */
+function curatedEntries(): LatinRecord[] {
+  return entries().filter((word) => word.curated)
+}
+
+/** True when an id names one of the 40 curated records. */
+export function isCuratedLatinId(id: string): boolean {
+  const key = id.trim().toUpperCase()
+  return curatedEntries().some((word) => word.id.toUpperCase() === key)
 }
 
 let latinSounds: Map<string, string> | null = null
@@ -119,41 +154,66 @@ function latinContextWords(context: string): { form: string; phonetic: string }[
     .map((form) => ({ form, phonetic: sounds.get(latinKey(form)) || latinKey(form) }))
 }
 
+/** `Deuteronomy 26:19` → its three coordinates, so the page can link the verse. */
+function parsePassage(passage: string): { book: string; chapter: number; verse: number } | null {
+  const match = passage.trim().match(/^(.*\S)\s+(\d+):(\d+)$/)
+  if (!match) return null
+  const chapter = Number(match[2])
+  const verse = Number(match[3])
+  if (!Number.isFinite(chapter) || !Number.isFinite(verse)) return null
+  return { book: match[1], chapter, verse }
+}
+
 function toEntry(word: LatinRecord): LatinLexiconEntry {
+  const curated = Boolean(word.curated && word.definition.trim())
+  // An uncurated record is a form, not a headword with a Veritas gloss. Its
+  // only definition source is Whitaker's Words, read from the committed
+  // dictionary file for the spelling the Clementine text prints. The 117
+  // one-word glosses stored on uncurated rows are deliberately not shown: the
+  // 2026-12-04 audit found their headword is often the surface form, and a
+  // gloss may only come from the 40 curated records or Whitaker's Words.
+  const printed = word.occurrences[0]?.form || word.transliteration || word.lemma
+  const analysis = curated ? undefined : analyseLatinForm(printed)
+
   return {
     language: 'latin',
     strongsNumber: word.id,
     lemma: word.lemma,
     transliteration: word.transliteration,
-    phonetic: word.phonetic,
-    definition: word.definition,
-    partOfSpeech: word.partOfSpeech,
-    note: word.note,
+    phonetic: curated ? word.phonetic : '',
+    definition: curated ? word.definition : '',
+    partOfSpeech: curated ? word.partOfSpeech : analysis?.readings[0]?.partOfSpeech || '',
+    note: curated ? word.note : '',
     frequency: word.frequency,
-    semanticDomain: word.curated ? ['Clementine Vulgate'] : [],
+    semanticDomain: curated ? ['Clementine Vulgate'] : [],
     grammar: [],
     cognates: word.cognates,
-    occurrences: word.occurrences.map((item) => ({
-      passage: item.passage,
-      book: '',
-      chapter: null,
-      verse: null,
-      form: item.form,
-      forms: item.form ? [item.form] : [],
-      contextWindow: item.context || '',
-      words: latinContextWords(item.context || item.form),
-      english: '',
-      englishVersion: '',
-    })),
+    curated,
+    ...(analysis ? { latin: analysis } : {}),
+    occurrences: word.occurrences.map((item) => {
+      const place = parsePassage(item.passage)
+      return {
+        passage: item.passage,
+        book: place?.book || '',
+        chapter: place?.chapter ?? null,
+        verse: place?.verse ?? null,
+        form: item.form,
+        forms: item.form ? [item.form] : [],
+        contextWindow: item.context || '',
+        words: latinContextWords(item.context || item.form),
+        english: '',
+        englishVersion: '',
+      }
+    }),
   }
 }
 
-function rank(word: LatinRecord, needle: string): number {
+function rank(word: LatinRecord, needle: string, needleSound: string): number {
   const compact = needle.toLowerCase().replace(/[^a-z0-9]/g, '')
   const lemma = word.lemma.toLowerCase()
   const transliteration = word.transliteration.toLowerCase()
   if (word.id.toLowerCase() === needle.toLowerCase() || lemma === needle.toLowerCase() || transliteration === compact) return 0
-  if (soundKey(needle) && (soundKey(word.lemma) === soundKey(needle) || soundKey(word.transliteration) === soundKey(needle))) return 1
+  if (needleSound && (soundKey(word.lemma) === needleSound || soundKey(word.transliteration) === needleSound)) return 1
   const distance = bestPhoneticDistance(needle, [word.lemma, word.transliteration, word.phonetic])
   if (distance === 0) return 1
   const head = word.definition.split('.')[0]?.toLowerCase() || ''
@@ -177,10 +237,20 @@ export function searchLatinLexicon(options: {
 
   let chosen: LatinRecord[]
   if (q) {
+    const needleSound = soundKey(q)
     chosen = all
-      .map((word) => ({ word, rank: rank(word, q) }))
+      .map((word) => ({ word, rank: rank(word, q, needleSound) }))
       .filter((item) => item.rank < 9)
-      .sort((a, b) => a.rank - b.rank || b.word.frequency - a.word.frequency || a.word.lemma.localeCompare(b.word.lemma))
+      // Curated first on an equal rank: a reader who types `verbum` reaches
+      // the hand-written entry, not a same-spelling Vulgate form. The rank
+      // still leads, so an exact uncurated form beats a fuzzy curated one.
+      .sort(
+        (a, b) =>
+          a.rank - b.rank ||
+          Number(b.word.curated) - Number(a.word.curated) ||
+          b.word.frequency - a.word.frequency ||
+          a.word.lemma.localeCompare(b.word.lemma),
+      )
       .map((item) => item.word)
   } else if (letter) {
     chosen = all
@@ -200,12 +270,15 @@ export function getLatinLexiconEntry(id: string): LatinLexiconEntry | null {
 }
 
 /**
- * The entries the Latin lexicon shows when you open it with no query: the
- * hand-curated words, not the 46k forms imported from the Clementine text.
- * The sitemap uses this to advertise only pages with a real entry behind them.
+ * The ids the Latin browse hub and the sitemap advertise: the 40 hand-written
+ * records, not the 46k forms imported from the Clementine text.
+ *
+ * Those forms are servable and searchable, but they are not listed here and
+ * not in the sitemap; 46k thin pages would re-open the crawl-budget problem
+ * documented in AGENTS.md. Their entry pages declare `noindex, follow`.
  */
 export function curatedLatinIds(): string[] {
-  return entries()
+  return curatedEntries()
     .map((word) => word.id)
     .filter(Boolean)
 }

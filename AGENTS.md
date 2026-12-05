@@ -744,6 +744,33 @@ moved: `/lexicon/latin/1` is still the one window, `/lexicon/latin/2` 404s, and
 a local production build served **29,151** `<loc>`, md5 `48751bd1…`. Evidence:
 `docs/audits/2026-12-04-nonsense-audit.md` §11.
 
+**Dated correction, 2026-12-05, Latin form lookup (after the paragraph above).**
+The 2026-12-04 fix refused every uncurated Clementine form: `isEntry` required
+`word.curated`, so `searchLatinLexicon('Laudem')` returned `[]` and
+`getLatinLexiconEntry('L11326')` returned `null`, which is the owner's "I look
+up Laudem and nothing happens". The gate is now `isServableLatinRecord`: a
+curated record needs its authored definition, and an uncurated record needs a
+recorded frequency or occurrence. All **46,215** uncurated forms are servable
+and searchable, and the entry renders the spelling, the Clementine count and its
+sampled verse coordinates (linked `/read/<book>/<chapter>#v<verse>`), plus
+Whitaker's Words' lemma, parse and gloss when the analyser reads the form; a
+form it cannot read gets one sentence saying no published definition is
+imported and no gloss. No Strong's number, no placeholder, and none of the 117
+stored one-word glosses whose headword is often the surface form. The 40
+curated entries keep their text and still rank first on an equal search rank.
+Uncurated pages declare `robots: { index: false, follow: true }`, stay out of
+the sitemap and the `/lexicon/latin` windows, and their breadcrumb trail stops
+at the hub, so the sitemap total is unchanged at **29,151**. The 2026-12-04
+audit's `/lexicon/L10001 — 404` measurement no longer describes live behaviour;
+the hub still advertises the 40 curated headwords and says every other form is
+looked up by spelling. `app/lexicon/entry-view.tsx` skips the Strong's-keyed
+passage index for Latin, because its empty state would contradict the entry's
+own occurrences. Measured 2026-12-05: `searchLatinLexicon('Laudem')` →
+`L11326 laudem` first (45 occurrences), `getLatinLexiconEntry('l11326')`
+servable, page title `L11326 laudem — Clementine Vulgate form | Veritas Latin
+Lexicon`. Evidence: `tests/latin/lexicon-entry.test.ts`,
+`tests/seo/lexicon-index.test.ts`, `tests/seo/lexicon-metadata.test.ts`.
+
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,

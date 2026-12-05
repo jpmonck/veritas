@@ -12,6 +12,7 @@ import {
   strongsNumberQuery,
 } from '@/lib/services/lexicon-ranking'
 import { getLatinLexiconEntry, searchLatinLexicon } from '@/lib/services/latin-lexicon'
+import type { LatinFormAnalysis } from '@/lib/latin/lemmas'
 import { greekInflectedSpellings } from '@/lib/services/greek-inflection'
 import { spokenReading } from '@/lib/services/spoken-reading'
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
@@ -56,6 +57,18 @@ export interface LexiconEntry {
    * read, so nothing downstream has to guess whether a decomposition exists.
    */
   match?: LexiconSearchMatch
+  /**
+   * Latin only: true for the 40 hand-written records, false for an uncurated
+   * Clementine form. Absent on Greek, Hebrew and Aramaic entries, which have no
+   * such split, so the entry page keys `noindex` off `false` and never off an
+   * absent value.
+   */
+  curated?: boolean
+  /**
+   * Latin only: Whitaker's Words readings for an uncurated form. Present with
+   * an empty `readings` array when the analyser could not read the spelling.
+   */
+  latin?: LatinFormAnalysis
 }
 
 /**
@@ -1246,7 +1259,10 @@ export async function getLexiconEntry(
  * gloss, its form and its cognates are one indexed row.
  *
  * So this reads that row alone (plus the curated Latin table, which is local)
- * and returns the same shape with empty occurrence lists. The page uses it for
+ * and returns the same shape with empty occurrence lists. Latin is the one
+ * exception: its occurrences are local fields of the Clementine record, so the
+ * summary keeps them and the server render can show the verse coordinates.
+ * The page uses it for
  * `<title>`, the server-rendered header and the `DefinedTerm` markup; the
  * interactive reader still calls the full read. It is deliberately NOT a
  * variant of `getLexiconEntry` with a flag, because that function's occurrence
@@ -1266,7 +1282,11 @@ export async function getLexiconEntrySummary(
 
   if (normalized.startsWith('L') || requested === 'latin') {
     const latin = getLatinLexiconEntry(normalized)
-    if (latin) return { ...latin, occurrences: [], occurrenceBooks: [] }
+    // The Latin occurrences are fields of the local Clementine record, not a
+    // table read, so the summary keeps them: the server render can show the
+    // verse coordinates without JavaScript, and the client read replaces them
+    // with the same rows. The Strong's tables still return empty lists.
+    if (latin) return { ...latin, occurrenceBooks: [] }
     if (requested === 'latin') return null
   }
 

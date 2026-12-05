@@ -21,7 +21,7 @@
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { latinKey } from '@/lib/services/latin-lexicon'
+import { latinKey } from '@/lib/latin/latin-key'
 
 type LemmaRow = { h: string; p: string; g: string }
 
@@ -172,6 +172,36 @@ export function analyseLatin(text: string): LatinHover {
 /** Readings for a single word, for tests and for the word-study surface. */
 export function latinReadings(form: string): LatinReading[] {
   return readingsFor(latinKey(form))
+}
+
+/**
+ * One form's dictionary readings plus the attribution they must carry.
+ *
+ * The lexicon entry page uses this, not `latinReadings`, so the page and the
+ * hover card print the same source sentence and the same licence — both read
+ * the committed payload instead of typing the attribution into a component.
+ * `readings` is empty when Whitaker's Words cannot read the spelling; the
+ * caller states that rather than inventing a gloss.
+ */
+export type LatinFormAnalysis = {
+  form: string
+  readings: LatinReading[]
+  source: string
+  attribution: string
+  licence: string
+  sourceUrl: string
+}
+
+export function analyseLatinForm(form: string): LatinFormAnalysis {
+  const data = load()
+  return {
+    form,
+    readings: readingsFor(latinKey(form)),
+    source: data.source,
+    attribution: data.attribution,
+    licence: data.licence,
+    sourceUrl: data.sourceUrl,
+  }
 }
 
 /**

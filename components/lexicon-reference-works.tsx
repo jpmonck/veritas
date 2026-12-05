@@ -30,9 +30,12 @@ function SourceBadge({ children }: { children: ReactNode }) {
 export function ReferenceWorksSection({
   groups,
   strongs,
+  latinCurated,
 }: {
   groups: LexiconReferenceGroup[]
   strongs: string
+  /** Latin only: true for a curated record, false for an attested form. */
+  latinCurated?: boolean
 }) {
   return (
     <section className="mt-10">
@@ -55,11 +58,20 @@ export function ReferenceWorksSection({
       {groups.length === 0 ? (
         <p className="mt-4 max-w-3xl border-l-2 border-border/70 pl-3 text-sm text-muted-foreground">
           {strongs.toUpperCase().startsWith('L') ? (
-            <>
-              No published reference work is imported for the Latin lexicon. The definition above is
-              the curated Veritas entry for this Clementine headword, and this section stays empty
-              rather than filling the gap with an imported claim.
-            </>
+            latinCurated === false ? (
+              <>
+                No published lexicon entry is imported for Latin headwords. The readings above are
+                Whitaker&rsquo;s Words&rsquo; analysis of this spelling, not an entry aligned to a
+                Veritas headword, and this section stays empty rather than filling the gap with an
+                imported claim.
+              </>
+            ) : (
+              <>
+                No published lexicon entry is imported for Latin headwords. The definition above is
+                the curated Veritas entry for this Clementine headword, and this section stays empty
+                rather than filling the gap with an imported claim.
+              </>
+            )
           ) : (
             <>
               No reference-work entry has been imported for {strongs} yet. The definition and
@@ -163,9 +175,12 @@ function languageLabel(counts: LexiconCorpusStats['languages']): string {
 export function CorpusStatsSection({
   stats,
   strongs,
+  latin,
 }: {
   stats: LexiconCorpusStats | null
   strongs: string
+  /** Latin has no Strong's number, so the token-table counts do not apply. */
+  latin?: boolean
 }) {
   return (
     <section className="mt-10">
@@ -183,7 +198,16 @@ export function CorpusStatsSection({
 
       {stats === null ? (
         <p className="mt-4 max-w-3xl border-l-2 border-border/70 pl-3 text-sm text-muted-foreground">
-          The corpus count could not be computed for {strongs}. No estimate is shown.
+          {latin ? (
+            <>
+              These counts are computed over the stored Hebrew, Greek and Aramaic token tables, which
+              are keyed by Strong&rsquo;s number; Latin has no Strong&rsquo;s numbering, so there is
+              no corpus count for this entry. The occurrences above come from the Clementine record
+              instead.
+            </>
+          ) : (
+            <>The corpus count could not be computed for {strongs}. No estimate is shown.</>
+          )}
         </p>
       ) : stats.totalTokens === 0 ? (
         <p className="mt-4 max-w-3xl border-l-2 border-border/70 pl-3 text-sm text-muted-foreground">

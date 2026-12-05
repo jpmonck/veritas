@@ -8,6 +8,7 @@ import { aramaicHintRedirect, entryCanonical } from '@/lib/seo/lexicon-entry-rou
 import {
   lexiconDescription,
   lexiconPageData,
+  lexiconRobots,
   lexiconTitle,
 } from '@/lib/seo/lexicon'
 
@@ -61,12 +62,17 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     })
   }
 
-  return pageMetadata({
+  const metadata = pageMetadata({
     title: lexiconTitle(data.entry),
     description: lexiconDescription(data.entry),
     path,
     type: 'article',
   })
+  // The 40 curated Latin entries are in the sitemap and stay indexable. An
+  // uncurated Clementine form is reachable by typing it, but 46k of them are
+  // not pages to advertise; `follow` keeps the entry's own links useful.
+  const robots = lexiconRobots(data.entry)
+  return robots ? { ...metadata, robots } : metadata
 }
 
 export default async function LexiconEntryPage({ params, searchParams }: PageProps) {

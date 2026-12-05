@@ -10,6 +10,8 @@ import { CorpusSynthesisSection } from '@/components/lexicon-corpus-synthesis'
 import { CorpusStatsSection, ReferenceWorksSection } from '@/components/lexicon-reference-works'
 import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
 import { OriginalLanguageText } from '@/components/original-language'
+import { passagePath, resolvePassageBook } from '@/lib/bible/passage-route'
+import type { LatinFormAnalysis } from '@/lib/latin/lemmas'
 import { scriptProps, scriptTag } from '@/lib/script-language'
 import { lexiconHubHref } from '@/lib/seo/lexicon-href'
 import type { LexiconGlossLayer } from '@/lib/services/lexicon-catalog'
@@ -42,6 +44,10 @@ interface LexiconOccurrence {
   words?: { form: string; phonetic: string }[]
   english?: string
   englishVersion?: string
+  /** The server's parse of `passage`; absent on an older API answer. */
+  book?: string
+  chapter?: number | null
+  verse?: number | null
 }
 
 interface OccurrenceVerse {
@@ -72,6 +78,10 @@ export interface LexiconDetail {
   semanticDomain: string[]
   grammar: { label: string; value: string }[]
   cognates: string[]
+  /** Latin only: true for a curated record, false for an attested form. */
+  curated?: boolean
+  /** Latin only: Whitaker's Words readings for an uncurated form. */
+  latin?: LatinFormAnalysis
   occurrences: LexiconOccurrence[]
   occurrenceBooks: OccurrenceBook[]
   /**
@@ -206,10 +216,18 @@ export function LexiconEntry({
             {entry.lemma}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {entry.language === 'latin' ? `Latin entry ${entry.strongsNumber}` : entry.strongsNumber}
+            {entry.language === 'latin'
+              ? entry.curated === false
+                ? `Clementine form ${entry.strongsNumber}`
+                : `Latin entry ${entry.strongsNumber}`
+              : entry.strongsNumber}
           </p>
         </div>
-        {sound && <p className="mt-3 text-lg text-muted-foreground">{sound}</p>}
+        {/* An attested form's transliteration is its own spelling, so printing
+            both would say `laudem` twice under one headword. */}
+        {sound && sound !== entry.lemma && (
+          <p className="mt-3 text-lg text-muted-foreground">{sound}</p>
+        )}
         <p className="mt-2 text-sm text-muted-foreground">
           {[
             partOfSpeech,
@@ -231,33 +249,61 @@ export function LexiconEntry({
         )}
       </header>
 
-      <section className="mt-6 max-w-3xl">
-        <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Gloss</h2>
-        <div className="mt-2 flex flex-wrap items-center gap-2 whitespace-pre-wrap text-base leading-relaxed">
-          {entry.personal && (
-            <GlossLayerBadge
-              resolution={{
-                layer: entry.personal.layer,
-                suppressedCoreGlosses: entry.personal.suppressedSenses,
-              }}
-            />
-          )}
-          {personalSenses.length > 0 ? (
-            <PersonalSplitSenses senses={personalSenses} />
-          ) : (
-            <span>
-              <OriginalLanguageText text={entry.definition} />
-            </span>
-          )}
-        </div>
-      </section>
+      {entry.definition ? (
+        <section className="mt-6 max-w-3xl">
+          <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Gloss</h2>
+          <div className="mt-2 flex flex-wrap items-center gap-2 whitespace-pre-wrap text-base leading-relaxed">
+            {entry.personal && (
+              <GlossLayerBadge
+                resolution={{
+                  layer: entry.personal.layer,
+                  suppressedCoreGlosses: entry.personal.suppressedSenses,
+                }}
+              />
+            )}
+            {personalSenses.length > 0 ? (
+              <PersonalSplitSenses senses={personalSenses} />
+            ) : (
+              <span>
+                <OriginalLanguageText text={entry.definition} />
+              </span>
+            )}
+          </div>
+        </section>
+      ) : null}
+
+      {entry.latin && entry.latin.readings.length > 0 ? (
+        <WhitakerReadings analysis={entry.latin} />
+      ) : entry.latin ? (
+        <section className="mt-6 max-w-3xl">
+          <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Gloss</h2>
+          <p className="mt-2 border-l-2 border-border/70 pl-3 text-sm leading-relaxed text-muted-foreground">
+            No published definition is imported for this Clementine form, and Whitaker&rsquo;s Words
+            does not read the spelling, so the page records where the form is attested and does not
+            supply a gloss.
+          </p>
+        </section>
+      ) : null}
 
       {(entry.references ?? []).length > 0 ? (
         <LexiconUntranslatedNote works={(entry.references ?? []).map((group) => group.source.title)} />
       ) : null}
-      <ReferenceWorksSection groups={entry.references ?? []} strongs={entry.strongsNumber} />
-      <CorpusStatsSection stats={entry.corpus ?? null} strongs={entry.strongsNumber} />
-      <CorpusSynthesisSection analyses={entry.analysis ?? []} />
+      <ReferenceWorksSection
+        groups={entry.references ?? []}
+        strongs={entry.strongsNumber}
+        latinCurated={entry.language === 'latin' ? entry.curated : undefined}
+      />
+      <CorpusStatsSection
+        stats={entry.corpus ?? null}
+        strongs={entry.strongsNumber}
+        latin={entry.language === 'latin'}
+      />
+      {/* Corpus synthesis is distributional arithmetic over Strong's-linked
+          tokens. Latin has no Strong's number, so the section can only ever be
+          its own empty state here; it is not rendered rather than shown blank. */}
+      {entry.language !== 'latin' ? (
+        <CorpusSynthesisSection analyses={entry.analysis ?? []} />
+      ) : null}
 
       {entry.grammar.length > 0 && (
         <section className="mt-8">
@@ -310,7 +356,7 @@ export function LexiconEntry({
         <Button type="submit">Ask about this word</Button>
       </form>
 
-      {entry.occurrenceBooks.length > 0 ? (
+      {entry.occurrenceBooks?.length ? (
         <OccurrenceIndex strongs={entry.strongsNumber} language={entry.language} books={entry.occurrenceBooks} rightToLeft={rightToLeft} />
       ) : entry.occurrences.length > 0 ? (
         <section className="mt-10">
@@ -322,10 +368,72 @@ export function LexiconEntry({
               </li>
             ))}
           </ul>
+          {/* A curated record's `frequency` counts the headword, not this one
+              form, so "1 of 731" would compare two different things. Only an
+              uncurated form's count is its own. */}
+          {entry.language === 'latin' &&
+          entry.curated === false &&
+          entry.frequency > entry.occurrences.length ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {`Showing ${entry.occurrences.length} of the ${entry.frequency.toLocaleString('en-US')} recorded occurrences; the record keeps a sample of the verses where this form is read.`}
+            </p>
+          ) : null}
         </section>
       ) : null}
     </article>
   )
+}
+
+/**
+ * The dictionary readings for an uncurated Clementine form.
+ *
+ * Whitaker's Words is the only gloss source for a form outside the 40 curated
+ * records, so the source sentence is the payload's, not a string typed here.
+ * A reading reached by removing a prefix, filling a syncope or stripping an
+ * enclitic is marked as an inference, exactly as the hover card marks it.
+ */
+function WhitakerReadings({ analysis }: { analysis: LatinFormAnalysis }) {
+  return (
+    <section className="mt-6 max-w-3xl">
+      <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Whitaker&rsquo;s Words</h2>
+      <ul className="mt-3 divide-y divide-border/60 border-y border-border/60">
+        {analysis.readings.map((reading, index) => (
+          <li key={`${reading.lemma}-${reading.parse}-${index}`} className="py-3">
+            <p className="font-serif text-lg leading-snug">{reading.lemma}</p>
+            <p className="mt-0.5 text-xs uppercase tracking-wide text-muted-foreground">
+              {[reading.partOfSpeech, reading.parse].filter(Boolean).join(' · ')}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed">{reading.gloss}</p>
+            {reading.via !== 'direct' ? (
+              <p className="mt-1 text-[11px] leading-relaxed text-amber-800">{viaNote(reading.via)}</p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        {analysis.attribution}{' '}
+        <a
+          href={analysis.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          Source
+        </a>
+        {' · '}Latin has no Strong&rsquo;s number.
+      </p>
+    </section>
+  )
+}
+
+function viaNote(via: string): string {
+  if (via === 'syncope') {
+    return 'Read as a syncopated perfect: the stem’s v is dropped in this form.'
+  }
+  if (via === 'prefix') {
+    return 'Reached by removing a prefix, which is the reading Whitaker’s Words calls right about 75% of the time.'
+  }
+  return 'This form carries an attached particle or suffix; the entry is for the word it is attached to.'
 }
 
 function VerseReading({
@@ -345,11 +453,22 @@ function VerseReading({
   // The stored form and every word of the verse are original-language text; the
   // transliteration beside them is Latin script and is not tagged.
   const script = scriptProps(language)
+  const book = occurrence.book ? resolvePassageBook(occurrence.book) : null
+  const href =
+    book && occurrence.chapter && occurrence.verse
+      ? `${passagePath(book, occurrence.chapter)}#v${occurrence.verse}`
+      : null
 
   return (
     <div className="py-4">
       <p className="text-sm">
-        <span className="font-medium">{occurrence.passage || 'Passage'}</span>
+        {href ? (
+          <Link href={href} className="font-medium underline-offset-4 hover:underline">
+            {occurrence.passage}
+          </Link>
+        ) : (
+          <span className="font-medium">{occurrence.passage || 'Passage'}</span>
+        )}
         {occurrence.form ? (
           <span className="ml-2 font-serif" {...script}>
             {forms.length > 0 ? forms.join(' · ') : occurrence.form}

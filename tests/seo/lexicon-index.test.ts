@@ -85,16 +85,47 @@ describe('the curated Latin set', () => {
     }
   })
 
-  it('never serves an uncurated Clementine form as an entry', () => {
-    // The 46k-form vocabulary has no definition and no Strong's number; it is
-    // attested-form data for the heard-word surface, not a lexicon entry.
-    expect(getLatinLexiconEntry('L10001')).toBeNull()
-    expect(getLatinLexiconEntry('L56215')).toBeNull()
-    for (const letter of ['a', 'e', 'v']) {
-      for (const word of searchLatinLexicon({ letter }).words) {
-        expect(word.definition.trim()).not.toBe('')
-        expect(Number(word.strongsNumber.slice(1))).toBeLessThanOrEqual(40)
-      }
+  it('serves an uncurated Clementine form as a truthful page, never a 404', () => {
+    // The 46k-form vocabulary has no curated definition and no Strong's
+    // number, but it is attested text: the entry may claim only that the
+    // Clementine prints the form, where, and how often (and may quote
+    // Whitaker's Words). It must not be refused merely for lacking a gloss.
+    const first = getLatinLexiconEntry('L10001')
+    const last = getLatinLexiconEntry('L56215')
+    for (const entry of [first, last]) {
+      expect(entry).not.toBeNull()
+      expect(entry?.curated).toBe(false)
+      expect(entry?.definition).toBe('')
+      expect(entry?.phonetic).toBe('')
+      expect((entry?.frequency ?? 0) + (entry?.occurrences.length ?? 0)).toBeGreaterThan(0)
+      expect(entry?.latin?.attribution).toContain('Whitaker')
+      expect(entry?.latin?.attribution).toContain('WORDS')
     }
   })
+
+  it('still refuses a record that has no attestation at all', () => {
+    // The gate is "can this render a truthful page?", not "is this curated?":
+    // a record with no frequency, no occurrences and no authored definition
+    // has nothing truthful to show, so it stays a miss.
+    for (const word of searchLatinLexicon({ q: 'laudem', limit: 40 }).words) {
+      expect(word.frequency > 0 || word.occurrences.length > 0 || word.definition.trim() !== '').toBe(true)
+    }
+  })
+
+  it(
+    'resolves Laudem in any case and keeps the curated verbum entry first',
+    () => {
+      for (const query of ['Laudem', 'laudem', 'LAUDEM']) {
+        const words = searchLatinLexicon({ q: query, limit: 8 }).words
+        expect(words[0]?.strongsNumber).toBe('L11326')
+        expect(words[0]?.curated).toBe(false)
+      }
+      const verbum = searchLatinLexicon({ q: 'verbum', limit: 8 }).words
+      expect(verbum[0]?.strongsNumber).toBe('L0001')
+      expect(verbum[0]?.curated).toBe(true)
+      expect(verbum[0]?.definition.trim()).not.toBe('')
+    },
+    // Ranking scans all 46,255 forms; three queries is ~5 s on this machine.
+    20_000,
+  )
 })

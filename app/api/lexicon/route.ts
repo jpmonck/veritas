@@ -6,7 +6,10 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   const language = req.nextUrl.searchParams.get('language') || 'greek'
   if (!LEXICON_LANGUAGES.includes(language as LexiconLanguage)) {
-    return NextResponse.json({ success: false, error: 'Choose Greek, Hebrew, or Aramaic.' }, { status: 400 })
+    return NextResponse.json(
+      { success: false, error: 'Choose Greek, Hebrew, Aramaic, or Latin.' },
+      { status: 400 },
+    )
   }
 
   const offset = Number(req.nextUrl.searchParams.get('offset') || '0')

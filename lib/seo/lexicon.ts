@@ -144,35 +144,69 @@ function openParens(text: string): number {
  */
 export function lexiconTitle(entry: Pick<
   LexiconEntryDetail,
-  'language' | 'strongsNumber' | 'lemma' | 'transliteration' | 'definition'
+  'language' | 'strongsNumber' | 'lemma' | 'transliteration' | 'definition' | 'curated'
 >): string {
   const label = LANGUAGE_LABEL[entry.language]
   const head = [entry.strongsNumber, entry.lemma].filter(Boolean).join(' ')
-  const sound = entry.transliteration ? ` (${entry.transliteration})` : ''
+  // An uncurated form's transliteration is its own spelling; printing both
+  // would make the title read `L11326 laudem (laudem)`.
+  const sound =
+    entry.transliteration && entry.transliteration !== entry.lemma
+      ? ` (${entry.transliteration})`
+      : ''
   const gloss = headGloss(entry.definition, 34)
-  const tail = gloss || `${label} word`
+  const tail =
+    gloss ||
+    (entry.language === 'latin' && entry.curated === false
+      ? 'Clementine Vulgate form'
+      : `${label} word`)
   return `${head}${sound} — ${tail} | Veritas ${label} Lexicon`
 }
 
 /** The description says what the page holds, with the count that makes it specific. */
 export function lexiconDescription(entry: Pick<
   LexiconEntryDetail,
-  'language' | 'strongsNumber' | 'lemma' | 'transliteration' | 'definition' | 'frequency'
+  'language' | 'strongsNumber' | 'lemma' | 'transliteration' | 'definition' | 'frequency' | 'curated'
 >): string {
   const head = [entry.strongsNumber, entry.lemma].filter(Boolean).join(' ')
-  const sound = entry.transliteration ? ` (${entry.transliteration})` : ''
+  const sound =
+    entry.transliteration && entry.transliteration !== entry.lemma
+      ? ` (${entry.transliteration})`
+      : ''
   const gloss = clip(headGloss(entry.definition, 110), 110)
   const count =
     entry.frequency > 0
       ? entry.language === 'latin'
         ? `${entry.frequency.toLocaleString('en-US')} occurrences in the Clementine Vulgate`
         : `${entry.frequency.toLocaleString('en-US')} occurrences in the source lexicon`
-      : 'every occurrence in the biblical text'
+      : entry.language === 'latin'
+        ? 'attested in the Clementine Vulgate'
+        : 'every occurrence in the biblical text'
   const opening = gloss ? `${head}${sound}: ${gloss}.` : `${head}${sound}.`
   if (entry.language === 'latin') {
+    if (entry.curated === false) {
+      return `${opening} ${count}, with the form as the Clementine text prints it and any definition Whitaker's Words provides for it.`
+    }
     return `${opening} ${count}, with a curated Veritas definition and the Clementine forms the entry records.`
   }
   return `${opening} ${count}, with imported BDB, TBESH, Gesenius, TBESG and Strong's entries where they attest the word.`
+}
+
+/**
+ * `noindex, follow` for the uncurated Clementine forms.
+ *
+ * Every Vulgate surface form is servable and searchable, but 46,215 indexable
+ * pages with no curated gloss would re-open the crawl-budget problem the
+ * 2026-11-24 audit measured. The 40 curated entries stay indexable; a form a
+ * reader reaches by typing it is not advertised to a crawler, and `follow`
+ * keeps the entry page's own links useful.
+ */
+export function lexiconRobots(
+  entry: Pick<LexiconEntryDetail, 'language' | 'curated'>,
+): { index: false; follow: true } | undefined {
+  return entry.language === 'latin' && entry.curated === false
+    ? { index: false, follow: true }
+    : undefined
 }
 
 /**

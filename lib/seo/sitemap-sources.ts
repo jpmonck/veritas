@@ -507,10 +507,11 @@ async function lexiconTableIds(
 /**
  * Curated Latin entries only.
  *
- * latin-clementine.json holds 46,255 Vulgate forms, but 46,215 of them are
- * uncurated form stubs that the lexicon browser does not list on its own.
- * Listing them would nearly quadruple the sitemap with thin pages, so only the
- * curated entries are included.
+ * latin-clementine.json holds 46,255 Vulgate forms. The 46,215 uncurated forms
+ * are servable and searchable as of 2026-12-05, but they carry no curated
+ * gloss; listing them would nearly quadruple the sitemap with thin pages and
+ * re-open the crawl-budget problem AGENTS.md documents. Their entry pages
+ * declare `noindex, follow`, and only the 40 curated entries are advertised.
  */
 function latinLexiconIds(): string[] {
   try {

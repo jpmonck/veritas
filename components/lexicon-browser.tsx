@@ -102,7 +102,7 @@ export function LexiconBrowser() {
             A rough spelling of the sound is enough, such as hesed, ah-gah-pay, or theh-os. A prefixed spelling works too: bereshit finds{' '}
             <OriginalLanguageText text="רֵאשִׁית" /> (H7225){' '}
             and names the preposition <OriginalLanguageText text="בְּ" /> the token carries, without pretending the fused form is its own word.{' '}
-            Latin is the Clementine Vulgate. It has no Strong’s numbers; the linked ones are the Greek or Hebrew words that Latin lemma translates. Psalm numbers in that edition follow the Greek.
+            Latin is the Clementine Vulgate. Every form it prints can be looked up here; the 40 curated headwords carry a Veritas gloss, and an uncurated form shows its recorded occurrences and, where Whitaker’s Words reads the spelling, that dictionary’s lemma, parse and gloss. Latin has no Strong’s numbers. Psalm numbers in that edition follow the Greek.
           </p>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Two or more words are read as a phrase: the verses where those words are consecutive tokens, in that
@@ -137,7 +137,7 @@ export function LexiconBrowser() {
             onChange={(event) => setDraft(event.target.value)}
             placeholder={
               language === 'latin'
-                ? 'Latin headword or gloss'
+                ? 'A Latin form as the Vulgate prints it, e.g. laudem'
                 : "Sound, transliteration, gloss, or Strong's number"
             }
             aria-label="Search the lexicon"
@@ -191,7 +191,18 @@ export function LexiconBrowser() {
                     .join(' · ')}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed">
-                  <OriginalLanguageText text={clip(word.definition, 180)} />
+                  {word.definition ? (
+                    <OriginalLanguageText text={clip(word.definition, 180)} />
+                  ) : word.latin && word.latin.readings[0] ? (
+                    <>
+                      <OriginalLanguageText text={clip(word.latin.readings[0].gloss, 180)} />
+                      <span className="ml-1 text-xs text-muted-foreground">&mdash; Whitaker&rsquo;s Words</span>
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      No published definition is imported for this form.
+                    </span>
+                  )}
                 </p>
               </Link>
               {word.match ? <FusedMatch entry={word} match={word.match} /> : null}
@@ -202,7 +213,7 @@ export function LexiconBrowser() {
         {!loading && words.length === 0 && !error && !phraseQuery && (
           <p className="mt-6 text-sm text-muted-foreground">
             {language === 'latin'
-              ? 'No entry matched. The Latin lexicon holds 40 curated Clementine headwords; try one of those or another language.'
+              ? 'No attested Clementine form matched. The Latin index holds every form the Vulgate prints; try the spelling as it appears in the text.'
               : 'No entry matched. Try another spelling of the sound, a Strong’s number, or the other language.'}
           </p>
         )}

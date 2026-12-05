@@ -2,7 +2,11 @@ import { unstable_cache } from 'next/cache'
 import { seoCorpusClient } from '@/lib/seo/corpus-client'
 
 import { headGloss, lexiconPath } from '@/lib/seo/lexicon'
-import { curatedLatinIds, getLatinLexiconEntry } from '@/lib/services/latin-lexicon'
+import {
+  curatedLatinIds,
+  getLatinLexiconEntry,
+  isCuratedLatinId,
+} from '@/lib/services/latin-lexicon'
 import { normalizeStrongsId } from '@/lib/services/strongs'
 
 /**
@@ -109,7 +113,7 @@ const LANGUAGES: Record<LexiconBrowseLanguage, LanguageDefinition> = {
   latin: {
     table: null,
     script: { lang: 'la', dir: 'ltr' },
-    note: 'The curated Latin headwords from the Clementine Vulgate. Latin has no Strong\u2019s numbers and no morphology, so these forty entries are a separate set, not part of the Greek or Hebrew numbering.',
+    note: 'The forty curated Latin headwords Veritas has defined, from the Clementine Vulgate. Latin has no Strong\u2019s numbers and no morphology, so they are a separate set, not part of the Greek or Hebrew numbering. Every other attested Clementine form can be opened from search or by its /lexicon/L#### address; those pages carry the corpus\u2019s own occurrence count and Whitaker\u2019s Words where it reads the form, and are not listed here.',
   },
 }
 
@@ -210,6 +214,11 @@ export function entryBreadcrumbTrail(language: string, strongsNumber: string): B
   const key = rangeKeyFor(strongsNumber)
   const trail: BrowseCrumb[] = [{ name: browseTrailLabel(language), path: browseLanguagePath(hub) }]
   if (key !== null) {
+    // The Latin windows list the curated 40 only. An uncurated Clementine form
+    // may have a servable entry page, but `/lexicon/latin/11001` is not a
+    // window the hub publishes, so the page's trail stops at the hub instead
+    // of linking a path that 404s.
+    if (language === 'latin' && !isCuratedLatinId(strongsNumber)) return trail
     trail.push({ name: rangeLabel(browseLanguageLetter(hub), key), path: browseRangePath(hub, key) })
   }
   return trail
@@ -537,13 +546,17 @@ export async function loadLexiconRange(
 
 /** Title and description for a language hub, kept here so the route is thin. */
 export function browseHubTitle(summary: LexiconBrowseSummary): string {
-  const order = summary.language === 'latin' ? 'in curated order' : 'by Strong\u2019s number'
-  return `${summary.label} lexicon: all ${summary.count.toLocaleString('en-US')} entries ${order} | Veritas`
+  if (summary.language === 'latin') {
+    return `Latin lexicon: the ${summary.count.toLocaleString('en-US')} curated entries | Veritas`
+  }
+  return `${summary.label} lexicon: all ${summary.count.toLocaleString('en-US')} entries by Strong\u2019s number | Veritas`
 }
 
 export function browseHubDescription(summary: LexiconBrowseSummary): string {
-  const order = summary.language === 'latin' ? 'in curated order' : 'in Strong\u2019s-number order'
-  return `Every ${summary.label} entry in the Veritas lexicon, ${summary.count.toLocaleString('en-US')} in all, listed ${order} across ${summary.ranges.length} ranges. Each range page links its entries directly, with no JavaScript needed.`
+  if (summary.language === 'latin') {
+    return `The ${summary.count.toLocaleString('en-US')} curated Latin entries in the Veritas lexicon, listed in curated order across ${summary.ranges.length} range${summary.ranges.length === 1 ? '' : 's'}. Each range page links its entries directly, with no JavaScript needed; other attested Clementine forms are looked up by spelling and are not listed here.`
+  }
+  return `Every ${summary.label} entry in the Veritas lexicon, ${summary.count.toLocaleString('en-US')} in all, listed in Strong\u2019s-number order across ${summary.ranges.length} ranges. Each range page links its entries directly, with no JavaScript needed.`
 }
 
 export function browseRangeTitle(summary: LexiconBrowseSummary, range: LexiconRange): string {

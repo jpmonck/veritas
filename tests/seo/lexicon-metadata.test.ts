@@ -7,6 +7,7 @@ import {
   lexiconDescription,
   lexiconJsonLd,
   lexiconPath,
+  lexiconRobots,
   lexiconTitle,
 } from '@/lib/seo/lexicon'
 import { siteUrl } from '@/lib/site'
@@ -121,6 +122,21 @@ describe('lexiconTitle', () => {
   it('stays under 90 characters so a result list can show it', () => {
     expect(lexiconTitle(entry()).length).toBeLessThan(90)
   })
+
+  it('names an uncurated form a Clementine form without repeating its spelling', () => {
+    const title = lexiconTitle(
+      entry({
+        language: 'latin',
+        strongsNumber: 'L11326',
+        lemma: 'laudem',
+        transliteration: 'laudem',
+        definition: '',
+        curated: false,
+      }),
+    )
+    expect(title).toBe('L11326 laudem — Clementine Vulgate form | Veritas Latin Lexicon')
+    expect(title).not.toContain('(laudem)')
+  })
 })
 
 describe('lexiconDescription', () => {
@@ -155,6 +171,38 @@ describe('lexiconDescription', () => {
     expect(description).not.toContain('BDB')
     expect(description).not.toContain('TBESG')
     expect(description).toContain('curated Veritas definition')
+  })
+
+  it('does not call an uncurated Clementine form curated, and names Whitaker', () => {
+    const description = lexiconDescription(
+      entry({
+        language: 'latin',
+        strongsNumber: 'L11326',
+        lemma: 'laudem',
+        transliteration: 'laudem',
+        definition: '',
+        frequency: 45,
+        curated: false,
+      }),
+    )
+    expect(description).not.toContain('curated Veritas definition')
+    expect(description).toContain("Whitaker's Words")
+    expect(description).toContain('45 occurrences in the Clementine Vulgate')
+    expect(description).not.toContain('(laudem)')
+  })
+})
+
+describe('lexiconRobots', () => {
+  it('keeps an uncurated Clementine form out of the index but lets its links be followed', () => {
+    expect(lexiconRobots(entry({ language: 'latin', curated: false }))).toEqual({
+      index: false,
+      follow: true,
+    })
+  })
+
+  it('leaves a curated Latin entry and every Strong-numbered entry indexable', () => {
+    expect(lexiconRobots(entry({ language: 'latin', curated: true }))).toBeUndefined()
+    expect(lexiconRobots(entry())).toBeUndefined()
   })
 })
 
