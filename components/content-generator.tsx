@@ -190,7 +190,7 @@ export function ContentGenerator() {
               <CardContent>
                 <ScrollArea className="h-[600px] pr-4">
                   <div className="space-y-4">
-                    {Array.isArray(content.socialPosts) ? (
+                    {Array.isArray(content.socialPosts) && content.socialPosts.length > 0 ? (
                       content.socialPosts.map((post: string, idx: number) => (
                         <Card key={idx} className="bg-muted/50">
                           <CardContent className="p-4">
@@ -207,10 +207,9 @@ export function ContentGenerator() {
                         </Card>
                       ))
                     ) : (
-                      <div
-                        className="prose prose-sm dark:prose-invert max-w-none leading-relaxed"
-                        dangerouslySetInnerHTML={{ __html: renderMarkdown(content.socialPosts || 'No social posts generated') }}
-                      />
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        No social posts came back with this bundle, so there is nothing to show here.
+                      </p>
                     )}
                   </div>
                 </ScrollArea>

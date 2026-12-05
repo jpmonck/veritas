@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
-import { Book, History, Library, Languages, ChevronRight } from "lucide-react"
+import { Book, History, Library, Languages } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
@@ -550,72 +550,16 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
             ) : (
               <Card className="bg-card">
                 <CardHeader>
-                  <CardTitle className="text-lg font-serif">John 1:1-14</CardTitle>
+                  <CardTitle className="text-lg font-serif">Passage</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ScrollArea className="h-[500px] pr-4">
-                    <div className="space-y-4 font-serif text-base leading-relaxed">
-                      <p>
-                        <sup className="text-xs text-muted-foreground mr-1">1</sup>
-                        In the beginning was the{" "}
-                        <span
-                          className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
-                          onClick={() => handleWordClick("Word")}
-                        >
-                          Word
-                        </span>
-                        , and the Word was with God, and the Word was God.
-                      </p>
-
-                      <p>
-                        <sup className="text-xs text-muted-foreground mr-1">2</sup>
-                        He was in the beginning with God.
-                      </p>
-
-                      <p>
-                        <sup className="text-xs text-muted-foreground mr-1">3</sup>
-                        All things were made through him, and without him was not any thing made that was made.
-                      </p>
-
-                      <p>
-                        <sup className="text-xs text-muted-foreground mr-1">4</sup>
-                        In him was{" "}
-                        <span
-                          className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
-                          onClick={() => handleWordClick("life")}
-                        >
-                          life
-                        </span>
-                        , and the life was the light of men.
-                      </p>
-
-                      <p>
-                        <sup className="text-xs text-muted-foreground mr-1">5</sup>
-                        The light shines in the darkness, and the darkness has not overcome it.
-                      </p>
-
-                      <p className="text-muted-foreground italic text-sm">[Verses 6-13 continue...]</p>
-
-                      <p className="pt-4">
-                        <sup className="text-xs text-muted-foreground mr-1">14</sup>
-                        And the Word became{" "}
-                        <span
-                          className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
-                          onClick={() => handleWordClick("flesh")}
-                        >
-                          flesh
-                        </span>{" "}
-                        and dwelt among us, and we have seen his glory, glory as of the only Son from the Father, full of
-                        grace and{" "}
-                        <span
-                          className="underline decoration-accent/50 decoration-2 underline-offset-4 cursor-pointer hover:decoration-accent transition-colors"
-                          onClick={() => handleWordClick("truth")}
-                        >
-                          truth
-                        </span>.
-                      </p>
-                    </div>
-                  </ScrollArea>
+                  <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border p-8 text-center">
+                    <Book className="h-8 w-8 text-muted-foreground/60" aria-hidden="true" />
+                    <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+                      Search for a passage to read it here. Its text is served from the edition you
+                      choose, and clicking a word opens that word&rsquo;s stored lexical data.
+                    </p>
+                  </div>
                 </CardContent>
               </Card>
             )}
@@ -703,53 +647,6 @@ export function InteractiveResultsPanel({ initialQuery, verseReference }: Props)
                       </div>
                     </div>
 
-                    {/* Cross-References */}
-                    <div className="space-y-3">
-                      <h4 className="text-sm font-semibold flex items-center gap-2">
-                        <Book className="h-4 w-4 text-accent" />
-                        Cross-References
-                      </h4>
-                      <div className="space-y-2">
-                        <div className="flex items-start gap-2 text-sm group cursor-pointer">
-                          <ChevronRight className="h-4 w-4 text-accent mt-0.5 flex-shrink-0" />
-                          <div>
-                            <span className="font-medium group-hover:text-accent transition-colors">Genesis 1:1</span>
-                            <p className="text-muted-foreground text-xs mt-1">Creation through divine speech</p>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-2 text-sm group cursor-pointer">
-                          <ChevronRight className="h-4 w-4 text-accent mt-0.5 flex-shrink-0" />
-                          <div>
-                            <span className="font-medium group-hover:text-accent transition-colors">Psalm 33:6</span>
-                            <p className="text-muted-foreground text-xs mt-1">By the word of the LORD</p>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-2 text-sm group cursor-pointer">
-                          <ChevronRight className="h-4 w-4 text-accent mt-0.5 flex-shrink-0" />
-                          <div>
-                            <span className="font-medium group-hover:text-accent transition-colors">Hebrews 1:1-3</span>
-                            <p className="text-muted-foreground text-xs mt-1">God has spoken by his Son</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Commentary */}
-                    <div className="space-y-3">
-                      <h4 className="text-sm font-semibold flex items-center gap-2">
-                        <History className="h-4 w-4 text-accent" />
-                        Historical Insight
-                      </h4>
-                      <div className="bg-muted/50 p-4 rounded-lg border border-border">
-                        <p className="text-sm leading-relaxed text-muted-foreground italic">
-                          "The Logos is not merely God's utterance, but God's very self-expression, the divine reason
-                          incarnate. John bridges Greek philosophy and Hebrew revelation."
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-3">
-                          — Augustine of Hippo, <span className="italic">Tractates on John</span>
-                        </p>
-                      </div>
-                    </div>
                     <div>
                       <button
                         className="text-xs underline text-accent"

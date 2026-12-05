@@ -326,31 +326,18 @@ Maintain theological accuracy and pastoral warmth across all formats.`;
       }
     }
     
-    return posts.length > 0 ? posts : ['Content extracted from sermon', 'Key takeaway', 'Application point', 'Scripture reminder', 'Encouragement'];
+    // No fallback list: placeholders such as "Key takeaway" are not posts the
+    // model wrote. An empty list is rendered as an honest empty state.
+    return posts;
   }
 
   private generateDefaultShowNotes(topic: string, duration: string): string {
+    // This used to return bracketed placeholders ("[Scripture references will
+    // be added]") that were rendered as if they were the episode's notes. The
+    // honest fallback is a notice, not invented notes.
     return `## Show Notes: ${topic}
 
-**Episode Duration:** ${duration} minutes
-
-### Key Points
-- Main point 1
-- Main point 2
-- Main point 3
-
-### Scripture References
-- [Scripture references will be added]
-
-### Resources
-- [Resources will be added]
-
-### Next Steps
-- [Action items for listeners]
-
-### Connect
-- [Social media links]
-- [Website/contact info]`;
+The script was generated, but no show-notes section came back with it. The requested run time was ${duration} minutes; the script on the other tab is the complete output.`;
   }
 
   /**
