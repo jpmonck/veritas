@@ -24,7 +24,20 @@ const LANGUAGES: { id: Language; label: string }[] = [
   { id: 'latin', label: 'Latin' },
 ]
 
+const LANGUAGE_LABELS: Record<Language, string> = {
+  greek: 'Greek',
+  hebrew: 'Hebrew',
+  aramaic: 'Aramaic',
+  latin: 'Latin',
+}
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+
+/** One language's page of an entry search. Mirrors the API's `groups`. */
+export interface LexiconResultGroup {
+  language: Language
+  words: LexiconEntry[]
+}
 
 export function LexiconBrowser() {
   const router = useRouter()
@@ -36,7 +49,13 @@ export function LexiconBrowser() {
   const queryParam = params.get('q') || ''
 
   const [draft, setDraft] = useState(queryParam)
-  const [words, setWords] = useState<LexiconEntry[]>([])
+  const [groups, setGroups] = useState<LexiconResultGroup[]>([])
+  // Which languages the search actually read. The empty state names them, so
+  // it never says "nothing anywhere" when a script rule skipped a language.
+  const [searched, setSearched] = useState<Language[]>([language])
+  const [failed, setFailed] = useState<Language[]>([])
+  // The cap the server applied to the languages that were not selected.
+  const [otherLimit, setOtherLimit] = useState<number | undefined>(undefined)
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -65,11 +84,32 @@ export function LexiconBrowser() {
       const data = await response.json()
       if (!response.ok) {
         setError(data.error || 'The lexicon could not be read')
-        if (!append) setWords([])
+        if (!append) setGroups([])
         return
       }
       const page = (data.words || []) as LexiconEntry[]
-      setWords((current) => (append ? [...current, ...page] : page))
+      if (append) {
+        // A continuation pages the selected language only; the other groups
+        // stay as the first page left them.
+        setGroups((current) =>
+          current.map((group) =>
+            group.language === language ? { ...group, words: [...group.words, ...page] } : group,
+          ),
+        )
+      } else {
+        const next: LexiconResultGroup[] =
+          Array.isArray(data.groups) && data.groups.length > 0
+            ? (data.groups as LexiconResultGroup[])
+            : [{ language, words: page }]
+        setGroups(next)
+        setSearched(
+          Array.isArray(data.searched) && data.searched.length > 0
+            ? (data.searched as Language[])
+            : [language],
+        )
+        setFailed(Array.isArray(data.failed) ? (data.failed as Language[]) : [])
+        setOtherLimit(typeof data.otherLimit === 'number' ? data.otherLimit : undefined)
+      }
       setOffset(nextOffset)
       setHasMore(page.length >= 40)
     } catch {
@@ -102,7 +142,7 @@ export function LexiconBrowser() {
             A rough spelling of the sound is enough, such as hesed, ah-gah-pay, or theh-os. A prefixed spelling works too: bereshit finds{' '}
             <OriginalLanguageText text="רֵאשִׁית" /> (H7225){' '}
             and names the preposition <OriginalLanguageText text="בְּ" /> the token carries, without pretending the fused form is its own word.{' '}
-            Latin is the Clementine Vulgate. Every form it prints can be looked up here; the 40 curated headwords carry a Veritas gloss, and an uncurated form shows its recorded occurrences and, where Whitaker’s Words reads the spelling, that dictionary’s lemma, parse and gloss. Latin has no Strong’s numbers. Psalm numbers in that edition follow the Greek.
+            A typed word is searched in every language that can spell it, so a Latin form is found even while Greek is selected. Latin is the Clementine Vulgate. Every form it prints can be looked up here; the 40 curated headwords carry a Veritas gloss, and an uncurated form shows its recorded occurrences and, where Whitaker’s Words reads the spelling, that dictionary’s lemma, parse and gloss. Latin has no Strong’s numbers. Psalm numbers in that edition follow the Greek.
           </p>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Two or more words are read as a phrase: the verses where those words are consecutive tokens, in that
@@ -117,7 +157,10 @@ export function LexiconBrowser() {
                 type="button"
                 size="sm"
                 variant={language === item.id ? 'default' : 'outline'}
-                onClick={() => push({ language: item.id })}
+                // Keep a typed word when the reader changes language: the
+                // cross-language list says "also in Latin", and this is the
+                // click that follows it.
+                onClick={() => push({ language: item.id, q: queryParam || undefined })}
               >
                 {item.label}
               </Button>
@@ -173,61 +216,174 @@ export function LexiconBrowser() {
           {queryParam ? `Results for “${queryParam}”` : letter ? `Transliterations starting with ${letter}` : 'Most frequent'}
         </p>
 
-        {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
-
-        <ul className="mt-3 divide-y divide-border/60 border-y border-border/60">
-          {words.map((word) => (
-            <li key={`${word.language}-${word.strongsNumber}`}>
-              <Link href={lexiconEntryHref(word.strongsNumber, word.language)} className="block py-4 hover:bg-muted/40">
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="font-serif text-2xl leading-none" {...scriptProps(word.language)}>{word.lemma}</span>
-                  {word.language !== 'latin' && (
-                    <span className="shrink-0 text-xs text-muted-foreground">{word.strongsNumber}</span>
-                  )}
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {[word.transliteration, word.phonetic ? `/${word.phonetic}/` : '', word.partOfSpeech, word.frequency ? `${word.frequency.toLocaleString('en-US')}×` : '']
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed">
-                  {word.definition ? (
-                    <OriginalLanguageText text={clip(word.definition, 180)} />
-                  ) : word.latin && word.latin.readings[0] ? (
-                    <>
-                      <OriginalLanguageText text={clip(word.latin.readings[0].gloss, 180)} />
-                      <span className="ml-1 text-xs text-muted-foreground">&mdash; Whitaker&rsquo;s Words</span>
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">
-                      No published definition is imported for this form.
-                    </span>
-                  )}
-                </p>
-              </Link>
-              {word.match ? <FusedMatch entry={word} match={word.match} /> : null}
-            </li>
-          ))}
-        </ul>
-
-        {!loading && words.length === 0 && !error && !phraseQuery && (
-          <p className="mt-6 text-sm text-muted-foreground">
-            {language === 'latin'
-              ? 'No attested Clementine form matched. The Latin index holds every form the Vulgate prints; try the spelling as it appears in the text.'
-              : 'No entry matched. Try another spelling of the sound, a Strong’s number, or the other language.'}
-          </p>
-        )}
-        {loading && <p className="mt-4 text-sm text-muted-foreground">Opening the lexicon…</p>}
-        {hasMore && !loading && (
-          <div className="mt-4">
-            <Button type="button" variant="outline" onClick={() => load(offset + 40, true)}>
-              More entries
-            </Button>
-          </div>
-        )}
+        <LexiconSearchResults
+          language={language}
+          query={queryParam}
+          phraseQuery={Boolean(phraseQuery)}
+          groups={groups}
+          searched={searched}
+          failed={failed}
+          otherLimit={otherLimit}
+          loading={loading}
+          error={error}
+          hasMore={hasMore}
+          onMore={() => load(offset + 40, true)}
+        />
       </div>
     </div>
   )
+}
+
+/**
+ * The entry results, grouped by the language each one actually came from.
+ *
+ * A typed word searches every language the script leaves possible, so one
+ * query can have a Greek answer and a Hebrew one. They are never merged into
+ * one ranked list — the corpora are not comparable, and a reader must know
+ * which language a lemma belongs to. The selected language's group leads; the
+ * others follow under their own heading.
+ *
+ * The notice is the load-bearing part of the zero-result fallback: when the
+ * selected language had no match, the reader is told so plainly, and told which
+ * language the matches below came from. Nothing is silently moved.
+ *
+ * Exported separately from the browser so a server render can pin the labels,
+ * the notice and the entry hrefs without a browser.
+ */
+export function LexiconSearchResults({
+  language,
+  query,
+  phraseQuery = false,
+  groups,
+  searched,
+  failed = [],
+  otherLimit,
+  loading,
+  error,
+  hasMore,
+  onMore,
+}: {
+  language: Language
+  query: string
+  /** A two-word query renders its own phrase panel; the entry list is extra. */
+  phraseQuery?: boolean
+  groups: LexiconResultGroup[]
+  searched: Language[]
+  failed?: Language[]
+  otherLimit?: number
+  loading: boolean
+  error: string | null
+  hasMore: boolean
+  onMore: () => void
+}) {
+  const visible = groups.filter((group) => group.words.length > 0)
+  const selectedWords = groups.find((group) => group.language === language)?.words ?? []
+  // A language that could not be read did not "have no match"; never say it did.
+  const selectedMissed =
+    Boolean(query) && selectedWords.length === 0 && visible.length > 0 && !failed.includes(language)
+  const showHeadings = visible.length > 1 || selectedMissed
+  const languagesRead = searched.length > 0 ? searched : [language]
+
+  return (
+    <>
+      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+
+      {selectedMissed && (
+        <p
+          role="status"
+          className="mt-4 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-sm leading-relaxed"
+        >
+          No {LANGUAGE_LABELS[language]} entry matched “{query}”.{' '}
+          {visible.length === 1 ? 'The match is in' : 'Matches are in'}{' '}
+          {formatLanguages(visible.map((group) => group.language))}.
+        </p>
+      )}
+
+      {visible.length > 1 && otherLimit ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Each other language shows up to {otherLimit} matches.
+        </p>
+      ) : null}
+
+      {failed.length > 0 && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {failed.length === 1
+            ? `The ${LANGUAGE_LABELS[failed[0]]} catalogue could not be read, so its entries are not listed here.`
+            : `The ${formatLanguages(failed)} catalogues could not be read, so their entries are not listed here.`}
+        </p>
+      )}
+
+      {visible.map((group) => (
+        <section key={group.language} className="mt-3" aria-label={`${LANGUAGE_LABELS[group.language]} results`}>
+          {showHeadings ? (
+            <h2 className="mt-4 text-xs uppercase tracking-wide text-muted-foreground">
+              {LANGUAGE_LABELS[group.language]}
+            </h2>
+          ) : null}
+          <ul className="mt-3 divide-y divide-border/60 border-y border-border/60">
+            {group.words.map((word) => (
+              <li key={`${word.language}-${word.strongsNumber}`}>
+                <Link href={lexiconEntryHref(word.strongsNumber, word.language)} className="block py-4 hover:bg-muted/40">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="font-serif text-2xl leading-none" {...scriptProps(word.language)}>{word.lemma}</span>
+                    {word.language !== 'latin' && (
+                      <span className="shrink-0 text-xs text-muted-foreground">{word.strongsNumber}</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {[word.transliteration, word.phonetic ? `/${word.phonetic}/` : '', word.partOfSpeech, word.frequency ? `${word.frequency.toLocaleString('en-US')}×` : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed">
+                    {word.definition ? (
+                      <OriginalLanguageText text={clip(word.definition, 180)} />
+                    ) : word.latin && word.latin.readings[0] ? (
+                      <>
+                        <OriginalLanguageText text={clip(word.latin.readings[0].gloss, 180)} />
+                        <span className="ml-1 text-xs text-muted-foreground">&mdash; Whitaker&rsquo;s Words</span>
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        No published definition is imported for this form.
+                      </span>
+                    )}
+                  </p>
+                </Link>
+                {word.match ? <FusedMatch entry={word} match={word.match} /> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {!loading && visible.length === 0 && !error && !phraseQuery && (
+        <p className="mt-6 text-sm text-muted-foreground">
+          {query
+            ? failed.length > 0
+              ? `No entry matched “${query}” in the languages that could be read.`
+              : `No entry in ${formatLanguages(languagesRead)} matched “${query}”. Try another spelling of the sound, a Strong’s number, or another language.`
+            : language === 'latin'
+              ? 'No attested Clementine form matched. The Latin index holds every form the Vulgate prints; try the spelling as it appears in the text.'
+              : 'No entry matched. Try another spelling of the sound, a Strong’s number, or the other language.'}
+        </p>
+      )}
+      {loading && <p className="mt-4 text-sm text-muted-foreground">Opening the lexicon…</p>}
+      {hasMore && !loading && (
+        <div className="mt-4">
+          <Button type="button" variant="outline" onClick={onMore}>
+            More entries
+          </Button>
+        </div>
+      )}
+    </>
+  )
+}
+
+function formatLanguages(languages: Language[]): string {
+  const labels = languages.map((language) => LANGUAGE_LABELS[language] ?? language)
+  if (labels.length <= 1) return labels[0] ?? ''
+  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
 }
 
 function clip(text: string, max: number): string {

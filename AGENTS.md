@@ -771,6 +771,38 @@ servable, page title `L11326 laudem — Clementine Vulgate form | Veritas Latin
 Lexicon`. Evidence: `tests/latin/lexicon-entry.test.ts`,
 `tests/seo/lexicon-index.test.ts`, `tests/seo/lexicon-metadata.test.ts`.
 
+**Dated correction, 2026-12-05, one search box searches four lexica (after the
+paragraph above).** The paragraph above fixed the Latin *service*; it did not fix
+the reader's path, because `/api/lexicon` read one language and defaulted to
+`greek`, so `/lexicon?q=Laudem` searched Greek and answered nothing while the
+Latin scan found `laudem`, `laudes`, `laude`, `laudet`. A typed `q` now fans out
+through `searchLexiconAcrossLanguages` (`lib/services/lexicon-cross-language.ts`)
+when `offset` is 0: the selected language is read at the page size (40) and the
+languages the script leaves possible at `OTHER_LANGUAGE_LIMIT` (10), in parallel,
+and the response carries `groups` in display order plus `searched`, `failed` and
+`crossLanguage`. `words` remains the selected group, so a caller that reads one
+language's page still gets one language, never a mixed list. The script rule is
+`candidateSearchLanguages`: Hebrew script → Hebrew and Aramaic (shared square
+script); Greek script → Greek only; `H…`/`A…`/`G…`/`L…` → that numbering's
+corpora; a Latin spelling of two characters or more → all four, because it is
+also a Greek or Hebrew transliteration; a bare numeral, one character or any
+other script → the selected language only. The selected language is always read
+first even when the script says it cannot match, because the notice it produces
+("no Greek entry matched") must be true. Latin is deferred unless the reader
+selected it: the three Strong's lexica are read first and the 46,255-form Latin
+scan runs only when all three miss, so a query the Strong's lexica answer costs
+**814–826 ms** and `Laudem` costs **2,126–2,151 ms** (measured 2026-12-05, warm
+process), the same price selecting Latin already charged. A letter window and
+every `offset > 0` page still call `searchLexiconCatalog` for one language: a
+browse window has no cross-language meaning. `components/lexicon-browser.tsx`
+renders one section per language under a heading when more than one matched,
+states the miss plainly (`No Greek entry matched “Laudem”. The match is in
+Latin.`), distinguishes a failed read from a miss, and keeps every entry href on
+`lexiconEntryHref`, so no query string is emitted, the sitemap is unchanged at
+29,151, and uncurated Latin pages stay `noindex, follow`. Evidence:
+`tests/services/lexicon-cross-language.test.ts` (11 tests) and
+`tests/components/lexicon-cross-language-results.test.ts` (11).
+
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,
