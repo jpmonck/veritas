@@ -803,6 +803,56 @@ Latin.`), distinguishes a failed read from a miss, and keeps every entry href on
 `tests/services/lexicon-cross-language.test.ts` (11 tests) and
 `tests/components/lexicon-cross-language-results.test.ts` (11).
 
+**Dated correction, 2026-12-05, the word pointer on `/search` and a Latin scan
+that costs one pass (after the paragraph above).** Two additions, both measured
+on the tree that follows `abd1969`.
+
+*`/search` points a single typed word at its entry.* The fan-out above fixed
+`/lexicon`; `/search` still answered a bare word with the passage panel's empty
+state, so `Laudem` from the main search box showed nothing about the word.
+`components/search-lexicon-pointer.tsx` now renders an "In the lexicon" card for
+a single-token query only. The gate is `isSingleWordQuery` on the **normalised**
+query (`lib/lexicon/query.ts`, which `lexicon-catalog.ts` re-exports), so
+`love,joy` — two tokens after normalisation — is not treated as one word, and a
+whitespace query returns `null` before any state or effect, which is what keeps
+a passage search byte-identical. The read is one client request to
+`GET /api/lexicon/word?q=` (offset 0, `preferred: 'greek'`, `limit: 3`) that
+calls `searchLexiconAcrossLanguages`; it is a sibling of the research request,
+never in its path, so a slow Latin scan cannot delay an `/api/research` answer.
+`lib/services/lexicon-word-pointer.ts` is the pure mapping to at most
+`WORD_POINTER_LIMIT = 3` matches and `app/api/lexicon/word/route.ts` owns the
+read. Latin matches print no Strong's number (the `L####` id is an address, not
+a numeral), an uncurated form is labelled uncurated with its Whitaker's Words
+reading as the only gloss, and a miss names the languages actually searched
+with a GET form to `/lexicon` — not a `?q=` anchor — so
+`tests/seo/lexicon-query-strings.test.ts` stays green with its empty allowlist.
+`/api` is disallowed in `app/robots.ts`, so the pointer route is not crawlable
+and no URL moved: the sitemap is unchanged at 29,151.
+
+*The Latin scan is precomputed, and the ranking is unchanged by measurement.*
+`rank()` in `lib/services/latin-lexicon.ts` used to call `soundKey()` on every
+record's lemma and transliteration inside the per-query pass — roughly 92,000
+`NFD`-and-regex folds for one search — so a `Laudem` lookup paid ~1.4 s in the
+scan and a no-match query ~2.3 s. `rankIndex()` now builds the query-independent
+half once (`lemmaSound`, `translitSound`, `phoneticSound`, lowercased id/lemma/
+transliteration/definition, and the head sentence as a `|`-wrapped string), and
+`bestSoundKeyDistance` (`lib/services/phonetic-match.ts`) takes the stored keys
+directly instead of re-deriving them per comparison. `entries()` and
+`curatedEntries()` are memoised, `getLatinLexiconEntry` reads an id `Map`, and
+the no-query branch sorts a copy (`frequencyOrder()`) rather than the shared
+`entries()` array in place — the old in-place sort was a latent bug that could
+reorder the array under a concurrent caller. **Do not change the ranking rules,
+the `rank < 9` cutoff, the curated-first tiebreak or the order** without
+re-measuring: the change was accepted only because 15 queries (`Laudem`,
+`laud`, `verbum`, `the`, `xyzzy`, `zzzzqqq`, `a`, `x`, …) and both browse
+windows returned identical id sequences against a from-scratch reimplementation
+of the old `rank`. Measured in-process after the change: `Laudem` 27 ms,
+`zzzzqqq` 4 ms, `letter=a` 2 ms, `getLatinLexiconEntry` 1 ms; end to end
+through `searchLexiconAcrossLanguages`, `Laudem` **3,510 → 852 ms**,
+`zzzzqqq` **3,855 → 821 ms**, and `love` unchanged at 853 ms. The worst case is
+now bounded by the three Strong's lexica (~0.82 s), not by the 46,255-form
+corpus.
+
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,
