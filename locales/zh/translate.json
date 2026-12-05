@@ -17,7 +17,7 @@
   "translate.source.coverageIncomplete": "本节存储的原文不完整;下列词语是已记录的部分。",
   "translate.source.latinHoverNote": "Hover any word for the dictionary lemma it belongs to. Lemmas and senses: Whitaker’s Words (public domain). Latin has no Strong’s number, so a word cannot be traced across the canon the way a Greek or Hebrew chip can, and the readings are context-free — the first is the commonest reading in the Vulgate, not necessarily this verse’s.",
   "translate.source.latinHoverSyncope": "Read as a syncopated perfect: the stem’s v is dropped in this form.",
-  "translate.source.latinHoverPrefix": "Reached by removing a prefix, which is the reading Whitaker’s Words calls right about 75% of the time.",
+  "translate.source.latinHoverPrefix": "Reached by removing a prefix; this is one reading, and the alternatives are listed below.",
   "translate.source.latinHoverAttached": "This form carries an attached particle or suffix; the entry is for the word it is attached to.",
   "translate.source.latinHoverNoStrongs": "no Strong’s number",
   "translate.gloss.heading": "有据可查的词典释义",
