@@ -4,6 +4,7 @@ import type { WordStudyEntry } from '@/lib/word-study/entry'
 import {
   buildWordStudyJson,
   buildWordStudyMarkdown,
+  isWordStudyExportFormat,
   WORD_STUDY_EXPORT_NOTICE,
   wordStudyExportContent,
   wordStudyExportFilename,
@@ -95,5 +96,14 @@ describe('word study export', () => {
   it('dispatches to the requested format', () => {
     expect(wordStudyExportContent('json', [ENTRY], EXPORTED_AT).trimStart().startsWith('{')).toBe(true)
     expect(wordStudyExportContent('markdown', [ENTRY], EXPORTED_AT).startsWith('# My word study')).toBe(true)
+  })
+
+  it('accepts only the two formats the route serves', () => {
+    // `/docs/exporting-research` once advertised a PDF export. The route's
+    // guard is the boundary: markdown and json, nothing else.
+    expect(isWordStudyExportFormat('markdown')).toBe(true)
+    expect(isWordStudyExportFormat('json')).toBe(true)
+    expect(isWordStudyExportFormat('pdf')).toBe(false)
+    expect(isWordStudyExportFormat('docx')).toBe(false)
   })
 })

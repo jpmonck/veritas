@@ -242,14 +242,14 @@ User: "Show me how John 1:14 connects to the Nicene Creed"
     {
       "author": "Augustine of Hippo",
       "work": "Tractates on John",
-      "quote": "The Logos is not merely God's utterance, but God's very self-expression, the divine reason incarnate. John bridges Greek philosophy and Hebrew revelation.",
+      "quote": "Consider God Himself born of men: \"And the Word was made flesh, and dwelt among us.\"",
       "era": "Early Church (4th-5th century)",
       "relevance": 0.95
     },
     {
       "author": "John Calvin",
       "work": "Commentary on John",
-      "quote": "By calling the Son of God 'the Word,' he means that he is the eternal Wisdom of God...",
+      "quote": "If we are not at liberty to conceive of God without his wisdom, it must be acknowledged that we ought not to seek the origin of the Speech any where else than in the Eternal Wisdom of God.",
       "era": "Reformation (16th century)",
       "relevance": 0.92
     }

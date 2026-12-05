@@ -1,20 +1,20 @@
 # Word Studies & Semantic Analysis
 
-Unlock deeper biblical understanding through original language analysis, semantic networks, and word connections across Scripture.
+Unlock deeper biblical understanding through original-language analysis, stored lexical senses, and the cross-references a passage actually has.
 
 ## Advanced Features
 
-Our word study and semantic analysis tools help you explore the original Greek and Hebrew texts, discover semantic connections between words, and understand how biblical concepts develop across Scripture.
+These tools help you read the original Greek and Hebrew texts, see the lexicon's own definitions and semantic domains, and follow a passage's stored cross-references without guessing at the connections.
 
 ## Accessing Word Studies
 
 ### From Search Results
 
-Click the **"Word Studies"** button in any search result to see original language analysis. The button appears in the Source Explorer panel when viewing any passage.
+Search for a passage, then click any underlined word in the passage text. The right-hand panel opens that word's stored lexical data: the original-language word, its transliteration, its Strong's number and the definition the lexicon supplies. The same panel loads the passage's historical, systematic and original-language sections as separate reads, and each section names the source it came from.
 
 ### In Exegesis Lab
 
-Word studies are automatically integrated into detailed exegetical analysis. When you run an exegesis on a passage, word studies appear alongside grammatical and theological analysis.
+When you run an exegesis on a passage, its original-language words, parsing and stored semantic domains appear alongside the grammatical and theological analysis.
 
 ## What You'll Discover
 
@@ -27,10 +27,9 @@ Word studies are automatically integrated into detailed exegetical analysis. Whe
 
 ### Semantic Connections
 
-- **Related words and concepts** - Discover words that share meaning or theological significance
-- **Thematic development** - Trace how concepts develop across books and testaments
-- **Semantic similarity scoring** - Understand how closely related passages are thematically
-- **Cross-reference strength indicators** - See which connections are strongest
+- **Cross-references with provenance** - The Cross-References tab shows the stored cross-references for a passage, each with its stored strength and whether it is verified; an unverified lead is labelled as a hypothesis, not evidence
+- **Thematic maps** - The Semantic Map tab plots stored cross-references and marks unverified machine-generated leads as unverified
+- **Lexicon semantic domains** - Each word page prints the domain labels the imported lexicon actually stores for that entry
 
 ## Example: Studying "Logos" in John 1:1
 
@@ -38,7 +37,7 @@ Word studies are automatically integrated into detailed exegetical analysis. Whe
 **λόγος (logos)** - Strong's G3056
 
 ### Definition
-"word, speech, discourse, reason" - Found in 330 verses throughout Scripture
+"word, speech, discourse, reason" - the stored Greek New Testament has 332 occurrences of G3056 across 318 verses
 
 ### Key References
 - John 1:1 - "In the beginning was the Word"
@@ -46,8 +45,8 @@ Word studies are automatically integrated into detailed exegetical analysis. Whe
 - 1 John 1:1 - "concerning the Word of life"
 - Revelation 19:13 - "He is called The Word of God"
 
-### Semantic Network
-Connected to related concepts:
+### Related Greek Terms
+These are illustrative lexical neighbours, not a computed network:
 - **ῥῆμα (rhema)** - spoken word, utterance
 - **σοφία (sophia)** - wisdom
 - **φωνή (phone)** - voice, sound
@@ -58,29 +57,26 @@ The word "logos" in John 1:1 connects Greek philosophy with Hebrew revelation, i
 ## How to Use Word Studies
 
 1. **Search for a passage** - Type any Bible verse or reference
-2. **Open Word Studies** - Click the "Word Studies" button in the Source Explorer
-3. **Explore connections** - Click on any word card to expand and see:
-   - All biblical references
-   - Semantic similarity scores
-   - Related words and concepts
-4. **Trace themes** - Use semantic networks to discover how words connect across Scripture
+2. **Open a word** - Click any underlined word in the passage text; the right-hand panel shows its stored lexical data
+3. **Read the sections** - The panel loads the passage's historical, systematic and original-language notes separately, and each names its source
+4. **Compare** - Open the lexicon entry for the Strong's number to read the imported reference works and the counts computed over the stored tokens
 
 ## Semantic Analysis Features
 
-Our semantic analysis goes beyond simple word matching to discover:
+The semantic surfaces are separate from the word page and each states its own provenance:
 
 - **Thematic clusters** - Groups of verses that share theological themes
 - **Conceptual development** - How ideas evolve from Old to New Testament
 - **Intertextual connections** - Links between passages that may not share exact words
-- **Cross-reference strength** - Scoring that shows how closely related passages are
+- **Cross-reference strength** - The stored strength label on a cross-reference, not a computed score
 
 ## Tips for Effective Word Studies
 
 ### Start Broad, Then Narrow
 1. Begin with a passage search to see all significant words
 2. Select the most theologically important words
-3. Explore their semantic networks to find related concepts
-4. Trace how these concepts develop across Scripture
+3. Explore each word's lexicon senses and semantic domains
+4. Trace how these words are used across Scripture
 
 ### Look for Patterns
 - Words that appear frequently often indicate key theological concepts
