@@ -399,6 +399,10 @@ let attested: LatinAttestedForm[] | null = null
  * several rows — `sum` appears six times). The merged row keeps the highest
  * recorded count and the first example, so the card never shows one spelling
  * twice with two different counts.
+ *
+ * The array is memoised and returned directly, so callers must treat it as
+ * read-only. Sorting it in place would reorder every later call — the exact
+ * hazard `searchLatinLexicon`'s no-query branch had until it sorted a copy.
  */
 export function latinAttestedForms(): LatinAttestedForm[] {
   if (attested) return attested
