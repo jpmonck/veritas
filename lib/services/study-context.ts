@@ -40,10 +40,12 @@ export { STUDY_VERSIONS, type StudyVersion }
 /**
  * Every mode the Ask surface can store. `general` is the ordinary-reader
  * default and never builds a packet: it retrieves through tool calls and is
- * answered by `lib/services/general-chat.ts`. The other three are the
- * evidence-dense modes and keep the packet-primed behaviour unchanged.
+ * answered by `lib/services/general-chat.ts`. The three packet modes keep the
+ * packet-primed behaviour unchanged. `exegete` is the evidence-list mode: it
+ * proposes categories, reads every reference in one batch, and stores a
+ * verified table under `metadata.exegesis` (`lib/services/exegesis.ts`).
  */
-export const STUDY_MODES = ['general', 'study', 'prepare', 'language'] as const
+export const STUDY_MODES = ['general', 'study', 'prepare', 'language', 'exegete'] as const
 export type StudyMode = (typeof STUDY_MODES)[number]
 
 /** The modes that answer from a `StudyPacket`; `general` is excluded. */
