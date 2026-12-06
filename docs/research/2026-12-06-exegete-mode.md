@@ -6,6 +6,36 @@ from this worktree, one question per process, with the tree state and file
 shasums printed at the moment of each run. The reproduction commands are in
 §7. No product code was changed; no migration was applied.
 
+**Dated correction, 2026-12-06, after the design was accepted.** Two findings
+below were acted on the same day, and the text that follows is the measurement
+that justified them, not a description of the current tree:
+
+- **The verifier now refuses `verified` with an unchecked tail.** The defect the
+  "short answer" calls the most important thing to fix — 24 of 34 references
+  checked and `status: 'verified'` anyway — was closed in `7c4068d` on main,
+  before the mode was built. `verifyGeneralAnswer` extracts every claim first,
+  counts those past the 24/16 caps in `unchecked`, and returns `verified` only
+  when `unverified` **and** both `unchecked` counts are zero. The caps are
+  unchanged and remain a cost bound. §5's "the `status` must be changed so that
+  an unchecked row cannot produce `verified`" is therefore **already done**, not
+  pending; the Exegete table still stops being prose, because a structural
+  table is the better answer, not because the verifier is dishonest.
+- **`fulfillment` is now vacant: 0 rows, not six.** The six generated rows
+  (§2.1) were reclassified to `thematic` without data loss on 2026-12-06, and
+  the generator can no longer emit the type at all — `fulfillment` is reserved
+  for `source = 'curated'` rows and a model that claims it is stored `thematic`
+  with its reason in `notes`. The cause was also removed: `getCrossReferences`
+  used to persist every generated row from a read, so page views and crawls
+  mutated the corpus; that split landed in `8a45e5e`. Measured after both
+  changes: `fulfillment` **0**, `source = 'curated'` **0**, `cross_references`
+  **341,057**. Evidence: `docs/audits/2026-12-06-fulfillment-connection-type.md`
+  and `tests/services/cross-reference-read-no-write.test.ts`.
+
+The consequence for this design is unchanged and slightly stronger: the corpus
+sources the checklist's **text and pairings**, but it encodes no
+prophecy → fulfilment relation, so a curated index is required rather than a
+query.
+
 ## The short answer
 
 - **The feature is worth building, but not as "general mode with a bigger
