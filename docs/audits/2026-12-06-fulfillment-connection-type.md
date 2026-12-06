@@ -117,6 +117,18 @@ been stored only on the duplicate (measured after the write — `John 10:11`,
 A second `--apply` reports `nothing to do: no fulfilment rows remain`, so the
 script is idempotent.
 
+**The type is now vacant, and that is the correct state rather than a gap.**
+Measured after the write: `connection_type = 'fulfillment'` is **0** rows and
+`source = 'curated'` is **0** rows. The curated block's genuine fulfilments are
+held in code, not in the table, and the connections themselves are present under
+`thematic`: `Isaiah 53:5 → 1 Peter 2:24-25` and `Revelation 21:4 → Isaiah 25:8`
+both read `openbible/thematic`. So nothing a reader can see was lost, and the
+type is empty because no curated row has ever been persisted — which the
+read-no-longer-writes change keeps true, since a request may not write. An
+operator wanting `fulfillment` populated must write the curated pairs through an
+explicit, authenticated path (`source = 'curated'`), not expect the generator to
+produce them.
+
 One row (John 3:16 → Revelation 21:4) has no `thematic` counterpart and is
 reclassified in place. The other five cannot be: `cross_references` has
 `UNIQUE (source_reference, target_reference, connection_type)`, and each pair
