@@ -25,7 +25,7 @@ crawl in §2.1 — because the fixes were never deployed.
 | `POST /api/chat` | six turns: `general` × 3 (a passage, no scriptural subject, a book that does not exist), `study` (John 1:14), `prepare` ("a short sermon on the prodigal son"), `language` (hesed) | JSON reply, `metadata.verification`, packet and note |
 | `/search` | a single word, a phrase, a passage, a nonsense string; each research tab | panel HTML, pointer card, notices |
 | `/search` → Historical Timeline | `John 3:16` | 4-era JSON, per-era quotes and summaries |
-| `/education/*` | all 3,102 course and lesson URLs the sitemap advertises | HTTP status, every emitted `href` |
+| `/education/*` | all 3,101 course and lesson URLs the sitemap advertises | HTTP status, every emitted `href` |
 | `/read`, `/word/read` | Genesis 51, Hezekiah 1, John 1, Psalms 23 | HTTP status, rendered header and panel |
 | `/lexicon/*` | a browse window, an Aramaic entry, an uncurated Latin form, the cross-language `q` | entry HTML, metadata |
 | `/translate`, `/create`, `/community` | each tab / control that claims an action | rendered control, handler |
@@ -45,15 +45,15 @@ or a misleading non-answer, **low** means a rough edge.
 **URLs.** `/education/greek`, `/education/greek/alphabet`, and every other
 course and lesson the sitemap advertises.
 
-**Input.** Fetch all 3,102 education URLs from `www.veritasapp.au` and extract
+**Input.** Fetch all 3,101 education URLs from `www.veritasapp.au` and extract
 every `href`.
 
-**Observed.** 24,811 query-bearing hrefs across those pages: **21,713**
-`href="/education/<course>?stage=<id>"` and **3,098**
+**Observed.** 24,819 query-bearing hrefs across those pages: **21,720**
+`href="/education/<course>?stage=<id>"` and **3,099**
 `href="/word/read?book=<book>&chapter=<n>"`. The pages are server-identical for
 every stage — the stage only decides which `<details>` is open — and each
 course page already declares the plain course URL canonical, so every one of
-the 21,713 was submitted to Google as a duplicate that claims nothing. The
+the 21,720 was submitted to Google as a duplicate that claims nothing. The
 reader family is the one `AGENTS.md` said was converted on 2026-11-24; that
 pass converted `chapter-passage.tsx` and did not reach
 `components/language-course/*`.
@@ -80,14 +80,14 @@ calls `preventDefault` before a bubbling listener sees the event), and
 clicking a stage link expands its `<details>`; a stage with no JavaScript still
 opens from its summary.
 
-**Measured after.** 3,102 pages, all HTTP 200, **0** query-bearing hrefs, 12
+**Measured after.** 3,101 pages, all HTTP 200, **0** query-bearing hrefs, 12
 stage fragments and 1 reader GET form on each course home. Sitemap unchanged at
 **29,151** `<loc>`, 0 with a query, 4,844,499 bytes, md5
 `48751bd144377d95f76a940a220f4451`.
 
 **Test.** `tests/language-courses/education-links.test.ts` renders `CourseHome`
 and sample `LessonView`s and fails on any `href` containing `?`; it reports
-24,811 failures' worth of hrefs before the change (the rendered per-course
+24,819 failures' worth of hrefs before the change (the rendered per-course
 counts) and none after. `stagePath` and `stageElementId` are pinned
 separately.
 
@@ -291,3 +291,30 @@ the 60 errors is in a changed file.
   to see whether a second turn plans differently.
 - **No load or latency claims.** The 12.7 s and 11.5 s above are single
   observations, not matched comparisons.
+
+## 7. Correction, 2026-12-06: the first draft's crawl figures were partial
+
+The first draft of §2.1 (and the commit and backlog text written from it) quoted
+**24,811** query hrefs — 21,713 `?stage=` and 3,098 `/word/read?` — across
+**3,102** education URLs. Re-reading the crawl's own output file
+(`/tmp/edu-q-urls.txt`, 1,154,259 bytes) gives **24,819** lines: **21,720**
+`?stage=` and **3,099** `/word/read?` over **3,101** URLs, which is also the
+sitemap's education count (`grep -c '/education/' sitemap.xml` → 3,101). The
+first figures came from an earlier, partial pass and were carried forward
+without re-reading the file. They are corrected in this document, in
+`docs/OPEN_TASKS.md`, in `AGENTS.md`, and in the two code comments
+(`lib/language-courses/index.ts`, `tests/language-courses/education-links.test.ts`).
+The commit messages of `b4724f0` and `76bea2e` carry the partial numbers; the
+SHAs are left alone and this paragraph is the correction.
+
+The post-fix claim was re-measured rather than trusted. The earlier after-crawl
+wrote an empty file, and an empty file looks identical whether every page
+emitted nothing or every fetch failed, so it proved nothing. At `fe447a0` with
+`git status --porcelain` empty, the tree was rebuilt (`npm run build`, exit 0),
+served under a detached `screen` on port 4327, and all 3,101 URLs were fetched
+at 12-way concurrency in 36.6 s: **3,101 × HTTP 200**, **0** query-bearing
+hrefs, and the `/education` index (not in the sitemap) 200 with 0 as well. A
+`curl` returning `000` — the first attempt, where the server died with its
+launching shell — is reported here because it is what a failed fetch looks like
+and why the empty-file result was not accepted.
+

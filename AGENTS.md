@@ -540,8 +540,8 @@ above).** "All are closed" covered the lexicon, `/search` and `/create`
 families; it did not cover `components/language-course/*`, which put two
 query-bearing anchors on every education page: the stage strip's `?stage=` and
 each lesson's `/word/read?book=…&chapter=…` passage link. Measured against
-production on 2026-12-06 over the **3,102** education URLs the sitemap
-advertises: **24,811** query hrefs — **21,713** `?stage=` and **3,098**
+production on 2026-12-06 over the **3,101** education URLs the sitemap
+advertises: **24,819** query hrefs — **21,720** `?stage=` and **3,099**
 `/word/read?`. `stagePath` (`lib/language-courses/index.ts`) now returns
 `/education/<course>#stage-<id>`; the course page still reads a legacy
 `?stage=` so an existing link lands on the right stage, and the canonical stays
@@ -552,7 +552,7 @@ received on 2026-11-24. A fragment needs one thing a query did not:
 because the client router handles an in-page fragment through
 `history.pushState` and fires no `hashchange`, and it listens in the **capture**
 phase because the router calls `preventDefault` first. Measured after on a
-local production build: 3,102 pages, all 200, **0** query hrefs, 12 stage
+local production build: 3,101 pages, all 200, **0** query hrefs, 12 stage
 fragments and 1 reader form per course home; sitemap unchanged at **29,151**
 `<loc>`, 0 with a query, md5 `48751bd1…`. `tests/language-courses/education-links.test.ts`
 renders both components and fails on any query href.

@@ -53,7 +53,7 @@ describe('education query strings', () => {
   /**
    * A stage is a section of the course page, and the reader link is a selection
    * on `/word/read`; before 2026-12-06 both were rendered as `<a href>` with a
-   * query, which put 24,811 crawlable URLs in the 3,102 education pages the
+   * query, which put 24,819 crawlable URLs in the 3,101 education pages the
    * sitemap advertises. These are the two families, asserted on the real
    * server HTML rather than on the source, because both were built by helpers.
    */
