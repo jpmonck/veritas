@@ -105,12 +105,13 @@ both texts, 0 failures**, 3 event hints resolved, and the pinned pair reported
 The 2-call count is the design's `standard` budget. `deep` is code-shaped as
 three calls (propose, gap-fill, compose) and was not exercised end to end.
 
-## Gates (final tree before this note)
+## Gates (measured on the merged tree at `5820f04` + the route tests)
 
 - `npx tsc --noEmit`: clean.
-- `npx vitest run`: **4,825 passed, 7 skipped** in 322 passing files (the
-  task's stated baseline is ~4,792 in 319; four new test files were added and
-  the prompt test was updated, so the file count and test count both rose).
+- `npx vitest run`: **4,844 passed** in 327 files (the branch's own measurement
+  on its base was 4,825 in 322 with 7 skipped for the gitignored TAGNT corpus;
+  the merge added the handler-level `exegete` route tests,
+  `tests/api/chat-route-exegete.test.ts`, which are 5 of the difference).
 - `npx vitest run tests/seo/`: **154 passed** in 16 files.
 - `npm run lint`: **58 errors, 243 warnings** across the tree (the stated
   parent baseline is 60/248). **0** problems in any file changed here; the
@@ -123,9 +124,15 @@ three calls (propose, gap-fill, compose) and was not exercised end to end.
 - **The migration was not applied.** No live row has `mode = 'exegete'`; the
   CHECK fallback path is unit-tested through `study-mode-storage.ts`, not
   against PostgREST/Supabase.
-- **No authenticated `POST /api/chat` was made.** The end-to-end measurements
-  call `askExegete` directly; persistence, the route's streaming `final` event,
-  and the browser table were not exercised against the database.
+- **No authenticated `POST /api/chat` was made against a live database.** The
+  handler's `exegete` branch is now covered offline
+  (`tests/api/chat-route-exegete.test.ts`, 5 tests): `mode: 'exegete'` reaches
+  `askExegete` with the requested depth, the stored assistant row carries
+  `metadata.exegesis`, a `23514` on the conversation insert falls back to
+  `general` with the fallback annotated and the table still stored, and an
+  unrelated insert error is **not** swallowed as a fallback. What is still
+  untested is the live database, the real PostgREST error shape, and the
+  browser.
 - **`deep` was not run end to end**, and no `deep` latency or token number is
   claimed.
 - **The compose and proposal prompts were measured on one model run shape.**
