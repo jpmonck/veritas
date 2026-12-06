@@ -99,6 +99,26 @@ const normalize = (raw, from) => {
   }
 }
 
+// A fragment's base page may sit outside the crawl's cap. Fetching it here keeps
+// the fragment verdict an observation rather than an assumption. It is kept in
+// its own map so it does not inflate the page and status counts.
+const extraPages = new Map()
+
+async function loadExtra(path) {
+  if (extraPages.has(path)) return extraPages.get(path)
+  let ids = null
+  try {
+    const res = await fetchPage(path)
+    // A non-200 base page is unexamined, not a missing anchor: an empty id list
+    // would otherwise read as "the hash is absent" and report a false miss.
+    if (res.status === 200 && res.text) ids = inspect(path, res, res.text).ids
+  } catch {
+    ids = null
+  }
+  extraPages.set(path, ids)
+  return ids
+}
+
 async function fetchPage(path) {
   const started = Date.now()
   const res = await fetch(BASE + path, {
@@ -277,18 +297,28 @@ async function main() {
   }
 
   // Fragment check: for every internal href with a hash whose base page we hold,
-  // see whether the id exists.
+  // see whether the id exists. A base page outside the crawl's reach is fetched
+  // once here, because "we did not look" is not "nothing is missing": that is
+  // the same defect as a verifier that credits claims past its cap.
   const fragments = []
   for (const [anchor, sources] of anchors) {
     const [base, hash] = anchor.split('#')
     if (!hash) continue
-    const page = pages.get(base || '/')
-    if (!page || !page.ids) {
-      fragments.push({ anchor, sources: [...sources], status: page?.status ?? 'unknown', checked: false })
+    let ids = pages.get(base || '/')?.ids
+    if (!ids?.length) ids = await loadExtra(base || '/')
+    if (!ids?.length) {
+      fragments.push({
+        anchor,
+        sources: [...sources],
+        status: 'unknown',
+        checked: false,
+      })
       continue
     }
-    if (!page.ids.includes(hash)) {
-      fragments.push({ anchor, sources: [...sources], status: page.status, checked: true, missingId: hash })
+    if (!ids.includes(hash)) {
+      fragments.push({ anchor, sources: [...sources], status: 200, checked: true, missingId: hash })
+    } else {
+      fragments.push({ anchor, sources: [...sources], status: 200, checked: true })
     }
   }
 
@@ -317,12 +347,15 @@ async function main() {
     }
   }
 
+  const fragmentChecked = fragments.filter((f) => f.checked).length
+  const fragmentUnchecked = fragments.length - fragmentChecked
   const summary = {
     generatedAt: new Date().toISOString(),
     base: BASE,
     cap: CAP,
     pagesFetched: [...pages.values()].filter((p) => !p.checkedOnly).length,
     anchorsDiscovered: anchors.size,
+    fragmentTargets: { checked: fragmentChecked, unchecked: fragmentUnchecked, missing: fragments.filter((f) => f.missingId).length },
     statusCounts: Object.fromEntries(
       Object.entries(
         [...pages.values()].reduce((acc, p) => {
@@ -342,7 +375,10 @@ async function main() {
   console.log(`wrote ${OUT}`)
   console.log(`pages fetched: ${summary.pagesFetched}, anchors: ${anchors.size}`)
   console.log('status counts:', summary.statusCounts)
-  console.log(`broken: ${broken.length}, fragments missing: ${fragments.filter((f) => f.missingId).length}, placeholders: ${placeholders.length}`)
+  console.log(`broken: ${broken.length}, fragments: ${fragmentChecked} checked / ${fragmentUnchecked} unchecked / ${fragments.filter((f) => f.missingId).length} missing, placeholders: ${placeholders.length}`)
+  if (fragmentUnchecked > 0) {
+    console.log(`UNCHECKED ${fragmentUnchecked} fragment target(s): their base page was not readable, so the anchor was not verified.`)
+  }
   for (const b of broken.slice(0, 60)) console.log(`BROKEN ${b.status} ${b.href} <- ${b.sources.slice(0, 3).join(', ')}`)
   for (const f of fragments.filter((x) => x.missingId).slice(0, 40)) console.log(`FRAGMENT ${f.anchor} <- ${f.sources.slice(0, 3).join(', ')}`)
   for (const p of placeholders.slice(0, 40)) console.log(`PLACEHOLDER ${p.href} on ${p.page}`)
