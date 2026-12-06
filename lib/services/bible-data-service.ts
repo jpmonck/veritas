@@ -252,6 +252,12 @@ export interface CrossReferenceInsert {
   source_text: string;
   target_text: string;
   verified: boolean;
+  /**
+   * Operator-facing note. Only a demoted connection type sets it, so the
+   * upsert of an ordinary generated row does not touch the column (and cannot
+   * overwrite the imported dataset's vote note).
+   */
+  notes?: string;
 }
 
 /**
@@ -437,16 +443,25 @@ export async function saveCrossReferenceRows(
   } = {},
 ): Promise<CrossReferenceSaveOutcome> {
   const resolvable = crossRefs.filter((ref) => isResolvableVerseReference(ref.reference));
-  const inserts: CrossReferenceInsert[] = resolvable.map((ref) => ({
-    source_reference: sourceReference,
-    target_reference: ref.reference,
-    connection_type: ref.connectionType,
-    strength: ref.strength,
-    source: 'api_generated',
-    source_text: options.sourceText ?? '',
-    target_text: ref.text || '',
-    verified: false,
-  }));
+  const inserts: CrossReferenceInsert[] = resolvable.map((ref) => {
+    const row: CrossReferenceInsert = {
+      source_reference: sourceReference,
+      target_reference: ref.reference,
+      connection_type: ref.connectionType,
+      strength: ref.strength,
+      // A curated row is a person's text, not model output. The comment on
+      // `cross_references.source` already names `curated`; this is the path
+      // that writes it.
+      source: ref.curated === true ? 'curated' : 'api_generated',
+      source_text: options.sourceText ?? '',
+      target_text: ref.text || '',
+      verified: false,
+    };
+    // Only a demoted type carries a note, so an ordinary upsert leaves the
+    // column alone instead of clearing an imported row's provenance note.
+    if (ref.demotionNote) row.notes = ref.demotionNote;
+    return row;
+  });
 
   const deduped = dedupeCrossReferenceBatch(inserts);
   const upsert = await upsertCrossReferenceBatches(client, deduped.rows, options.batchSize);
@@ -605,6 +620,121 @@ export function parseCrossReferenceReply(
  * `language` field: the language is implied by the requested version, and
  * callers must not have to invent one to satisfy `BiblicalText`.
  */
+/* -------------------------------------------------------------------------- */
+/* Generated connection types                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The connection types a machine may emit.
+ *
+ * `fulfillment` is deliberately absent. A fulfilment row asserts that one
+ * passage predicts an event and another reports the prediction coming true,
+ * and that is not checkable from the two references: the first has to be read
+ * as a prediction, which needs the author's intent rather than the text. The
+ * model cannot do it either. Measured against the live corpus on 2026-12-06,
+ * the six `fulfillment` rows it had written that day were all shared imagery:
+ * "The LORD is my shepherd" (Psalms 23:1) was promoted to the fulfilment of
+ * John 10:11, John 10:14, Hebrews 13:20, 1 Peter 2:25 and Revelation 7:17, and
+ * John 3:16 to Revelation 21:4. An "Old Testament source, New Testament target"
+ * test would have blessed every one of them, so there is no structural check
+ * standing behind the label.
+ *
+ * The type stays valid in `cross_references` and in `CrossReferenceSchema`: the
+ * curated block in `findCuratedCrossReferences` holds real pairs (Isaiah 53:5
+ * to 1 Peter 2:24 and Matthew 8:17; Revelation 21:4 to Isaiah 25:8), and a
+ * person wrote them. What this list removes is the machine's ability to add to
+ * them.
+ */
+export const GENERATED_CONNECTION_TYPES = [
+  'direct-quote',
+  'allusion',
+  'thematic',
+  'parallel',
+] as const;
+
+export type GeneratedConnectionType = (typeof GENERATED_CONNECTION_TYPES)[number];
+
+/**
+ * The prompt's `connectionType` union, rendered from the list above so the
+ * instruction the model reads cannot drift from the vocabulary the mapper and
+ * the schema accept.
+ */
+export const GENERATED_CONNECTION_TYPE_PROMPT = GENERATED_CONNECTION_TYPES.map(
+  (type) => `"${type}"`,
+).join(' | ');
+
+/** One model-emitted type, and the type the generator is allowed to store. */
+export interface GeneratedConnectionTypeMapping {
+  connectionType: GeneratedConnectionType;
+  /**
+   * Set when the model named a type the generator does not emit. The caller
+   * keeps the claim (and the model's reason) on the row instead of dropping
+   * it, so a demotion is visible to a reader rather than silent.
+   */
+  demotedFrom: 'fulfillment' | null;
+}
+
+/**
+ * Map one model-emitted `connectionType` onto the generated vocabulary.
+ *
+ * The first four rules are the mapping that has always run. The `fulfill*` /
+ * `prophecy` branch used to return `fulfillment`; it now returns `thematic` and
+ * records the demotion, because shared imagery is what the model actually
+ * emits for that word.
+ */
+export function mapGeneratedConnectionType(type: string): GeneratedConnectionTypeMapping {
+  const normalized = String(type ?? '').toLowerCase();
+  // `quot` matches quote/quotation/quoted; the old `quote` test silently sent
+  // "quotation" to the thematic fallback. `fulfil` matches both spellings
+  // (fulfilment and fulfillment) so the demotion cannot be dodged by an `l`.
+  if (normalized.includes('quot') || normalized.includes('citation')) {
+    return { connectionType: 'direct-quote', demotedFrom: null };
+  }
+  if (normalized.includes('allusion') || normalized.includes('echo')) {
+    return { connectionType: 'allusion', demotedFrom: null };
+  }
+  if (normalized.includes('parallel') || normalized.includes('synoptic')) {
+    return { connectionType: 'parallel', demotedFrom: null };
+  }
+  if (normalized.includes('fulfil') || normalized.includes('prophecy')) {
+    return { connectionType: 'thematic', demotedFrom: 'fulfillment' };
+  }
+  return { connectionType: 'thematic', demotedFrom: null };
+}
+
+/**
+ * The note stored on a demoted row. It quotes the model's own reason, because
+ * that sentence is the only record of what the model thought it was doing.
+ */
+export function demotedConnectionTypeNote(reason: string | undefined): string {
+  const stated =
+    typeof reason === 'string' && reason.trim() !== '' ? ` Model reason: ${reason.trim()}` : '';
+  return `Model named connection type "fulfillment"; stored as thematic because a machine cannot verify a prophecy-fulfilment claim.${stated}`;
+}
+
+/**
+ * The prompt sent to the model for one passage.
+ *
+ * Exported so a test can assert on the literal string: the vocabulary in the
+ * prompt is the contract, and `fulfillment` must never reappear in it.
+ */
+export function crossReferenceGenerationPrompt(reference: string, verseText: string): string {
+  return `You are a biblical scholar finding cross-references for this passage:
+
+Reference: ${reference}
+Text: ${verseText}
+
+Return ONLY a JSON array of the 20 strongest cross-references, with no more than 20 entries. Each entry has:
+{
+  "reference": "Jeremiah 49:14",
+  "connectionType": ${GENERATED_CONNECTION_TYPE_PROMPT},
+  "strength": "strong" | "moderate" | "weak",
+  "reason": "at most 12 words"
+}
+
+Do not include a "text" field. Rank direct quotes and allusions first, then the strongest thematic and parallel connections. Include both close connections (strong) and distant but meaningful connections (weak). Return the JSON array only.`;
+}
+
 export interface VerseText {
   reference: string
   text: string
@@ -3503,20 +3633,11 @@ export class BibleDataService {
       // finish_reason `stop` for both references, so one call suffices and the
       // per-reference wall clock falls from ~13.5s (3,000-token cap) to ~3.5s.
       // The verse text is fetched below, so the model no longer has to quote it.
-      const prompt = `You are a biblical scholar finding cross-references for this passage:
-
-Reference: ${reference}
-Text: ${verse.text}
-
-Return ONLY a JSON array of the 20 strongest cross-references, with no more than 20 entries. Each entry has:
-{
-  "reference": "Jeremiah 49:14",
-  "connectionType": "direct-quote" | "allusion" | "thematic" | "parallel" | "fulfillment",
-  "strength": "strong" | "moderate" | "weak",
-  "reason": "at most 12 words"
-}
-
-Do not include a "text" field. Rank direct quotes and allusions first, then the strongest thematic, parallel and fulfilment connections. Include both close connections (strong) and distant but meaningful connections (weak). Return the JSON array only.`;
+      // The connection-type vocabulary is `GENERATED_CONNECTION_TYPES`, not a
+      // second copy of it. `fulfillment` is not offered: the model cannot tell
+      // a prediction from shared imagery (see the constant's comment), so the
+      // type is reserved for the curated block.
+      const prompt = crossReferenceGenerationPrompt(reference, verse.text);
 
       const messages = [
         {
@@ -3575,10 +3696,17 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
 
         const enrichedRefs = await Promise.all(
           limitedRefs.map(async (ref: any) => {
+            const mapping = mapGeneratedConnectionType(ref.connectionType || 'thematic');
             const mapped = {
               ...ref,
-              connectionType: this.mapConnectionType(ref.connectionType || 'thematic'),
+              connectionType: mapping.connectionType,
               strength: this.mapStrength(ref.strength || 'moderate'),
+              // A demoted type keeps the model's claim and reason on the row
+              // as a note, so the reader can see what the model asserted even
+              // though the type the generator stores is `thematic`.
+              ...(mapping.demotedFrom
+                ? { demotionNote: demotedConnectionTypeNote(ref.reason) }
+                : {}),
             };
             if (ref.text || !ref.reference) {
               return mapped;
@@ -3694,18 +3822,6 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
   }
 
   /**
-   * Map connection types to our schema
-   */
-  private mapConnectionType(type: string): 'direct-quote' | 'allusion' | 'thematic' | 'parallel' | 'fulfillment' {
-    const normalized = type.toLowerCase();
-    if (normalized.includes('quote') || normalized.includes('citation')) return 'direct-quote';
-    if (normalized.includes('allusion') || normalized.includes('echo')) return 'allusion';
-    if (normalized.includes('parallel') || normalized.includes('synoptic')) return 'parallel';
-    if (normalized.includes('fulfill') || normalized.includes('prophecy')) return 'fulfillment';
-    return 'thematic';
-  }
-
-  /**
    * Map strength values to our schema
    */
   private mapStrength(strength: string): 'strong' | 'moderate' | 'weak' {
@@ -3725,6 +3841,15 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
    * connection types here have to be the schema's vocabulary.
    */
   private findCuratedCrossReferences(reference: string): any[] {
+    // Mark provenance before the rows reach the save path: the schema knows
+    // `curated`, and `saveCrossReferenceRows` writes `source = 'curated'` for
+    // them instead of stamping a person's row as model output. The type list
+    // reserved `fulfillment` for exactly these rows, so the label has to be
+    // real in the database.
+    return this.curatedReferenceRows(reference).map((row) => ({ ...row, curated: true }));
+  }
+
+  private curatedReferenceRows(reference: string): any[] {
     const refLower = reference.toLowerCase().replace(/\s+/g, ' ');
 
     // A plain substring test is wrong here in two ways: `john 1:1` is a prefix
@@ -4021,12 +4146,18 @@ Do not include a "text" field. Rank direct quotes and allusions first, then the 
     }
     
     // Psalm 23:1 - The Lord is my shepherd
+    //
+    // John 10:11 is shared shepherd imagery, not a prediction and its
+    // fulfilment: Psalm 23:1 makes no claim about a future shepherd. It is
+    // typed `thematic` here for the same reason the generator may not emit
+    // `fulfillment` at all (see `GENERATED_CONNECTION_TYPES`). `fulfillment`
+    // is kept for the pairs below that really are prophecy and fulfilment.
     if (includes('psalm 23:1') || includes('psalm23:1')) {
       return [
         {
           reference: 'John 10:11',
           text: 'I am the good shepherd...',
-          connectionType: 'fulfillment',
+          connectionType: 'thematic',
           strength: 'strong',
         },
         {

@@ -226,6 +226,16 @@ export const CrossReferenceSchema = z.object({
   // existed, and rows generated in-request, carry no flag; only `true` is
   // evidence (see `lib/bible/cross-reference-context.ts`).
   verified: z.boolean().optional(),
+  // Set only when the generator demoted a model-named connection type to one
+  // it can stand behind (see `mapGeneratedConnectionType`). The save path
+  // writes it to `cross_references.notes`, so the model's assertion is kept
+  // rather than silently rewritten. It is not a database column and does not
+  // travel on rows read back from the corpus.
+  demotionNote: z.string().optional(),
+  // Set on the hardcoded fallback rows, so the save path writes
+  // `source = 'curated'` rather than stamping a person's text as model output.
+  // `fulfillment` is reserved for these rows. Not a database column.
+  curated: z.boolean().optional(),
 });
 
 export type CrossReference = z.infer<typeof CrossReferenceSchema>;
