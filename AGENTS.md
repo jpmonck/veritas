@@ -909,11 +909,12 @@ fully paged at 80, 26 `letter=` windows × 4 languages, the no-query order per
 language, and `rankLexiconEntry`'s tier/rule/alias for every row of nine queries
 (three per language) compare **448,341 values with 0 differences**.
 `tests/services/string-memo.test.ts` pins the cap, the long-input bypass and
-the cached repeat. Do not run the two snapshots concurrently: `selectWords`
-falls back to `BASIC_SELECT` (no `phonetic`) on a read error, and exactly two
-Aramaic rows match `dabar` only through that column, so a concurrent run
-manufactures four differences while both runs repeated sequentially are
-identical. That load-dependent read is recorded, not fixed.
+the cached repeat. The 2026-12-05 snapshot run was taken while `selectWords`
+still fell back to `BASIC_SELECT` (no `phonetic`) on a read error: exactly two
+Aramaic rows match `dabar` only through that column, so a concurrent fallback
+manufactured four differences while both runs repeated sequentially were
+identical. That fallback was replaced on 2026-12-06 (see the correction below),
+so the concurrent-run caveat no longer applies.
 
 **Dated correction, 2026-12-05, how the incorrect 11.5 ms figure was produced
 (after the two paragraphs above).** The "ranking is cheap" bullet above was not
@@ -974,12 +975,34 @@ four entry pages with their grammar. Gates: tsc clean, **4,733 tests in 315
 files**, lint 60/248, SEO 154, sitemap **29,151** / md5 `48751bd1…`. Evidence:
 `198a2c8`.
 
-**Found, not fixed.** `BASIC_SELECT` (the fallback used when the wide select
-errors) omits `phonetic` and `semantic_domain`, so a page whose wide select
-fails silently loses phonetic ranking and semantic domains instead of failing.
-Separately, the retained sequential fallback still caches a truncated catalogue
-if a mid-loop page errors — the parallel path does not, but the fallback keeps
-the old behaviour. Both are recorded in `docs/OPEN_TASKS.md`.
+**Dated correction, 2026-12-06, the catalogue fallback is complete and a failed
+page fails closed.** The `BASIC_SELECT` fallback is removed. `selectWords`
+retries the **same** per-language complete row — `catalogSelect` for the cached
+catalogue, `select` for the entry page — and logs the retry, so a failed wide
+select can no longer drop `phonetic` or `semantic_domain` from the mapped entry,
+or empty an entry page's grammar block. A genuinely absent column is handled by
+the per-language projections themselves: they name exactly what that language's
+catalogue and entry page read, so the fallback has nothing legitimate to drop.
+(The live `aramaic_words` table does carry a `semantic_domain` column, with 2
+non-empty rows, but the Aramaic projection has never selected it — its entry
+page shows `usage_context`, not a Domains block — so adding it to either read
+would move the normal-path bytes to show a field Aramaic entries have never
+displayed.) The sequential read now
+returns `null` on any page error instead of the rows read so far, and
+`readCatalogInParallel` returns `null` above `CATALOG_MAX_ROWS`; `loadCatalog`
+returns `null` and caches nothing, so a short list can never be served as a
+complete catalogue. Phrase search throws (its route answers 500 with a retry),
+the heard-word surface reports `unavailable`, and word search returns its
+existing error channel except for a bare numeral, which is an exact id read and
+still answers. Normal-path catalogues are byte-identical to `c1d9aad` (Greek
+5,599 `a304274c…`, Hebrew 8,723 `6338bf32…`, Aramaic 641 `0b10d1a1…`), measured
+from a `c1d9aad` worktree with `git status --porcelain` and the catalogue file's
+`shasum` recorded at each run. `tests/services/lexicon-catalog-fallback.test.ts`
+has 9 tests: 7 fail on `c1d9aad` (the two that pass are the empty-table and
+bare-numeral guards), and all 9 pass after.
+Gates: tsc clean, **4,742 tests in 316 files**, lint 60/248, SEO 154, sitemap
+unchanged at 29,151. Evidence: `docs/OPEN_TASKS.md`'s closed entry and the
+commit that carries this correction.
 
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored

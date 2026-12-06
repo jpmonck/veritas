@@ -305,7 +305,6 @@ function positioned(query: any, table: { positionedBy?: string }): any {
   return table.positionedBy ? query.not(table.positionedBy, 'is', null) : query
 }
 
-const BASIC_SELECT = 'id, strongs_number, lemma, transliteration, definition, part_of_speech, frequency'
 const CATALOG_TTL_MS = 10 * 60 * 1000
 /**
  * PostgREST's `db-max-rows` cap. A `Range` wider than this still answers with
@@ -379,6 +378,12 @@ export async function loadCatalogForPhrase(
   const client = corpus()
   if (!client) return []
   const catalog = await loadCatalog(client, language)
+  if (!catalog) {
+    // Phrase search must not read an unreadable catalogue as "the phrase
+    // occurs nowhere": its route catches a throw and answers 500 with a retry,
+    // which is the honest answer when the candidates could not be read.
+    throw new Error(`The ${language} lexicon catalogue could not be read.`)
+  }
   return catalog.words
 }
 
@@ -400,7 +405,10 @@ export async function loadCatalogForHeardWord(
   const client = corpus()
   if (!client) return []
   const catalog = await loadCatalog(client, language)
-  return catalog.words
+  // The heard-word callers already distinguish an empty catalogue from a miss
+  // (`corpus-unavailable` / `unavailable`), and `loadCatalog` has logged why
+  // the read failed, so a failed read is reported rather than guessed at.
+  return catalog?.words ?? []
 }
 
 // Re-exported for the server callers that have always imported it here; the
@@ -454,11 +462,21 @@ async function selectWords(
 ) {
   const table = TABLES[language]
   if (!table) return { data: null, error: { message: 'That language has no corpus table.' }, count: null }
+  // `catalogSelect` is the per-language row `mapEntry` reads; `select` is the
+  // full row the entry page renders from. Neither is narrowed on a retry: a
+  // fallback that drops `phonetic` or `semantic_domain` makes a failed read
+  // look like an entry that is simply missing those fields, and one that drops
+  // the grammar columns empties an entry page's grammar block. The per-language
+  // lists already omit only columns that language's projection does not use, so
+  // retrying the same complete list is the one fallback that cannot lose data.
   const columns = options?.catalog ? table.catalogSelect : table.select
   const selectOptions = options?.count ? { count: options.count } : undefined
   const full = await apply(client.from(table.words).select(columns, selectOptions))
   if (!full.error) return full
-  return apply(client.from(table.words).select(BASIC_SELECT, selectOptions))
+  console.warn(
+    `Lexicon ${table.words} read failed (${full.error.message}); retrying once with the same complete select.`,
+  )
+  return apply(client.from(table.words).select(columns, selectOptions))
 }
 
 /**
@@ -822,7 +840,16 @@ export async function searchLexiconCatalog(options: {
 
   if (q) {
     const catalog = await loadCatalog(client, options.language)
-    if (catalog.words.length > 0) {
+    if (!catalog) {
+      // A bare numeral is an exact id read in the literal branch below and does
+      // not need the ranked catalogue, so it still answers. Everything else
+      // would be a subset dressed as a complete search, which is reported
+      // through the route's error channel (a cross-language fan-out marks this
+      // language `failed`).
+      if (!bare) {
+        return { words: [], error: 'The lexicon catalogue could not be read. Try again.' }
+      }
+    } else if (catalog.words.length > 0) {
       const needle = q.toLowerCase()
 
       // A typed Strong's number names one entry. Short-circuit before any
@@ -1068,22 +1095,31 @@ function appendCatalogRows(
 }
 
 /**
- * The original read: page after page, each one waiting for the last. Kept as
- * the fallback for a server that does not answer the count and for a partial
- * failure, so the error path is byte-for-byte the old behaviour.
+ * The original read: page after page, each one waiting for the last. Kept for
+ * a server that does not answer the count.
+ *
+ * Returns `null` when any page fails. It must not return the rows read before
+ * the failure: `loadCatalog` caches a successful list for ten minutes, so a
+ * short list here would be served as a complete catalogue to every caller. A
+ * genuinely empty table is `[]`; a short page without an error is the end of
+ * the table.
  */
 async function readCatalogSequentially(
   client: SupabaseClient,
   language: LexiconLanguage,
-): Promise<LexiconEntry[]> {
+): Promise<LexiconEntry[] | null> {
   const words: LexiconEntry[] = []
   for (let from = 0; from < CATALOG_MAX_ROWS; from += CATALOG_PAGE_SIZE) {
     const { data, error } = await readCatalogPage(client, language, from)
-    if (error || !data?.length) break
+    if (error) return null
+    if (!data) return null
     appendCatalogRows(language, data, words)
-    if (data.length < CATALOG_PAGE_SIZE) break
+    if (data.length < CATALOG_PAGE_SIZE) return words
   }
-  return words
+  // Every page was full, so the table reaches the safety cap and the read has
+  // not seen its end. Returning the rows read so far would be the same
+  // truncation this function must never publish.
+  return null
 }
 
 /**
@@ -1104,11 +1140,11 @@ async function readCatalogInParallel(
   if (typeof first.count !== 'number') return null
   if (first.count === 0) return []
   if (!first.data?.length) return null
+  // A table larger than the safety cap cannot be read completely in one
+  // catalogue, and a capped page count would look like the whole table.
+  if (first.count > CATALOG_MAX_ROWS) return null
 
-  const pageCount = Math.min(
-    Math.ceil(first.count / CATALOG_PAGE_SIZE),
-    CATALOG_MAX_ROWS / CATALOG_PAGE_SIZE,
-  )
+  const pageCount = Math.ceil(first.count / CATALOG_PAGE_SIZE)
   const rest = await Promise.all(
     Array.from({ length: pageCount - 1 }, (_, index) =>
       readCatalogPage(client, language, (index + 1) * CATALOG_PAGE_SIZE),
@@ -1125,12 +1161,20 @@ async function readCatalogInParallel(
 async function loadCatalog(
   client: SupabaseClient,
   language: LexiconLanguage,
-): Promise<{ words: LexiconEntry[]; coreIndex: CoreKeyIndex; inflectionIndex: InflectionIndex }> {
+): Promise<{ words: LexiconEntry[]; coreIndex: CoreKeyIndex; inflectionIndex: InflectionIndex } | null> {
   const cached = catalogCache.get(language)
   if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached
 
   const words =
     (await readCatalogInParallel(client, language)) ?? (await readCatalogSequentially(client, language))
+  if (words === null) {
+    // A failed catalogue is never cached and never returned as an empty one:
+    // callers decide whether to throw, report a read failure, or mark the
+    // surface unavailable. The warning names the language so a server log says
+    // which read degraded.
+    console.warn(`Lexicon catalogue for ${language} could not be read; not caching a partial list.`)
+    return null
+  }
 
   // Built once per cached catalogue (ten minutes), never per request.
   const coreIndex = buildCoreKeyIndex(words)
