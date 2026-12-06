@@ -1287,7 +1287,13 @@ column in any of 92 tables, and `fulfillment` is empty by design (see above).
 texts, joins and event hints. Tests:
 `tests/services/exegesis.test.ts`, `tests/services/exegesis-verification.test.ts`,
 `tests/services/study-mode-storage.test.ts`,
-`tests/components/exegete-evidence-table.test.ts`.
+`tests/components/exegete-evidence-table.test.ts`, and
+`tests/api/chat-route-exegete.test.ts` (the handler branch: `exegete` reaches
+`askExegete` with its depth, the stored row carries `metadata.exegesis`, a
+`23514` falls back to `general` with the table still stored, and an unrelated
+insert error is **not** swallowed as a fallback). The live database, the real
+PostgREST error shape and the browser are still untested; do not claim the
+mode is end-to-end verified without a signed-in run.
 
 ### Cross-references: a read never writes (2026-12-06)
 
