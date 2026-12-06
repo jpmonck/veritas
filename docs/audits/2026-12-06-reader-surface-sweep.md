@@ -358,3 +358,32 @@ language-course components were the one place a query was built into an
 `href` — and that the `/read`, `/scholar`, `/lexicon` and static families are
 clean on the pages sampled.
 
+## 9. Dated addendum, 2026-12-06: the fixes are live in production
+
+§7's "not deployed" caveat was true when it was written and is now stale. The
+fixes reached production, measured from `www.veritasapp.au` on 2026-12-06 (main
+`32eaf76`), so the 24,819 hrefs are no longer being emitted for a crawler to
+follow:
+
+| check | result |
+| --- | --- |
+| `/education/hebrew` | HTTP 200, **0** query-bearing hrefs, **12** `href="…/#stage-…"` fragments |
+| `stage=` anywhere in that body | **0** occurrences |
+| `/word/read?book=Genesis&chapter=51` | **404** |
+| `/word/read?book=Hezekiah&chapter=1` | **404** |
+| `/word/read?book=Genesis&chapter=1` | **200** (valid coordinate unchanged) |
+
+The education page is the loading-bearing one: its twelve stage links are the
+fragment form (`#stage-reader`, `#stage-syntax`, `#stage-exegesis`, …) and no
+`?stage=` survives in the served HTML, so production emits what the local build
+emitted in §7. The two invalid coordinates 404 rather than answering 200 with a
+permanently spinning shell, and the valid coordinate beside them still answers
+200 — the gate rejects the coordinate, not the route.
+
+Consequence for the indexation debt, which is now ordinary Google re-crawl work
+rather than a code fix: the 21,720 `?stage=` duplicates (and the 3,099
+`/word/read?` links) are no longer served, so nothing needs deleting and no
+URL needs to change. Re-crawling will drop them. Only the operator step remains
+— request indexing for the affected families and resubmit `sitemap.xml`, as
+`docs/OPEN_TASKS.md` already records.
+
