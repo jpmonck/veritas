@@ -1,3 +1,12 @@
+/**
+ * Read cross-references. Read-only by design.
+ *
+ * `getCrossReferences` generates on a cache miss but never persists: a page
+ * view (`/search?q=<verse>&tab=crossrefs`) or a crawl must not mutate the
+ * corpus with unverified `source = 'api_generated'` rows. Persisting is the
+ * separate, secret-gated operation in
+ * `app/api/admin/cross-references/regenerate`. Do not add a write here.
+ */
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { BibleDataService } from '@/lib/services/bible-data-service'
