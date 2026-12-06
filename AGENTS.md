@@ -1067,11 +1067,13 @@ statements below were measured on `e34e1a8` and its audits:
 `2026-11-30-topic-passage-retrieval.md`, `2026-12-02-cross-turn-packet-reuse.md`
 and `2026-12-03-sitemap-determinism.md`.
 
-### The four modes
+### The modes
 
-`STUDY_MODES` is `['general', 'study', 'prepare', 'language']`
+`STUDY_MODES` is `['general', 'study', 'prepare', 'language', 'exegete']`
 (`lib/services/study-context.ts`), and `POST /api/chat` defaults to `general`
-in its Zod schema; the client's `MODE_VALUES` also defaults to it.
+in its Zod schema; the client's `MODE_VALUES` also defaults to it. `exegete` is
+the fifth mode and the only one whose answer is a table; see
+"The Exegete mode" below before changing it.
 
 - `general` — no packet. The model calls five tools over at most three
   retrieval rounds (`GENERAL_MAX_ROUNDS = 3`), three accepted calls per round, a
@@ -1220,6 +1222,72 @@ returned. It is sent back once with an instruction to call a tool; a second
 such draft is replaced with `UNGROUNDED_REFUSAL`. A question that asserts no
 Scripture still answers in its first round, so the mode does not force a Bible
 search onto "What is the capital of France?".
+
+### The Exegete mode (measured 2026-12-06 at `5820f04`)
+
+`exegete` answers checklist questions ("what are all the qualifications of the
+Christ, and where did he meet them?") with a **server-built table** beside short
+prose. It exists because the prose contract, not the loop budget, is what stops
+a survey from becoming a list: at 9 rounds / 5 calls per round / 90 s / 4,000
+output tokens the model made **3 rounds and 4 calls and wrote a shorter answer**
+(2,755 chars) than the shipped 3-round run (3,438). Do not "fix" Exegete by
+raising `GENERAL_*`; that was measured and it does not work.
+
+Two model calls per turn, three in `deep`: one proposes categories and candidate
+references, one writes the lead and closing. The table between them is built by
+`buildExegesisRows` from the read record.
+
+**The model cannot write a table cell.** `cellFor` (`lib/services/exegesis.ts`)
+returns `evidence.texts[reference].text` and nothing else; a proposal naming a
+reference that was not read is dropped with `reason: 'unread-reference'` and
+never rendered. `verifyEvidenceTable`
+(`lib/services/exegesis-verification.ts`) then re-checks each cell for exact
+normalised equality against the evidence, recomputes `pairing` and
+`linkStrength`, and resolves place/time. A text that does not match is
+**dropped**; a wrong pairing or date is **repaired** and named in `repaired`.
+`status` is `verified` only when both lists are empty. There is no cap: it is
+O(rows) equality, not extraction, so unlike the prose verifier it must not
+truncate. If a future variant puts the table back into `content`, this guarantee
+is gone.
+
+**Place and time are tagged, never inferred.** Each cell is `event` (from
+`biblical_events`), `reader` (claimed in the curated index) or `none` ("not
+stated in the text"). An event is only allowed when the curated row sanctions
+it (`eventHint`); otherwise `notAllowed` is set and the cell is repaired. This
+is load-bearing: the prototype attached the Bethlehem birth to the virgin
+*conception*, which Luke 1:26 puts in Nazareth. Proximity is not evidence.
+
+**The prose is verified separately** against `tableProseEvidence(table)` by the
+same `verifyGeneralAnswer`, so a composer naming a reference outside the table
+is caught by the existing contract rather than by a second mechanism. Streaming
+uses `createAnswerSink`, returns exactly the streamed string, and never retries
+after deltas — the one-string rule is unchanged.
+
+**`cross_references` is read directly** for the pairing edges
+(`readExegesisCrossReferences`), so an Exegete turn neither generates nor
+persists cross-references. That is why the read/write split above matters to
+this mode.
+
+**The mode CHECK still lists four modes.** The migration
+`supabase/migrations/20261206120000_exegete_mode.sql` is committed and **not
+applied**. Until it is, a turn tries `mode = 'exegete'`, catches SQLSTATE
+`23514` on `study_conversations_mode_check`, and stores under `general` with
+`metadata.exegesis.storage = { requestedMode, storedMode, fallback, reason }`
+(`lib/services/study-mode-storage.ts`). The degradation is safe because
+`components/study-chat.tsx` renders the table from `message.metadata.exegesis`,
+**not** from the conversation's mode, so a reloaded thread keeps its table. Do
+not move that render behind a `mode === 'exegete'` check: it would blank every
+thread stored before the migration lands. Apply the migration, then re-read the
+constraint; do not assume the fallback is dead.
+
+The curated index is `lib/services/exegesis-index.ts` (17 standard rows). It is
+curated because the corpus has **no prophecy → fulfilment relation** — no
+column in any of 92 tables, and `fulfillment` is empty by design (see above).
+`scripts/verify-exegesis-index.ts` re-reads all 34 references and checks the
+texts, joins and event hints. Tests:
+`tests/services/exegesis.test.ts`, `tests/services/exegesis-verification.test.ts`,
+`tests/services/study-mode-storage.test.ts`,
+`tests/components/exegete-evidence-table.test.ts`.
 
 ### Cross-references: a read never writes (2026-12-06)
 
