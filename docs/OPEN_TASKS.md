@@ -4,7 +4,7 @@ This is the scannable backlog: every row is open, and a row is deleted when it
 closes. `docs/REMAINING_TASKS.md` is the narrative record; `docs/audits/` holds
 the evidence each item cites. Dates mean "measured on that day".
 
-Last reconciled 2026-12-04 against the source at `a1ee0f9`, the 40-turn Ask battery re-run
+Last reconciled 2026-12-06 against the source at `597ea0c`, the 40-turn Ask battery re-run
 (`docs/audits/2026-12-03-ask-question-battery.md` §11), the live project `quxkresmbyfgfzaemadj` (Operator rows, 2026-11-25/26), and git history. Every item closed since the list was rewritten is in the last section instead of this one, so nothing here is stale.
 
 ## Blocked (not closeable by effort)
@@ -23,7 +23,7 @@ Last reconciled 2026-12-04 against the source at `a1ee0f9`, the 40-turn Ask batt
 | Action | Where | Status |
 | --- | --- | --- |
 | ~~Set `INDEXNOW_KEY` and submit the sitemap~~ | Vercel project environment (production) | **Done 2026-12-03**: key set (production + preview), `/{key}.txt` answers 200, and all **29,156** sitemap URLs submitted in three batches, each HTTP 200. The 2026-12-02 first attempt was `403 SiteVerificationNotCompleted`; it worked once Bing had fetched the key file. Moves Bing/Yandex, not Google |
-| Request indexing for `/read` and `/scholar`; resubmit `sitemap.xml` | Google Search Console | Pending. Both pages answer 200 and both are in the live sitemap, which measured **29,156** unique `<loc>` on 2026-12-03, none with a query (production and a local build byte-identical; the **29,148** of 2026-12-02 was a render without Next's data cache, which dropped the eight frequency URLs — `docs/audits/2026-12-03-sitemap-determinism.md`) |
+| Request indexing for `/read` and `/scholar`; resubmit `sitemap.xml` | Google Search Console | Pending. Both pages answer 200 and both are in the live sitemap, which measured **29,151** unique `<loc>` on 2026-12-05 after the 2026-12-04 nonsense audit deleted five static surfaces (re-measured from production on 2026-12-05 and 2026-12-06, 0 with a query). Submit 29,151, not the 29,156 this row named earlier: the five removed URLs are now dead and a stale sitemap would report them as 404s. The **29,148** of 2026-12-02 was a render without Next's data cache, which dropped the eight frequency URLs — `docs/audits/2026-12-03-sitemap-determinism.md` |
 | `alter default privileges for role supabase_admin in schema public …` (tables, sequences, functions) | Superuser psql connection | Not applied. `postgres` is not a member of `supabase_admin`; the migration raises a notice instead |
 | `revoke insert, update, delete, truncate, references, trigger, maintain on public.spatial_ref_sys from anon, authenticated` | Superuser psql connection | Not applied. All seven privileges still granted to both roles (verified 2026-11-25) |
 | Optionally identify the one robots-blocked URL | Google Search Console | Expected answer is `/settings`; no action follows |
