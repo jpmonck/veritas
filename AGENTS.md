@@ -532,8 +532,45 @@ deleted on 2026-11-23 — both are correct as they stand.
  The `/search` family is a client tool page whose tab state is a control, so the
  same treatment is the likely fix, but it is 33 call sites and outside this
  pass's measured scope. The nav items are emitted only after the disclosure
- opens and are therefore not in server HTML — the same fact that made the
- 2026-11-24 crawl depth 5 — so they are recorded rather than converted.
+opens and are therefore not in server HTML — the same fact that made the
+2026-11-24 crawl depth 5 — so they are recorded rather than converted.
+
+**Dated correction, 2026-12-06, the education family (after the paragraph
+above).** "All are closed" covered the lexicon, `/search` and `/create`
+families; it did not cover `components/language-course/*`, which put two
+query-bearing anchors on every education page: the stage strip's `?stage=` and
+each lesson's `/word/read?book=…&chapter=…` passage link. Measured against
+production on 2026-12-06 over the **3,102** education URLs the sitemap
+advertises: **24,811** query hrefs — **21,713** `?stage=` and **3,098**
+`/word/read?`. `stagePath` (`lib/language-courses/index.ts`) now returns
+`/education/<course>#stage-<id>`; the course page still reads a legacy
+`?stage=` so an existing link lands on the right stage, and the canonical stays
+the plain course URL. The reader link is a GET form
+(`components/language-course/reader-open.tsx`), the pattern `chapter-passage.tsx`
+received on 2026-11-24. A fragment needs one thing a query did not:
+`components/language-course/stage-hash.tsx` opens the target `<details>`,
+because the client router handles an in-page fragment through
+`history.pushState` and fires no `hashchange`, and it listens in the **capture**
+phase because the router calls `preventDefault` first. Measured after on a
+local production build: 3,102 pages, all 200, **0** query hrefs, 12 stage
+fragments and 1 reader form per course home; sitemap unchanged at **29,151**
+`<loc>`, 0 with a query, md5 `48751bd1…`. `tests/language-courses/education-links.test.ts`
+renders both components and fails on any query href.
+
+The same pass made three reader answers honest rather than confident. The
+research panel's lexical lookup now accepts only a candidate whose
+transliteration is the clicked word or whose definition names it (leading
+gloss, or a whole content word; a position is a hint, never evidence), so
+`dwelt` and `became` answer "no lexical data" instead of G3056 and G2532, and
+`Word`/`flesh`/`glory`/`grace`/`truth` still answer
+(`lib/services/lexical-word-match.ts`). `/api/research/original-language`
+fills `textBase.notice` with `No Greek words are stored for Psalms 23:1.` when
+a language filter returns nothing and the read has no notice of its own
+(`lib/services/original-language-notice.ts`). `/word/read` rejects an
+out-of-canon coordinate through `readerRequest` (`lib/bible/url-passage.ts`),
+so `?book=Genesis&chapter=51` and `?book=Hezekiah&chapter=1` are 404s instead of
+a 200 shell headed "Genesis 51". Evidence:
+`docs/audits/2026-12-06-reader-surface-sweep.md`; commits `b4724f0`, `76bea2e`.
 
 ### Lexicon census (2026-11-14)
 
