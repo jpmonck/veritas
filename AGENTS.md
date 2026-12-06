@@ -859,18 +859,11 @@ the remaining ~1.5 s a lexicon search takes is CPU in the ranking pass. It is
 not, and a measurement taken during this pass nearly turned that impression
 into code. The honest decomposition, measured on `9f79c2f`:
 
-- **Ranking is cheap.** `rankLexiconEntry` over every **5,599** Greek rows is
-  **11.5 ms**; over every **8,723** Hebrew rows **77.3 ms** (best-of-12, which
-  is the estimator to use — a single wall-clock sample taken while other
-  processes were building inflated the same figure to 294 ms and produced a
-  false "94 % in `soundKey`" claim). A complete warm
-  `searchLexiconCatalog({ language: 'greek', q: 'logos' })` is **10–16 ms**,
-  reproducible across consecutive calls in one process. Do not add a memo around
-  `soundKey` or `foldTransliteration` on the strength of the 294 ms figure: the
-  memo was written, measured at roughly the noise floor, and reverted
-  uncommitted. If Hebrew's 77 ms ever matters, it is dominated by
-  `foldTransliteration`/`aliasBase`/`hebrewSpellingAliasKeys`, not `soundKey`,
-  and it should be profiled afresh.
+- **Ranking is cheap.** — **RETRACTED, see the next correction.** The figures in
+  this bullet were measured against a working tree that a concurrent writer kept
+  restoring to a memoised state, so "clean tree" was assumed rather than
+  checked. The ranking pass is **287 ms** without the memo and **11.5 ms** with
+  it. The bullet as written is false; do not act on it.
 - **The catalogue load is transport, not query time.** A cold process reads the
   corpus in 1,000-row pages: **6** requests and ~641 ms for Greek, **9** and
   ~835 ms for Hebrew, then caches in-process for ten minutes
@@ -921,6 +914,31 @@ falls back to `BASIC_SELECT` (no `phonetic`) on a read error, and exactly two
 Aramaic rows match `dabar` only through that column, so a concurrent run
 manufactures four differences while both runs repeated sequentially are
 identical. That load-dependent read is recorded, not fixed.
+
+**Dated correction, 2026-12-05, how the incorrect 11.5 ms figure was produced
+(after the two paragraphs above).** The "ranking is cheap" bullet above was not
+a bad estimator or a build artefact; it was a measurement taken against the
+wrong tree. Two workers and the coordinator were editing the same checkout, a
+memo was written, reverted, and restored several times within a few minutes,
+and the coordinator then measured "a clean tree" without checking a file hash at
+the moment of measurement. Every low figure in that window (11.5 ms per pass,
+10–16 ms per search) was a memoised tree; every high figure (285–308 ms) was a
+plain one.
+
+A paired A/B on an idle machine settles it, and is the method to repeat — two
+git worktrees, the script run alternately in each, three rounds:
+
+| tree | warm `searchLexiconCatalog(greek, 'logos')` | `rankLexiconEntry` over 5,599 rows |
+| --- | ---: | ---: |
+| `2af883f` (no memo) | 285.3 / 285.5 / 286.1 ms | **287.1 ms** |
+| `2e2d28c` (memo) | 11.6 / 11.7 / 11.8 ms | **11.5 ms** |
+
+So the fold is real, ~24× on a warm search, and the memo above stays. The
+reusable rule: **before quoting a timing, confirm what is actually on disk** —
+`git status --porcelain` plus a `shasum` of the file under test, at the moment
+of the run, not before it. The "cold cost is transport" section below is
+unaffected: it was measured against the database directly and does not depend
+on this module.
 
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
