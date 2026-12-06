@@ -89,9 +89,33 @@ is now a precise defect, not a judgement call.
 
 ## 5. Clearing the six rows
 
-The proposal is `docs/sql/2026-12-06-reclassify-fulfillment-cross-references.sql`
-(not applied). `scripts/check-mistyped-cross-references.ts` reports the count
-and prints the statements with the live ids.
+The proposal is `docs/sql/2026-12-06-reclassify-fulfillment-cross-references.sql`.
+`scripts/check-mistyped-cross-references.ts` reports the count and prints the
+statements with the live ids.
+
+**Applied 2026-12-06** through
+`scripts/apply-fulfillment-reclassification.ts`, which performs the same steps
+over PostgREST: there is no psql or DDL channel in this environment
+(`POSTGRES_URL` and `POSTGRES_URL_NON_POOLING` both fail with `28P01`, and no
+Supabase MCP is mounted), and the change is row-level DML, so the service role
+is sufficient. The script dry-runs by default and takes `--apply`.
+
+Measured, before → after:
+
+| measure | before | after |
+| --- | ---: | ---: |
+| `cross_references` rows | 341,062 | **341,057** |
+| `connection_type = 'fulfillment'` | 6 | **0** |
+| `thematic` | 341,040 | **341,041** |
+| generated rows typed `fulfillment` | 6 | **0** |
+
+Five rows were retired and one reclassified. No link was lost: all five
+surviving OpenBible `thematic` rows carry the generated `target_text` that had
+been stored only on the duplicate (measured after the write — `John 10:11`,
+`John 10:14`, `1 Peter 2:25`, `Hebrews 13:20` and `Revelation 7:17` all read
+`text: YES`), and the reclassified `John 3:16 → Revelation 21:4` keeps its own.
+A second `--apply` reports `nothing to do: no fulfilment rows remain`, so the
+script is idempotent.
 
 One row (John 3:16 → Revelation 21:4) has no `thematic` counterpart and is
 reclassified in place. The other five cannot be: `cross_references` has
