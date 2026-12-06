@@ -7,6 +7,7 @@ import { fastGreekTranslation } from '@/lib/services/fast-greek-translation';
 import { englishToHebrewVerse } from '@/lib/bible/hebrew-versification';
 import { englishToGreekVerse } from '@/lib/bible/greek-versification';
 import { normalizeBookName } from '@/utils/book-helpers';
+import { matchOriginalLanguageWord } from '@/lib/services/lexical-word-match';
 import { canonicalBookKey, referenceMatchesCanonical } from '@/lib/bible/verse-text';
 import { editionForCode } from '@/lib/bible/versions';
 import { cachedEditionVerses, rememberEditionVerses } from '@/lib/services/edition-verse-cache';
@@ -2549,194 +2550,15 @@ export class BibleDataService {
     return 'greek';
   }
 
-  /**
-   * Match English word to original language word by position (most accurate)
-   * Position-based matching assumes English word order roughly matches original language order
-   */
-  private matchWordByPosition(word: string, originalLangData: OriginalLanguageWord[], position: number, verse: string): OriginalLanguageWord | null {
-    if (!originalLangData || originalLangData.length === 0) return null;
-    if (position < 0) return null;
-    
-    // Filter out common words to get meaningful word positions
-    // Common words in English often don't have 1:1 correspondence with original language
-    const commonWords = ['the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'and', 'or', 'but', 'is', 'was', 'are', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'should', 'could', 'may', 'might', 'can', 'must'];
-    
-    // If the word is a common word, use text-based matching instead
-    if (commonWords.includes(word.toLowerCase())) {
-      return this.matchWordToOriginalLanguage(word, originalLangData);
-    }
-    
-    // For meaningful words, try to match by approximate position
-    // Original language data is typically in word order, so position should be close
-    // Allow some flexibility (±2 positions) since word order may differ slightly
-    const searchRange = Math.min(5, Math.max(1, Math.floor(originalLangData.length * 0.1))); // 10% range or max 5
-    const startIdx = Math.max(0, position - searchRange);
-    const endIdx = Math.min(originalLangData.length - 1, position + searchRange);
-    
-    // First try exact position match
-    if (position < originalLangData.length) {
-      const exactMatch = originalLangData[position];
-      if (exactMatch && this.isLikelyMatch(word, exactMatch)) {
-        return exactMatch;
-      }
-    }
-    
-    // Then try within range
-    for (let i = startIdx; i <= endIdx; i++) {
-      const candidate = originalLangData[i];
-      if (candidate && this.isLikelyMatch(word, candidate)) {
-        return candidate;
-      }
-    }
-    
-    // If position-based matching fails, return null (fallback to text matching)
-    return null;
-  }
-
-  /**
-   * Check if an English word is likely a match for an original language word
-   */
-  private isLikelyMatch(word: string, candidate: any): boolean {
-    const wordLower = word.toLowerCase().trim();
-    const transliteration = (candidate.transliteration || '').toLowerCase().trim();
-    const definition = (candidate.definition || '').toLowerCase();
-    
-    // Exact transliteration match
-    if (transliteration === wordLower) return true;
-    
-    // Transliteration contains word or vice versa
-    if (transliteration.includes(wordLower) || wordLower.includes(transliteration)) return true;
-    
-    // Definition contains the word
-    if (definition.includes(wordLower)) return true;
-    
-    // Check if transliteration starts with word (for partial matches)
-    if (transliteration.startsWith(wordLower) || wordLower.startsWith(transliteration)) return true;
-    
-    return false;
-  }
-
-  /**
-   * Match English word to original language word using various strategies
-   */
-  private matchWordToOriginalLanguage(word: string, originalLangData: OriginalLanguageWord[]): OriginalLanguageWord | null {
-    if (!originalLangData || originalLangData.length === 0) return null;
-    
-    const wordLower = word.toLowerCase().trim();
-    
-    // Strategy 1: Try to find word in transliteration (most reliable)
-    let match = originalLangData.find(w => {
-      const transliteration = (w.transliteration || '').toLowerCase().trim();
-      if (!transliteration) return false;
-      
-      // Exact match
-      if (transliteration === wordLower) return true;
-      
-      // Contains match (word might be part of transliteration)
-      if (transliteration.includes(wordLower)) return true;
-      
-      // Word might be part of transliteration (for multi-word translations)
-      const transliterationWords = transliteration.split(/\s+/);
-      return transliterationWords.some(tw => tw === wordLower || tw.startsWith(wordLower) || wordLower.startsWith(tw));
-    });
-    
-    if (match) return match;
-    
-    // Strategy 2: Try to find in definition
-    match = originalLangData.find(w => {
-      const definition = (w.definition || '').toLowerCase();
-      if (!definition) return false;
-      
-      // Check if definition contains the word
-      const definitionWords = definition.split(/\s+/);
-      return definitionWords.some(dw => dw === wordLower || dw.startsWith(wordLower));
-    });
-    
-    if (match) return match;
-    
-    // Strategy 3: Try fuzzy matching on transliteration start
-    match = originalLangData.find(w => {
-      const transliteration = (w.transliteration || '').toLowerCase().trim();
-      if (!transliteration) return false;
-      
-      // Check if word matches first 3+ characters of transliteration
-      const transliterationStart = transliteration.substring(0, Math.max(3, wordLower.length));
-      const wordStart = wordLower.substring(0, Math.min(transliterationStart.length, wordLower.length));
-      
-      return transliterationStart === wordStart || transliterationStart.startsWith(wordStart) || wordStart.startsWith(transliterationStart);
-    });
-    
-    if (match) return match;
-    
-    // Strategy 4: If word is very common (the, a, in, etc.), try to find it in definition
-    const commonWords = ['the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'and', 'or', 'but', 'is', 'was', 'are', 'were'];
-    if (commonWords.includes(wordLower)) {
-      // For common words, try to find a particle/preposition with matching definition
-      match = originalLangData.find(w => {
-        const definition = (w.definition || '').toLowerCase();
-        // Look for articles, prepositions, conjunctions
-        return definition.includes('article') || 
-               definition.includes('preposition') || 
-               definition.includes('conjunction') ||
-               definition.includes('particle');
-      });
-      if (match) return match;
-    }
-    
-    // Strategy 5: Try to match by word order/position if we can determine the clicked word's position
-    // This requires passing word position from the UI - for now, skip this
-    
-    // Strategy 6: Try partial matches in transliteration (more aggressive fuzzy matching)
-    match = originalLangData.find(w => {
-      const transliteration = (w.transliteration || '').toLowerCase().trim();
-      const definition = (w.definition || '').toLowerCase();
-      if (!transliteration && !definition) return false;
-      
-      // Check if any part of the word matches any part of transliteration or definition
-      const wordParts = wordLower.split(/(?<=[aeiou])/); // Split on vowels for better matching
-      return wordParts.some(part => 
-        part.length >= 2 && (
-          transliteration.includes(part) || 
-          definition.includes(part) ||
-          transliteration.startsWith(part) ||
-          definition.startsWith(part)
-        )
-      );
-    });
-    
-    if (match) return match;
-    
-    // NO FALLBACK - return null rather than showing incorrect data
-    // This prevents showing wrong words when we can't find a match
-    return null;
-  }
-
   async getLexicalData(word: string, verse: string, wordPosition?: number): Promise<z.infer<typeof LexicalWordSchema> | null> {
     // First, try to get original language data for the verse to find the actual word
     // This is the PRIMARY source - Unfolding Word API has most/all words
     try {
       const originalLangData = await this.getOriginalLanguageData(verse);
       if (originalLangData && originalLangData.length > 0) {
-        // If we have word position, try position-based matching first (most accurate)
-        if (wordPosition !== undefined && wordPosition >= 0) {
-          // Match by position: English word at position N should correspond to original language word at position N
-          // (after filtering out common words)
-          const matchingWord = this.matchWordByPosition(word, originalLangData, wordPosition, verse);
-          if (matchingWord) {
-            return LexicalWordSchema.parse({
-              word: matchingWord.word,
-              originalLanguage: matchingWord.originalLanguage,
-              transliteration: matchingWord.transliteration,
-              strongsNumber: matchingWord.strongsNumber,
-              definition: matchingWord.definition,
-              semanticRange: matchingWord.semanticRange,
-            });
-          }
-        }
-        
-        // Fallback to improved text-based matching
-        const matchingWord = this.matchWordToOriginalLanguage(word, originalLangData);
-        
+        // The position is a hint, not the answer; see lexical-word-match.ts for
+        // why the looser matcher this replaced returned the wrong Strong's.
+        const matchingWord = matchOriginalLanguageWord(word, originalLangData, wordPosition);
         if (matchingWord) {
           return LexicalWordSchema.parse({
             word: matchingWord.word,

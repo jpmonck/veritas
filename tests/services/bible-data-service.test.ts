@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { matchOriginalLanguageWord } from '@/lib/services/lexical-word-match'
 import type { OriginalLanguageWord } from '@/lib/schemas/theological'
 
 /**
@@ -108,16 +109,16 @@ describe('getLexicalData (offline lexicon fallback)', () => {
   })
 })
 
-describe('matchWordToOriginalLanguage', () => {
-  const match = (term: string, words: OriginalLanguageWord[]) =>
-    (
-      bareService() as unknown as {
-        matchWordToOriginalLanguage: (
-          word: string,
-          data: OriginalLanguageWord[],
-        ) => OriginalLanguageWord | null
-      }
-    ).matchWordToOriginalLanguage(term, words)
+describe('matchOriginalLanguageWord', () => {
+  /*
+   * The matcher moved out of the service into `lexical-word-match.ts` when the
+   * position-based scan was replaced: it answered "dwelt" in John 1:14 with
+   * λόγος (G3056) and "became" with καὶ (G2532). These are the same cases the
+   * old private-method tests pinned, called through the module that now owns
+   * the rule.
+   */
+  const match = (term: string, words: OriginalLanguageWord[], position?: number) =>
+    matchOriginalLanguageWord(term, words, position)
 
   it('matches on transliteration and preserves the lemma', () => {
     const logos = word({ word: 'λόγος', lemma: 'λόγος', transliteration: 'logos' })
@@ -142,20 +143,6 @@ describe('matchWordToOriginalLanguage', () => {
   it('returns null for an empty word list', () => {
     expect(match('logos', [])).toBeNull()
   })
-})
-
-describe('matchWordByPosition', () => {
-  const match = (term: string, words: OriginalLanguageWord[], position: number) =>
-    (
-      bareService() as unknown as {
-        matchWordByPosition: (
-          word: string,
-          data: OriginalLanguageWord[],
-          position: number,
-          verse: string,
-        ) => OriginalLanguageWord | null
-      }
-    ).matchWordByPosition(term, words, position, 'John 1:1')
 
   it('returns the word at the exact position when it matches', () => {
     const words = [
@@ -166,13 +153,13 @@ describe('matchWordByPosition', () => {
     expect(match('beginning', words, 1)?.lemma).toBe('ἀρχή')
   })
 
-  it('falls back to text matching for common words', () => {
+  it('matches a leading gloss for a function word', () => {
     const words = [word({ word: 'ἐν', transliteration: 'en', definition: 'in, among' })]
     expect(match('in', words, 0)?.transliteration).toBe('en')
   })
 
-  it('returns null when a negative position is supplied', () => {
-    expect(match('logos', [word({})], -1)).toBeNull()
+  it('does not treat a negative position as an index', () => {
+    expect(match('logos', [word({ transliteration: 'en', definition: 'in' })], -1)).toBeNull()
   })
 })
 

@@ -1,7 +1,9 @@
+import { notFound } from 'next/navigation'
 import { BibleReader } from '@/components/bible-reader'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { editionUnavailabilityForEnv } from '@/lib/bible/edition-availability'
 import { resolveReaderEdition } from '@/lib/bible/edition-for-locale'
+import { readerRequest } from '@/lib/bible/url-passage'
 import { getServerPreferredUiLanguage } from '@/lib/preferences/get-ui-language'
 
 /**
@@ -46,6 +48,15 @@ export default async function BibleReadPage({ searchParams }: PageProps) {
   // `AISRC` (the pre-rename code for the machine-generated edition) is folded
   // into `AIV` by `explicitEditionCode`, not by a second alias table here.
   const choice = resolveReaderEdition({ params, locale, unserved })
+  /*
+   * A URL that names a book or chapter the canon cannot serve is a 404, not a
+   * reader shell with an empty source line. `/read/genesis/51` already answered
+   * that way; `/word/read?book=Genesis&chapter=51` answered 200 with a page
+   * headed "Genesis 51" and a spinner that never resolved.
+   */
+  const request = readerRequest(params.book, positiveInteger(params.chapter))
+  if (request.kind === 'unknown-book' || request.kind === 'out-of-range') notFound()
+  const requested = request.kind === 'ok' ? request : null
 
   return (
     <div className="min-h-screen bg-background pt-20 pb-16">
@@ -61,8 +72,8 @@ export default async function BibleReadPage({ searchParams }: PageProps) {
         <BibleReader
           translation={choice.code}
           initialEditionSource={choice.source}
-          initialBook={params.book || undefined}
-          initialChapter={positiveInteger(params.chapter)}
+          initialBook={requested?.book.name ?? (params.book || undefined)}
+          initialChapter={requested?.chapter ?? positiveInteger(params.chapter)}
           initialInterlinear={params.interlinear ?? null}
           unservedEditions={unserved}
         />

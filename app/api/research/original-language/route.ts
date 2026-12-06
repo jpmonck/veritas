@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { BibleDataService } from '@/lib/services/bible-data-service'
 import { textBaseRequestForTranslation } from '@/lib/bible/text-base'
+import { emptyOriginalLanguageNotice } from '@/lib/services/original-language-notice'
 
 const RequestSchema = z.object({
   reference: z.string().min(1),
@@ -35,12 +36,16 @@ export async function POST(req: NextRequest) {
       words,
       // Provenance travels with the words. `blocked` means the verse exists
       // only outside the requested tradition, so `words` is empty on purpose.
+      // A text-base notice explains that emptiness; when there is none, an
+      // empty language slice still says so rather than rendering as nothing.
       textBase: {
         requested: reading.requested,
         available: reading.availableBases,
         served: reading.servedBase,
         blocked: reading.blocked,
-        notice: reading.notice,
+        notice:
+          reading.notice ??
+          (words.length === 0 ? emptyOriginalLanguageNotice(reference, language) : null),
       },
     })
   } catch (error) {

@@ -7,6 +7,7 @@ import {
   DEFAULT_BOOK,
   DEFAULT_CHAPTER,
   passageFromQuery,
+  readerRequest,
 } from '@/lib/bible/url-passage'
 
 /**
@@ -80,6 +81,48 @@ describe('passageFromQuery: an absent parameter makes no claim', () => {
       })
       expect(passageFromQuery({ chapter })).toBeNull()
     }
+  })
+})
+
+describe('readerRequest: a URL coordinate the canon cannot serve', () => {
+  /**
+   * These are the four answers `/word/read` gives before it renders. The page
+   * used to pass `?book=`/`?chapter=` to the client unchecked, so an
+   * out-of-canon coordinate rendered a plausible shell (heading "Genesis 51",
+   * empty source line, a spinner that never resolved) instead of a 404.
+   */
+  it('makes no claim when no book is named', () => {
+    expect(readerRequest(undefined, undefined)).toEqual({ kind: 'none' })
+    expect(readerRequest('', 3)).toEqual({ kind: 'none' })
+  })
+
+  it('resolves a canon book and chapter', () => {
+    expect(readerRequest('Genesis', 50)).toEqual({
+      kind: 'ok',
+      book: expect.objectContaining({ name: 'Genesis', chapters: 50 }),
+      chapter: 50,
+    })
+    expect(readerRequest('John', undefined)).toMatchObject({ kind: 'ok', chapter: 1 })
+  })
+
+  it('accepts the spellings the rest of the app accepts', () => {
+    expect(readerRequest('gen', 2)).toMatchObject({ kind: 'ok', chapter: 2 })
+    expect(readerRequest('Song Of Songs', 1)).toMatchObject({ kind: 'ok' })
+  })
+
+  it('refuses a book that is not in the canon', () => {
+    expect(readerRequest('Hezekiah', 1)).toEqual({ kind: 'unknown-book', book: 'Hezekiah' })
+  })
+
+  it('refuses a chapter the book does not have', () => {
+    expect(readerRequest('Genesis', 51)).toMatchObject({ kind: 'out-of-range', chapter: 51 })
+    expect(readerRequest('Psalms', 151)).toMatchObject({ kind: 'out-of-range', chapter: 151 })
+    expect(readerRequest('1 Samuel', 32)).toMatchObject({ kind: 'out-of-range', chapter: 32 })
+  })
+
+  it('treats a non-positive chapter as the book’s first chapter', () => {
+    expect(readerRequest('Genesis', 0)).toMatchObject({ kind: 'ok', chapter: 1 })
+    expect(readerRequest('Genesis', null)).toMatchObject({ kind: 'ok', chapter: 1 })
   })
 })
 
