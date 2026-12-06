@@ -992,9 +992,11 @@ returns `null` on any page error instead of the rows read so far, and
 `readCatalogInParallel` returns `null` above `CATALOG_MAX_ROWS`; `loadCatalog`
 returns `null` and caches nothing, so a short list can never be served as a
 complete catalogue. Phrase search throws (its route answers 500 with a retry),
-the heard-word surface reports `unavailable`, and word search returns its
-existing error channel except for a bare numeral, which is an exact id read and
-still answers. Normal-path catalogues are byte-identical to `c1d9aad` (Greek
+and the heard-word surface reports `corpus-unavailable` when the Hebrew
+catalogue it gates on cannot be read; a failed Greek read there is logged by
+`loadCatalog` and reads as an empty Greek list. Word search returns its existing
+error channel except for a bare numeral, which is an exact id read and still
+answers. Normal-path catalogues are byte-identical to `c1d9aad` (Greek
 5,599 `a304274c…`, Hebrew 8,723 `6338bf32…`, Aramaic 641 `0b10d1a1…`), measured
 from a `c1d9aad` worktree with `git status --porcelain` and the catalogue file's
 `shasum` recorded at each run. `tests/services/lexicon-catalog-fallback.test.ts`
