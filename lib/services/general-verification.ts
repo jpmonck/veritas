@@ -223,14 +223,70 @@ const ABBREVIATED_REFERENCE = new RegExp(
  * is not an invention), and `NON_BOOK_HEADS` keeps document furniture out.
  */
 const UNKNOWN_REFERENCE = new RegExp(
-  // A capitalised word, optionally joined through `of`/`the` so "Gospel of
-  // Thomas" is one name. Not a greedy run of capitals: "As Nephi 3:14" must
-  // yield "Nephi", not "As Nephi".
-  String.raw`(?<![A-Za-z0-9’'’])` +
-    String.raw`([A-Z][A-Za-z’'’-]+(?:\s+(?:of|the)\s+[A-Z][A-Za-z’'’-]+)?)` +
-    String.raw`\s+(\d{1,3}):(\d{1,3})(?![0-9])`,
+  String.raw`(?<![A-Za-z0-9’'’])(` +
+    // An expanded canonical title: "the Gospel of John", "the Book of
+    // Isaiah", "the Acts of the Apostles", "the First Epistle to the
+    // Corinthians". These name a book the corpus holds, so they must resolve
+    // rather than be reported as inventions — a faithful reply that spells a
+    // title out is not a false claim.
+    String.raw`(?:[Tt]he\s+)?(?:(?:[Ff]irst|[Ss]econd|[Tt]hird|1st|2nd|3rd|[123]|III|II|I)\s+)?` +
+    String.raw`(?:[Gg]ospel|[Bb]ook|[Ll]etter|[Ee]pistle|[Aa]cts)\b(?:\s+(?:[Aa]ccording\s+[Tt]o|[Oo]f|[Tt]o))?(?:\s+[Tt]he)?\s+(?:[A-Z][A-Za-z’'’-]+\s*){1,3}` +
+    String.raw`|` +
+    // A bare name, with an ordinal so "1 John 4:8" is 1 John and not the
+    // Gospel of John. Optionally joined through `of`/`the`, so "Gospel of
+    // Thomas" is one name. Not a greedy run of capitals: "As Nephi 3:14" must
+    // yield "Nephi", not "As Nephi".
+    String.raw`(?:(?:[123]|III|II|I)\s+)?[A-Z][A-Za-z’'’-]+(?:\s+(?:of|the)\s+[A-Z][A-Za-z’'’-]+)?` +
+    String.raw`)\s+(\d{1,3}):(\d{1,3})(?![0-9])`,
   'g',
 )
+
+const ORDINAL_VALUES: Record<string, string> = {
+  first: '1', '1st': '1', i: '1', '1': '1',
+  second: '2', '2nd': '2', ii: '2', '2': '2',
+  third: '3', '3rd': '3', iii: '3', '3': '3',
+}
+
+/**
+ * The book an expanded canonical title names, or null.
+ *
+ * "the Gospel of John" is John, so a claim written that way is the same claim
+ * as the bare form and must be checked under the canonical reference. Without
+ * this, "the Gospel of John 3:16" was reported as an untraceable citation even
+ * when John 3:16 had been read — a caution line on a faithful reply, which is
+ * the one failure this detector must not have.
+ */
+function bookFromTitle(name: string): string | null {
+  // "Acts of the Apostles" is the one expanded title whose remainder does not
+  // name the book, so it is resolved before the framework strips.
+  if (/^(?:the\s+)?acts\s+of\s+(?:the\s+)?apostles$/i.test(name.trim())) return 'Acts'
+
+  let rest = name.trim()
+  for (let pass = 0; pass < 3; pass += 1) {
+    const before = rest
+    // "the First Epistle to the Corinthians" is 1 Corinthians, so the ordinal
+    // is kept and re-attached rather than dropped.
+    const ordinal = rest.match(
+      /^(?:the\s+)?(first|second|third|1st|2nd|3rd|i{1,3}|[123])\s+(?:book|letter|epistle)\s+(?:to|of)\s+(?:the\s+)?/i,
+    )
+    if (ordinal) {
+      const value = ORDINAL_VALUES[(ordinal[1] ?? '').toLowerCase()] ?? ''
+      rest = `${value} ${rest.slice(ordinal[0].length)}`.trim()
+    } else {
+      rest = rest
+        .replace(/^the\s+/i, '')
+        .replace(/^gospel\s+(?:according\s+to|of)\s+/i, '')
+        .replace(/^acts\s+of\s+/i, '')
+        .replace(/^(?:book|letter|epistle)\s+(?:to|of)\s+/i, '')
+    }
+    if (rest === before) break
+  }
+
+  if (!rest) return null
+  // A book needs a chapter, and chapter 1 exists in every book, so a probe at
+  // 1:1 answers whether the remainder names a book at all.
+  return normaliseReference(`${rest} 1:1`)?.book ?? null
+}
 
 /** Words that precede `chapter:verse` in ordinary prose and name no book. */
 const NON_BOOK_HEADS = new Set([
@@ -251,7 +307,9 @@ const NON_BOOK_HEADS = new Set([
 function looksLikeBookName(name: string): boolean {
   const trimmed = name.trim()
   if (!/[a-z]/.test(trimmed)) return false // an acronym or a roman numeral
-  const head = trimmed.split(/\s+/)[0].toLowerCase()
+  // A leading article is article, not the name: "the Gospel of Thomas" is
+  // judged on "Gospel", not on "the".
+  const head = trimmed.replace(/^the\s+/i, '').split(/\s+/)[0].toLowerCase()
   return !NON_BOOK_HEADS.has(head)
 }
 
@@ -303,12 +361,46 @@ function extractReferences(text: string): ExtractedReference[] {
 
   for (const match of text.matchAll(UNKNOWN_REFERENCE)) {
     const name = (match[1] ?? '').trim()
+    const chapter = match[2] ?? ''
+    const verse = match[3] ?? ''
+    const at = match.index ?? 0
+
+    // An expanded title names a book the corpus holds, so the claim is
+    // checked under the canonical reference and recorded once. The bare form
+    // may already be in `found` from the loop above.
+    const book = bookFromTitle(name)
+    if (book) {
+      const parsed = normaliseReference(`${book} ${chapter}:${verse}`)
+      if (parsed) {
+        if (isReadingInstruction(text, at)) continue
+        // A roman numeral is not in the book list, so the loop above read
+        // "I John 4:8" as the Gospel of John. The ordinal title proves the
+        // intended book, so that misread is removed rather than kept as a
+        // second claim about the wrong book.
+        if (/^(?:III|II|I)\s+/i.test(name)) {
+          const bare = parsed.book.replace(/^[123]\s+/, '')
+          for (let i = found.length - 1; i >= 0; i -= 1) {
+            const other = found[i]
+            const misread = other?.reference ? normaliseReference(other.reference) : null
+            if (!misread) continue
+            if (misread.book !== bare) continue
+            if (misread.chapter !== parsed.chapter || misread.verse !== parsed.verse) continue
+            found.splice(i, 1)
+          }
+        }
+        if (!found.some((entry) => entry.reference === parsed.reference)) {
+          found.push({ raw: `${book} ${chapter}:${verse}`, reference: parsed.reference })
+        }
+        continue
+      }
+    }
+
     if (!looksLikeBookName(name)) continue
-    const raw = `${name} ${match[2]}:${match[3]}`
+    const raw = `${name} ${chapter}:${verse}`
     // A name the corpus resolves is a canonical book or one of its
     // abbreviations; those two loops already recorded it.
     if (normaliseReference(raw)) continue
-    remember(raw, match.index ?? 0)
+    remember(raw, at)
   }
 
   return found

@@ -431,10 +431,11 @@ describe('general-mode verification of unknown citations', () => {
     )
 
     expect(result.status).toBe('partial')
+    // The claim is reported as the reply phrased it, article included.
     expect(result.unverified.map((claim) => claim.text)).toEqual([
       'Hezekiah 4:9',
       'Melchizedek 12:1',
-      'Gospel of Thomas 12:3',
+      'the Gospel of Thomas 12:3',
     ])
   })
 
@@ -442,6 +443,55 @@ describe('general-mode verification of unknown citations', () => {
     // "As Nephi 3:14" must yield "Nephi", not "As Nephi".
     const result = verifyGeneralAnswer('Nephi 3:14 is not in the evidence.', evidence)
     expect(result.unverified[0]).toEqual({ kind: 'reference', text: 'Nephi 3:14' })
+  })
+
+  it('resolves an expanded canonical title to its book rather than inventing a claim', () => {
+    // "the Gospel of John 3:16" is John 3:16. Spelling the title out must not
+    // produce a second, untraceable claim — that would put a caution line on a
+    // faithful reply and burn a cap slot.
+    for (const [answer, book] of [
+      ['The Gospel of John 1:14 says the Word became flesh.', 'John 1:14'],
+      ['The Gospel according to John 1:14 says the Word became flesh.', 'John 1:14'],
+      ['The Book of John 1:14 says the Word became flesh.', 'John 1:14'],
+    ] as const) {
+      const result = verifyGeneralAnswer(answer, evidence)
+      expect(result.status).toBe('verified')
+      expect(result.references).toContainEqual({ reference: book, status: 'retrieved' })
+      // One claim, not the title form beside the bare form.
+      expect(result.references).toHaveLength(1)
+    }
+  })
+
+  it('resolves Letter/Epistle/Acts titles and keeps an ordinal', () => {
+    for (const [answer, book] of [
+      ['The Letter to the Romans 8:1 says there is no condemnation.', 'Romans 8:1'],
+      ['The Epistle to the Hebrews 11:1 defines faith.', 'Hebrews 11:1'],
+      ['The Acts of the Apostles 2:38 calls for repentance.', 'Acts 2:38'],
+      ['The First Epistle to the Corinthians 13:4 defines love.', '1 Corinthians 13:4'],
+    ] as const) {
+      const result = verifyGeneralAnswer(answer, evidence)
+      // Not in this turn's evidence, so it is a real untraced claim — but it
+      // names the right book once, not a fragment like "Corinthians 13:4".
+      expect(result.references).toEqual([{ reference: book, status: 'not_retrieved' }])
+    }
+  })
+
+  it('keeps the ordinal on a numbered book, so 1 John is not the Gospel', () => {
+    const result = verifyGeneralAnswer('1 John 4:8 says God is love.', [
+      { kind: 'passage', reference: '1 John 4:8', source: 'ESV', text: 'God is love.', verses: ['1 John 4:8'] },
+    ])
+    expect(result.status).toBe('verified')
+    expect(result.references).toEqual([{ reference: '1 John 4:8', status: 'retrieved' }])
+  })
+
+  it('reads a roman numeral ordinal as the numbered book, not the bare one', () => {
+    // The book list holds "1 John", not "I John", so the bare loop would read
+    // this as the Gospel of John and credit the wrong passage.
+    const result = verifyGeneralAnswer('I John 4:8 says God is love.', [
+      { kind: 'passage', reference: '1 John 4:8', source: 'ESV', text: 'God is love.', verses: ['1 John 4:8'] },
+    ])
+    expect(result.status).toBe('verified')
+    expect(result.references).toEqual([{ reference: '1 John 4:8', status: 'retrieved' }])
   })
 
   it('does not treat document furniture as a citation', () => {

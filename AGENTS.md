@@ -1184,16 +1184,35 @@ holds, so a reply citing `Nephi 3:14`, `Hezekiah 4:9`, `Melchizedek 12:1` or
 `Gospel of Thomas 12:3` was not extracted at all and certified `verified`
 against the rest of its evidence — a green badge on a book that does not exist.
 `UNKNOWN_REFERENCE` now catches the shape and reports it `not_retrieved`, so it
-is named as untraceable and the turn is `partial`. Two guards keep it from
-crying wolf and must not be removed: `NON_BOOK_HEADS` rejects document
-furniture (`Table 3:14`, `Section III 3:14`) and acronyms/roman numerals (a name
-needs a lowercase letter), and `workWasRead` marks a citation the turn actually
-retrieved — a patristic `Confessions 3:14` when `historical_texts` returned that
-work — as `linked` rather than an invention, because the coordinates cannot be
-checked against a Scripture index. The detector is deliberately incomplete: it
-matches a name, not an arbitrary `X chapter:verse`, so a fabricated book whose
-name is lowercased or glued to a sentence word is still invisible. Do not
-present it as proof that a reply cites only real books.
+is named as untraceable and the turn is `partial`. Three guards keep it from
+crying wolf and must not be removed:
+
+- `bookFromTitle` resolves an expanded canonical title to its book, because
+  "the Gospel of John 3:16", "the Letter to the Romans 8:1", "the Acts of the
+  Apostles 2:38" and "the First Epistle to the Corinthians 13:4" are claims
+  about books the corpus holds. Measured on the first version, which lacked
+  this: "The Gospel of John 3:16 says God so loved the world" produced a
+  spurious `Gospel of John 3:16` beside the retrieved `John 3:16`, so a
+  faithful reply that spells a title out got a caution line and lost a cap
+  slot. An ordinal is kept, not dropped (`First Epistle to the Corinthians` is
+  `1 Corinthians`), and a roman numeral ordinal is folded the same way
+  (`I John 4:8` is `1 John 4:8`; without the prefix the bare loop reads it as
+  the Gospel of John and credits the wrong passage, so the misread entry is
+  removed when the ordinal title resolves).
+- `NON_BOOK_HEADS` rejects document furniture (`Table 3:14`,
+  `Section III 3:14`) and an all-capital token is skipped as an acronym; a
+  leading article is judged on the word after it, so "the Gospel of Thomas" is
+  examined as "Gospel".
+- `workWasRead` marks a citation the turn actually retrieved — a patristic
+  `Confessions 3:14` when `historical_texts` returned that work — as `linked`
+  rather than an invention, because the coordinates cannot be checked against a
+  Scripture index.
+
+The detector is deliberately incomplete: it matches a name, not an arbitrary
+`X chapter:verse`, so a fabricated book whose name is lowercased or glued to a
+sentence word is still invisible, and a title phrase like "the Sermon on the
+Mount 5:3" can be read as a name. Do not present it as proof that a reply cites
+only real books.
 
 The one-string rule is the load-bearing part of streaming. `askDeepSeekStream`
 and `requestChatStream` accumulate every provider fragment into `buffer` and
