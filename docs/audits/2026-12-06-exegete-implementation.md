@@ -121,9 +121,10 @@ three calls (propose, gap-fill, compose) and was not exercised end to end.
 
 ## What was not tested
 
-- **The migration was not applied.** No live row has `mode = 'exegete'`; the
-  CHECK fallback path is unit-tested through `study-mode-storage.ts`, not
-  against PostgREST/Supabase.
+- **The migration was not applied.** The CHECK fallback path is unit-tested
+  through `study-mode-storage.ts` and at the route boundary, not against
+  PostgREST/Supabase. Because the mode is live (see the addendum), whether a
+  reader has since used it is unknown rather than known to be zero.
 - **No authenticated `POST /api/chat` was made against a live database.** The
   handler's `exegete` branch is now covered offline
   (`tests/api/chat-route-exegete.test.ts`, 5 tests): `mode: 'exegete'` reaches
@@ -143,3 +144,43 @@ three calls (propose, gap-fill, compose) and was not exercised end to end.
   reuses it but no HTTP stream was recorded.
 - **The owner's question was not asked through the UI**, so the rendered table
   was checked only through server-side component tests.
+- **No live Exegete turn was observed.** This session has no SQL channel, so
+  whether a reader has used the live mode since the deploy is **not known**
+  rather than known to be zero. Do not read the absence of evidence here as an
+  empty table.
+
+## Addendum, 2026-12-06: the mode is live in production
+
+The mode is **deployed**. Measured from `https://www.veritasapp.au/` on
+2026-12-06 (main `bd53388`), the served HTML contains the server-rendered
+choice:
+
+```html
+<input type="radio" aria-labelledby="answer-style-exegete" …  value="exegete"/>
+…<span id="answer-style-exegete" …>Evidence table</span>
+```
+
+and the sample prompt the mode offers is the owner's own question: *"What are
+all of the qualifications the Christ had to fulfil to be proven as the Messiah —
+and where and when did he do each one?"* The `Table depth` control is **not** in
+the served HTML, which is correct: it renders only after `exegete` is selected,
+and the selection is client state.
+
+This also settles what the neighbouring fixes are doing in production, because
+a deployment is a build of one commit and `5820f04` is a descendant of both:
+
+- `git merge-base --is-ancestor 25875b1 5820f04` → true, so production serves
+  the **read-never-writes** split: a page view of `/search?tab=crossrefs` no
+  longer inserts generated rows, and the six mistyped `fulfillment` rows cannot
+  be recreated by crawling.
+- `git merge-base --is-ancestor 7c4068d 5820f04` → true, so production's
+  `verifyGeneralAnswer` counts claims past its 24/16 caps in `unchecked` and
+  cannot certify an unchecked tail.
+
+That is inference from the deployed commit's contents, not a database read: no
+row count was re-measured here, because the session has no DDL or SQL channel.
+The claim it supports is narrow and checkable — the *code* serving
+`www.veritasapp.au` contains those fixes — and it does not claim the corpus is
+free of generated rows written before the deploy. What still cannot be claimed
+is that an Exegete turn has ever succeeded for a signed-in reader: that needs
+the migration applied and a live session, and neither happened here.
