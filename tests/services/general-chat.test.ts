@@ -494,6 +494,51 @@ describe('general-mode verification of unknown citations', () => {
     expect(result.references).toEqual([{ reference: '1 John 4:8', status: 'retrieved' }])
   })
 
+  it('does not read a fragment of a multi-word book as a second book', () => {
+    // "Song Of Songs 1:1" is one citation. The bare branch would otherwise
+    // read its last word as a book ("Songs 1:1") and report a faithful
+    // citation as an invention.
+    const result = verifyGeneralAnswer('Song Of Songs 1:1 says let him kiss me.', [
+      {
+        kind: 'passage',
+        reference: 'Song of Songs 1:1',
+        source: 'AIV',
+        text: 'Let him kiss me with the kisses of his mouth.',
+        verses: ['Song of Songs 1:1'],
+      },
+    ])
+    expect(result.status).toBe('verified')
+    expect(result.references).toEqual([{ reference: 'Song of Songs 1:1', status: 'retrieved' }])
+  })
+
+  it('credits a phrase that ends in a book rather than inventing a work', () => {
+    // "the Septuagint of Genesis 1:1" is a claim about Genesis 1:1, so it is
+    // checked as that claim — not reported as a work named "Septuagint of
+    // Genesis".
+    const result = verifyGeneralAnswer("'In the beginning' echoes the Septuagint of Genesis 1:1.", [
+      {
+        kind: 'passage',
+        reference: 'Genesis 1:1',
+        source: 'AIV',
+        text: 'In the beginning God created the heaven and the earth.',
+        verses: ['Genesis 1:1'],
+      },
+    ])
+    expect(result.status).toBe('verified')
+    expect(result.references).toEqual([{ reference: 'Genesis 1:1', status: 'retrieved' }])
+  })
+
+  it('does not read a language label or a map scale as a book', () => {
+    // "English 6:13" names a versification, not a book; "1:50m" is a map
+    // scale, not a citation.
+    const versification = verifyGeneralAnswer('Hebrew 7:1 is English 6:13 in the versification.', [])
+    expect(versification.references.map((entry) => entry.reference)).not.toContain('English 6:13')
+    expect(versification.unverified.map((claim) => claim.text)).not.toContain('English 6:13')
+
+    const scale = verifyGeneralAnswer('Built from Natural Earth 1:50m public data.', [])
+    expect(scale.references).toEqual([])
+  })
+
   it('does not treat document furniture as a citation', () => {
     for (const answer of [
       'Table 3:14 shows the numbers, and John 1:14 says the Word became flesh.',

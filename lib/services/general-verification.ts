@@ -237,7 +237,7 @@ const UNKNOWN_REFERENCE = new RegExp(
     // Thomas" is one name. Not a greedy run of capitals: "As Nephi 3:14" must
     // yield "Nephi", not "As Nephi".
     String.raw`(?:(?:[123]|III|II|I)\s+)?[A-Z][A-Za-z’'’-]+(?:\s+(?:of|the)\s+[A-Z][A-Za-z’'’-]+)?` +
-    String.raw`)\s+(\d{1,3}):(\d{1,3})(?![0-9])`,
+    String.raw`)\s+(\d{1,3}):(\d{1,3})(?![0-9A-Za-z])`,
   'g',
 )
 
@@ -301,6 +301,14 @@ const NON_BOOK_HEADS = new Set([
   'also', 'then', 'thus', 'here', 'there', 'now', 'today', 'and', 'but', 'or',
   'so', 'in', 'on', 'at', 'by', 'for', 'from', 'with', 'as', 'if', 'when',
   'while', 'after', 'before', 'yes', 'no', 'not', 'only', 'even', 'just',
+  // A language labels a textual tradition, not a book: "Hebrew 7:1 is English
+  // 6:13" is a statement about versification, and `Hebrews` (a real book) is
+  // never dropped because the bare branch resolves it first. The same rule is
+  // already load-bearing in `lib/verification/references.ts` (`LANGUAGE_LABEL`),
+  // which measured that reading "Hebrew 60:7" as a misspelling of Hebrews
+  // contradicted a correct note.
+  'hebrew', 'greek', 'aramaic', 'latin', 'syriac', 'vulgate', 'lxx',
+  'septuagint', 'english', 'kjv', 'esv', 'niv', 'nasb', 'web',
 ])
 
 /** True when `name` is shaped like a book rather than a word before a number. */
@@ -311,6 +319,25 @@ function looksLikeBookName(name: string): boolean {
   // judged on "Gospel", not on "the".
   const head = trimmed.replace(/^the\s+/i, '').split(/\s+/)[0].toLowerCase()
   return !NON_BOOK_HEADS.has(head)
+}
+
+/**
+ * The book named by the longest resolvable tail of `name`, or null.
+ *
+ * A phrase can end in a book it cites: "the Septuagint of Genesis 1:1" is a
+ * claim about Genesis 1:1, and "Song of Songs" is the book its own name ends
+ * with. Probing tails longest-first credits that claim instead of reporting the
+ * phrase as an invention, and a name whose every tail fails ("Gospel of
+ * Thomas", "Book of Mormon", "Nephi") stays unknown.
+ */
+function bookFromTail(name: string): string | null {
+  const words = name.trim().split(/\s+/)
+  for (let start = 0; start < words.length; start += 1) {
+    const candidate = words.slice(start).join(' ')
+    const book = normaliseReference(`${candidate} 1:1`)?.book
+    if (book) return book
+  }
+  return null
 }
 
 interface ExtractedReference {
@@ -334,6 +361,11 @@ function isReadingInstruction(text: string, start: number): boolean {
 function extractReferences(text: string): ExtractedReference[] {
   const found: ExtractedReference[] = []
   const seen = new Set<string>()
+  // Character ranges already credited by a canonical match. A name the corpus
+  // holds can span several words ("Song Of Songs 1:18"), and the bare branch
+  // would otherwise re-read its last word as a book of its own ("Songs
+  // 1:18"), reporting a faithful citation as an invention.
+  const credited: Array<{ start: number; end: number }> = []
 
   const remember = (raw: string, at: number) => {
     if (isReadingInstruction(text, at)) return
@@ -350,13 +382,17 @@ function extractReferences(text: string): ExtractedReference[] {
     const verse = match[3]
     const end = match[4]
     const raw = `${book} ${chapter}${verse ? `:${verse}${end ? `-${end}` : ''}` : ''}`
-    remember(raw, match.index ?? 0)
+    const at = match.index ?? 0
+    credited.push({ start: at, end: at + match[0].length })
+    remember(raw, at)
   }
 
   for (const match of text.matchAll(ABBREVIATED_REFERENCE)) {
     const book = ABBREVIATIONS[(match[1] ?? '').toLowerCase().replace(/\s+/g, ' ')]
     if (!book) continue
-    remember(`${book} ${match[2]}:${match[3]}${match[4] ? `-${match[4]}` : ''}`, match.index ?? 0)
+    const at = match.index ?? 0
+    credited.push({ start: at, end: at + match[0].length })
+    remember(`${book} ${match[2]}:${match[3]}${match[4] ? `-${match[4]}` : ''}`, at)
   }
 
   for (const match of text.matchAll(UNKNOWN_REFERENCE)) {
@@ -364,11 +400,16 @@ function extractReferences(text: string): ExtractedReference[] {
     const chapter = match[2] ?? ''
     const verse = match[3] ?? ''
     const at = match.index ?? 0
+    const end = at + match[0].length
+
+    // Inside a claim the canonical loops already read: not a second claim.
+    if (credited.some((span) => span.start <= at && span.end >= end)) continue
 
     // An expanded title names a book the corpus holds, so the claim is
     // checked under the canonical reference and recorded once. The bare form
-    // may already be in `found` from the loop above.
-    const book = bookFromTitle(name)
+    // may already be in `found` from the loop above. A phrase that merely ends
+    // in a book ("the Septuagint of Genesis 1:1") resolves the same way.
+    const book = bookFromTitle(name) ?? bookFromTail(name)
     if (book) {
       const parsed = normaliseReference(`${book} ${chapter}:${verse}`)
       if (parsed) {

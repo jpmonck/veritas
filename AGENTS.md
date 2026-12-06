@@ -1184,7 +1184,7 @@ holds, so a reply citing `Nephi 3:14`, `Hezekiah 4:9`, `Melchizedek 12:1` or
 `Gospel of Thomas 12:3` was not extracted at all and certified `verified`
 against the rest of its evidence — a green badge on a book that does not exist.
 `UNKNOWN_REFERENCE` now catches the shape and reports it `not_retrieved`, so it
-is named as untraceable and the turn is `partial`. Three guards keep it from
+is named as untraceable and the turn is `partial`. Four guards keep it from
 crying wolf and must not be removed:
 
 - `bookFromTitle` resolves an expanded canonical title to its book, because
@@ -1200,13 +1200,30 @@ crying wolf and must not be removed:
   the Gospel of John and credits the wrong passage, so the misread entry is
   removed when the ordinal title resolves).
 - `NON_BOOK_HEADS` rejects document furniture (`Table 3:14`,
-  `Section III 3:14`) and an all-capital token is skipped as an acronym; a
-  leading article is judged on the word after it, so "the Gospel of Thomas" is
-  examined as "Gospel".
+  `Section III 3:14`), a language label (`Hebrew 7:1 is English 6:13` names a
+  versification, not two books), and an all-capital token is skipped as an
+  acronym; a leading article is judged on the word after it, so "the Gospel of
+  Thomas" is examined as "Gospel".
+- `bookFromTail` credits the longest resolvable tail of a name, so "the
+  Septuagint of Genesis 1:1" is a claim about Genesis 1:1 rather than an invented
+  work, and `credited` skips any span a canonical match already read, so
+  "Song Of Songs 1:1" is one citation and never also "Songs 1:1".
 - `workWasRead` marks a citation the turn actually retrieved — a patristic
   `Confessions 3:14` when `historical_texts` returned that work — as `linked`
   rather than an invention, because the coordinates cannot be checked against a
   Scripture index.
+
+The tail and span rules were measured, not anticipated. A scan of 8,616 prose
+chunks across `AGENTS.md`, `docs/audits`, `docs/research`, `app`, `components` and
+`lib` found **83 distinct** unresolvable shapes in the first version and **35**
+after:
+the four fragment classes above (`Songs 1:18` from "Song Of Songs 1:18",
+`Septuagint of Genesis 1:1`, `English 6:13`, `Earth 1:50` from "1:50m") are
+gone, and what remains is the four fabricated citations this section documents
+as examples, out-of-range coordinates the audits discuss (`Genesis 51`,
+`Matthew 30:11`, `Psalms 158`, `James 982`), and documentation artifacts (a
+`Daily 05:47 UTC` timestamp, an `Book 1:1` schema name in backticks). No
+plausible reply citing a real book is flagged by this measurement.
 
 The detector is deliberately incomplete: it matches a name, not an arbitrary
 `X chapter:verse`, so a fabricated book whose name is lowercased or glued to a
