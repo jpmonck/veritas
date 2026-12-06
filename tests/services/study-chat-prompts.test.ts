@@ -92,10 +92,12 @@ const packet: StudyPacket = {
 }
 
 describe('the study prompt contract', () => {
-  it('stores general beside the three packet modes and keeps it out of the packet prompt', () => {
+  it('stores general and exegete beside the three packet modes and keeps both out of the packet prompt', () => {
     expect(STUDY_MODES).toContain('general')
+    expect(STUDY_MODES).toContain('exegete')
     expect(EVIDENCE_MODES).not.toContain('general')
-    expect(STUDY_MODES).toEqual(['general', 'study', 'prepare', 'language'])
+    expect(EVIDENCE_MODES).not.toContain('exegete')
+    expect(STUDY_MODES).toEqual(['general', 'study', 'prepare', 'language', 'exegete'])
   })
 
   it('removes the old absence sentence from every mode', () => {

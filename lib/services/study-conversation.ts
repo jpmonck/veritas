@@ -6,6 +6,35 @@ import {
   type StudyInterpretation,
 } from '@/lib/services/study-interpretation'
 import type { StudyPacket } from '@/lib/services/study-context'
+import type {
+  ExegesisDepth,
+  ExegesisDropped,
+  ExegesisRepair,
+  ExegesisRow,
+  ExegesisTableVerificationSummary,
+} from '@/lib/services/exegesis-verification'
+
+/**
+ * The evidence table stored under `metadata.exegesis` by the Exegete mode.
+ * `storage` says whether the conversation row accepted the `exegete` mode or
+ * fell back to `general` while the mode CHECK still lists only the four older
+ * modes; a stored turn therefore never claims a mode the database refused.
+ */
+export interface StudyExegesisAnnotation {
+  depth: ExegesisDepth
+  rows: ExegesisRow[]
+  dropped: ExegesisDropped[]
+  repaired: ExegesisRepair[]
+  verification: ExegesisTableVerificationSummary
+  modelCalls: number
+  proposed: number
+  storage?: {
+    requestedMode: 'exegete'
+    storedMode: string
+    fallback: boolean
+    reason: string | null
+  }
+}
 
 /**
  * Reading one stored Ask thread.
@@ -49,6 +78,8 @@ export interface StudyTurnMetadata {
     degraded?: boolean
     characters?: number
   }
+  /** Present on an Exegete turn; the table is a sibling of the prose, never inside it. */
+  exegesis?: StudyExegesisAnnotation
 }
 
 /** One stored turn, plus the reading derived from its packet on read. */

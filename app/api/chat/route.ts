@@ -14,7 +14,15 @@ import {
 } from '@/lib/services/study-context'
 import { askDeepSeek, askDeepSeekStream } from '@/lib/services/study-chat'
 import { askGeneral, generalTurnAnnotation } from '@/lib/services/general-chat'
+import { askExegete, exegesisTurnAnnotation, type ExegesisDepth } from '@/lib/services/exegesis'
 import { verifyGeneralAnswer } from '@/lib/services/general-verification'
+import {
+  exegeteConstraintFallback,
+  isModeConstraintViolation,
+  modeStorageAnnotation,
+  type ModeStorageFallback,
+  type StoredModeOutcome,
+} from '@/lib/services/study-mode-storage'
 import { interpretStudyPacket } from '@/lib/services/study-interpretation'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +32,7 @@ const PostSchema = z.object({
   conversationId: z.string().uuid().nullish(),
   message: z.string().trim().min(1).max(4000),
   mode: z.enum(STUDY_MODES).default('general'),
+  depth: z.enum(['standard', 'deep']).default('standard'),
   version: z.enum(STUDY_VERSIONS).default('ESV'),
   /**
    * Opt in to the event stream. A client that does not ask (or a proxy that
@@ -66,6 +75,21 @@ interface ConversationContext {
   history: HistoryMessage[]
   /** True when this turn created the conversation, so a failure can delete it. */
   createdConversation: boolean
+  /**
+   * The mode actually stored on the conversation row. Normally `mode`, but an
+   * `exegete` turn falls back to `general` while the mode CHECK still rejects
+   * the new value (`lib/services/study-mode-storage.ts`).
+   */
+  storedMode: StudyMode
+  /**
+   * Set only when the stored mode is not the requested one, so the annotation
+   * can say so instead of relabelling silently.
+   */
+  modeFallback: ModeStorageFallback | null
+}
+
+function asStoredMode(value: unknown): StudyMode {
+  return (STUDY_MODES as readonly string[]).includes(String(value)) ? (value as StudyMode) : 'general'
 }
 
 /**
@@ -86,7 +110,7 @@ async function prepareConversation(
   if (conversationId) {
     const { data: existing, error: existingError } = await supabase
       .from('study_conversations')
-      .select('id')
+      .select('id, mode')
       .eq('id', conversationId)
       .eq('user_id', user.id)
       .maybeSingle()
@@ -115,21 +139,48 @@ async function prepareConversation(
       .filter((row) => row.role === 'user' || row.role === 'assistant')
       .map((row) => ({ role: row.role as 'user' | 'assistant', content: String(row.content) }))
 
-    return { ok: true, value: { conversationId, history, createdConversation: false } }
+    return {
+      ok: true,
+      value: {
+        conversationId,
+        history,
+        createdConversation: false,
+        storedMode: asStoredMode((existing as { mode?: unknown }).mode),
+        modeFallback: null,
+      },
+    }
   }
 
   const title = body.message.replace(/\s+/g, ' ').slice(0, 80)
-  const { data: created, error: createError } = await supabase
-    .from('study_conversations')
-    .insert({
-      user_id: user.id,
-      title: title || 'New study',
-      mode,
-      bible_version: version,
-    })
-    .select('id')
-    .single()
+  const insertConversation = (modeToStore: StudyMode) =>
+    supabase
+      .from('study_conversations')
+      .insert({
+        user_id: user.id,
+        title: title || 'New study',
+        mode: modeToStore,
+        bible_version: version,
+      })
+      .select('id')
+      .single()
 
+  let attempt = await insertConversation(mode)
+  let storedMode: StudyMode = mode
+  let modeFallback: ModeStorageFallback | null = null
+
+  // An exegete turn must still answer while the CHECK still names only the four
+  // older modes. The conversation is stored as `general` and the fallback is
+  // written into the turn's metadata, so storage never claims to have accepted
+  // a mode it rejected and the reader is never refused until an operator runs
+  // the migration.
+  if ((attempt.error || !attempt.data) && mode === 'exegete' && isModeConstraintViolation(attempt.error)) {
+    attempt = await insertConversation('general')
+    storedMode = 'general'
+    modeFallback = exegeteConstraintFallback().fallback
+  }
+
+  const created = attempt.data
+  const createError = attempt.error
   if (createError || !created) {
     const message = createError?.message || 'Could not start a conversation'
     const status = missingTable(message) ? 503 : 500
@@ -147,7 +198,49 @@ async function prepareConversation(
     }
   }
 
-  return { ok: true, value: { conversationId: created.id, history, createdConversation: true } }
+  return {
+    ok: true,
+    value: { conversationId: created.id, history, createdConversation: true, storedMode, modeFallback },
+  }
+}
+
+/**
+ * For a thread that already exists, try to raise its stored mode to `exegete`.
+ * The conversation row is what the history list heads, so a turn that answers
+ * in exegete while the row still says `general` is the visible half of the
+ * same lie the annotation exists to prevent. This is best-effort: a constraint
+ * rejection is the expected pre-migration state and produces the labelled
+ * fallback; any other failure keeps the current mode and says why.
+ */
+async function attemptExegeteMode(
+  auth: { supabase: SupabaseClient; user: User },
+  conversationId: string,
+  current: StudyMode,
+): Promise<StoredModeOutcome> {
+  if (current === 'exegete') return { storedMode: 'exegete', fallback: null }
+  const { error } = await auth.supabase
+    .from('study_conversations')
+    .update({ mode: 'exegete' })
+    .eq('id', conversationId)
+    .eq('user_id', auth.user.id)
+
+  if (!error) return { storedMode: 'exegete', fallback: null }
+
+  if (isModeConstraintViolation(error)) {
+    // Restore the conversation to `general`, matching the annotated fallback,
+    // so the row and the annotation cannot disagree.
+    await auth.supabase
+      .from('study_conversations')
+      .update({ mode: 'general' })
+      .eq('id', conversationId)
+      .eq('user_id', auth.user.id)
+    return exegeteConstraintFallback()
+  }
+
+  return {
+    storedMode: current,
+    fallback: { requestedMode: 'exegete', storedMode: current, reason: error.message },
+  }
 }
 
 interface TurnOutcome {
@@ -164,13 +257,30 @@ interface TurnOutcome {
  */
 async function runTurn(params: {
   mode: StudyMode
+  depth: ExegesisDepth
   message: string
   version: StudyVersion
   history: HistoryMessage[]
   onDelta?: (text: string) => void
   signal?: AbortSignal
 }): Promise<TurnOutcome> {
-  const { mode, message, version, history, onDelta, signal } = params
+  const { mode, depth, message, version, history, onDelta, signal } = params
+
+  if (mode === 'exegete') {
+    // The evidence table is the answer, so the two answer calls (propose and
+    // compose) are the model budget. `askExegete` returns the same stream
+    // guarantees as general mode: only the prose lead/closing is streamed, and
+    // `answer` is the exact string the sink emitted.
+    const exegete = await askExegete({
+      question: message,
+      depth,
+      version,
+      history,
+      ...(onDelta ? { onDelta } : {}),
+      ...(signal ? { signal } : {}),
+    })
+    return { answer: exegete.answer, metadata: exegesisTurnAnnotation(exegete), packet: null }
+  }
 
   if (mode === 'general') {
     // General mode retrieves before it answers; that loop is not streamed
@@ -243,8 +353,53 @@ async function persistTurn(params: {
   packet: StudyPacket | null
   mode: StudyMode
   version: StudyVersion
+  /** The mode `prepareConversation` actually stored on the row. */
+  storedMode: StudyMode
+  /** Set when that is not `mode`, so the annotation can say so. */
+  modeFallback: ModeStorageFallback | null
+  /** True when this turn created the thread; only then was the mode attempted. */
+  createdConversation: boolean
 }): Promise<PersistedTurn> {
-  const { supabase, user, conversationId, question, answer, metadata, packet, mode, version } = params
+  const {
+    supabase,
+    user,
+    conversationId,
+    question,
+    answer,
+    metadata,
+    packet,
+    mode,
+    version,
+    storedMode: initialStoredMode,
+    modeFallback: initialFallback,
+    createdConversation,
+  } = params
+
+  // An existing thread keeps its stored mode unless this turn can raise it.
+  // The attempt happens before the insert so the row, the annotation and the
+  // returned payload all name the same mode even if the update is refused.
+  let storedMode = initialStoredMode
+  let modeFallback = initialFallback
+  if (mode === 'exegete' && !createdConversation && storedMode !== 'exegete') {
+    const outcome = await attemptExegeteMode({ supabase, user }, conversationId, storedMode)
+    storedMode = outcome.storedMode
+    modeFallback = outcome.fallback
+  }
+
+  // The exegete annotation is stored under `exegesis`. Its `storage` block says
+  // whether the row accepted the mode or fell back, so a stored turn never
+  // claims a mode the database refused.
+  const metadataForRow =
+    mode === 'exegete'
+      ? {
+          ...metadata,
+          exegesis: {
+            ...((metadata.exegesis as Record<string, unknown> | undefined) ?? {}),
+            storage: modeStorageAnnotation({ storedMode, fallback: modeFallback }),
+          },
+        }
+      : metadata
+
   const now = Date.now()
   const { data: saved, error: saveError } = await supabase
     .from('study_messages')
@@ -263,7 +418,7 @@ async function persistTurn(params: {
         role: 'assistant',
         content: answer,
         packet,
-        metadata,
+        metadata: metadataForRow,
         created_at: new Date(now + 1).toISOString(),
       },
     ])
@@ -276,7 +431,7 @@ async function persistTurn(params: {
   await supabase
     .from('study_conversations')
     .update({
-      mode,
+      mode: storedMode,
       bible_version: version,
       updated_at: new Date().toISOString(),
     })
@@ -350,7 +505,7 @@ function createEventStream() {
   return { response, send, close, isClosed: () => closed }
 }
 
-export async function GET(_req: NextRequest) {
+export async function GET() {
   const auth = await requireUser()
   if (!auth.ok) return auth.response
   const { supabase, user } = auth
@@ -391,15 +546,16 @@ export async function POST(req: NextRequest) {
   }
 
   const mode = body.mode as StudyMode
+  const depth = body.depth as ExegesisDepth
   const version = body.version as StudyVersion
 
   const prepared = await prepareConversation(auth, body, mode, version)
   if (!prepared.ok) return prepared.response
-  const { conversationId, history, createdConversation } = prepared.value
+  const { conversationId, history, createdConversation, storedMode, modeFallback } = prepared.value
 
   if (!body.stream) {
     try {
-      const outcome = await runTurn({ mode, message: body.message, version, history })
+      const outcome = await runTurn({ mode, depth, message: body.message, version, history })
       const saved = await persistTurn({
         supabase,
         user,
@@ -410,6 +566,9 @@ export async function POST(req: NextRequest) {
         packet: outcome.packet,
         mode,
         version,
+        storedMode,
+        modeFallback,
+        createdConversation,
       })
       return NextResponse.json({
         success: true,
@@ -433,6 +592,7 @@ export async function POST(req: NextRequest) {
     try {
       const outcome = await runTurn({
         mode,
+        depth,
         message: body.message,
         version,
         history,
@@ -458,6 +618,9 @@ export async function POST(req: NextRequest) {
         packet: outcome.packet,
         mode,
         version,
+        storedMode,
+        modeFallback,
+        createdConversation,
       })
 
       // The final event carries the row that was just inserted, so the client

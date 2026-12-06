@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select'
 import { STUDY_VERSIONS, type StudyVersion } from '@/lib/bible/versions'
 import { VerificationSummary } from '@/components/study-verification-summary'
+import { ExegeteEvidenceTable } from '@/components/exegete-evidence-table'
 import type { StudyChip, StudyInterpretation } from '@/lib/services/study-interpretation'
 import type {
   StudyConversationRow,
@@ -28,11 +29,12 @@ import {
 } from '@/lib/chat/study-address'
 import { createChatStreamFeeder } from '@/lib/chat/stream-events'
 
-type StudyMode = 'general' | 'study' | 'prepare' | 'language'
+type StudyMode = 'general' | 'study' | 'prepare' | 'language' | 'exegete'
 type StudyApproach = 'study' | 'prepare' | 'language'
-type PrimaryMode = 'general' | 'study'
+type PrimaryMode = 'general' | 'study' | 'exegete'
+type ExegesisDepth = 'standard' | 'deep'
 
-const MODE_VALUES: StudyMode[] = ['general', 'study', 'prepare', 'language']
+const MODE_VALUES: StudyMode[] = ['general', 'study', 'prepare', 'language', 'exegete']
 
 /**
  * The primary choice is posture, not tooling: a pastoral answer or a study of
@@ -50,6 +52,12 @@ const PRIMARY_MODES: { id: PrimaryMode; label: string; description: string }[] =
     id: 'study',
     label: 'Study',
     description: 'Work through the text with evidence and citations. Choose an approach below.',
+  },
+  {
+    id: 'exegete',
+    label: 'Evidence table',
+    description:
+      'A checklist set beside the passages that state it: every verse read, every pairing and place labelled.',
   },
 ]
 
@@ -88,6 +96,8 @@ function displayModeLabel(mode: string): string {
       return 'Sermon prep'
     case 'language':
       return 'Original language'
+    case 'exegete':
+      return 'Evidence table'
     default:
       return mode
   }
@@ -182,6 +192,11 @@ const EXAMPLES: { mode: StudyMode; version: StudyVersion; text: string }[] = [
   { mode: 'study', version: 'ESV', text: 'What does John 1:14 say about the Word becoming flesh?' },
   { mode: 'prepare', version: 'ESV', text: 'Help me prepare a Bible study on Romans 8:1 — its claim, not a finished sermon.' },
   { mode: 'language', version: 'ESV', text: 'Trace the Hebrew word hesed and show how it is used.' },
+  {
+    mode: 'exegete',
+    version: 'AIV',
+    text: 'What are all of the qualifications the Christ had to fulfil to be proven as the Messiah — and where and when did he do each one?',
+  },
 ]
 
 /**
@@ -221,6 +236,7 @@ export function StudyChat({
       : 'general',
   )
   const [modeNotice, setModeNotice] = useState<string | null>(null)
+  const [depth, setDepth] = useState<ExegesisDepth>('standard')
   const [version, setVersion] = useState<StudyVersion>(
     initialConversation && isStudyVersion(initialConversation.conversation.bible_version)
       ? initialConversation.conversation.bible_version
@@ -252,14 +268,22 @@ export function StudyChat({
   }, [user])
 
   useEffect(() => {
+    // `setError` runs in the promise's catch, after the load settles; it is not
+    // a synchronous write in the effect body.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadConversations().catch(() => setError('Could not load history'))
   }, [loadConversations])
 
   useEffect(() => {
     if (prefilled.current) return
     prefilled.current = true
+    // One-time prefill from the address: `prefilled.current` above makes this
+    // effect run once, not on every search-params change.
     const q = searchParams.get('q')
     const requested = searchParams.get('mode')
+    // A one-time prefill from the address. `prefilled.current` makes this effect
+    // run once, so these are not cascading writes; the rule cannot see the ref.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q) setDraft(q)
     if (isStudyMode(requested)) {
       setMode(requested)
@@ -352,9 +376,13 @@ export function StudyChat({
       selectMode('general')
       return
     }
-    // Entering Study from General starts at Close reading; an approach
-    // already chosen is left selected.
-    selectMode(mode === 'general' ? 'study' : mode)
+    if (next === 'exegete') {
+      selectMode('exegete')
+      return
+    }
+    // Entering Study from General or Exegete starts at Close reading; an
+    // approach already chosen is left selected.
+    selectMode(mode === 'general' || mode === 'exegete' ? 'study' : mode)
   }
 
   async function removeConversation(id: string) {
@@ -406,6 +434,7 @@ export function StudyChat({
           message,
           mode,
           version,
+          ...(mode === 'exegete' ? { depth } : {}),
           stream: true,
         }),
       })
@@ -490,7 +519,8 @@ export function StudyChat({
     void send(question)
   }
 
-  const primaryMode: PrimaryMode = mode === 'general' ? 'general' : 'study'
+  const primaryMode: PrimaryMode =
+    mode === 'general' ? 'general' : mode === 'exegete' ? 'exegete' : 'study'
 
   // The status line belongs to the wait before the first word. Once a streamed
   // answer has begun, the growing bubble is the status.
@@ -682,6 +712,63 @@ export function StudyChat({
               </fieldset>
             )}
 
+            {primaryMode === 'exegete' && (
+              <fieldset className="space-y-2">
+                <legend className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Table depth
+                </legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      {
+                        id: 'standard' as const,
+                        label: 'Standard',
+                        description: 'Up to fifteen categories, one pass over the evidence.',
+                      },
+                      {
+                        id: 'deep' as const,
+                        label: 'Deep',
+                        description: 'Up to thirty categories, a second proposal round to fill gaps.',
+                      },
+                    ]
+                  ).map((item) => {
+                    const checked = depth === item.id
+                    return (
+                      <label
+                        key={item.id}
+                        className={`flex items-start gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                          checked ? 'border-foreground/40 bg-muted/60' : 'border-border/60 hover:bg-muted/40'
+                        } ${sending ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                      >
+                        <input
+                          type="radio"
+                          name="table-depth"
+                          value={item.id}
+                          checked={checked}
+                          disabled={sending}
+                          onChange={() => setDepth(item.id)}
+                          aria-labelledby={`table-depth-${item.id}`}
+                          aria-describedby={`table-depth-${item.id}-description`}
+                          className="mt-1 h-4 w-4 shrink-0"
+                        />
+                        <span className="min-w-0">
+                          <span id={`table-depth-${item.id}`} className="block text-sm font-medium">
+                            {item.label}
+                          </span>
+                          <span
+                            id={`table-depth-${item.id}-description`}
+                            className="block text-xs text-muted-foreground"
+                          >
+                            {item.description}
+                          </span>
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            )}
+
             <p className="text-xs text-muted-foreground">
               Changing style starts a new conversation. The current one stays in your studies.
             </p>
@@ -738,6 +825,9 @@ export function StudyChat({
                 >
                   {message.content}
                 </div>
+                {message.role === 'assistant' && message.metadata?.exegesis && (
+                  <ExegeteEvidenceTable annotation={message.metadata.exegesis} />
+                )}
                 {message.role === 'assistant' && message.interpretation && (
                   <Directions
                     headingId={`directions-${message.id}`}
@@ -761,7 +851,11 @@ export function StudyChat({
             ))}
             {awaitingFirstToken && (
               <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-                {mode === 'general' ? 'Looking through Scripture…' : 'Reading the passage and the lexicon…'}
+                {mode === 'general'
+                  ? 'Looking through Scripture…'
+                  : mode === 'exegete'
+                    ? 'Reading the passages and checking each row…'
+                    : 'Reading the passage and the lexicon…'}
               </p>
             )}
             {error && (
