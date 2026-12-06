@@ -142,7 +142,7 @@ Why reclassify rather than delete at all: a shared-image link is still a useful
 link; the defect is the label, not the connection. Delete is used only where
 reclassification is impossible and the correct row already exists.
 
-## 6. Found, not fixed: a read writes to the corpus
+## 6. Found, not fixed here: a read writes to the corpus (fixed the same day; see the correction)
 
 `getCrossReferences` always runs the AI generator on a cache miss and saves the
 result (`source = 'api_generated'`, `verified = false`) in step 4, regardless of
@@ -166,6 +166,22 @@ and 06:52:23 UTC. Automated crawling of the app would mutate the corpus.
 
 This is recorded, not fixed here. A fix needs a decision about whether a read
 may write at all, and it should not be smuggled into a taxonomy change.
+
+**Dated correction, 2026-12-06 (same day).** It was fixed, by a separate commit
+that made exactly the decision this section deferred: `8a45e5e` (merged as
+`25875b1`) stops `getCrossReferences` persisting anything — the generator still
+runs so the reader sees the same rows in the same order, but it returns them
+only. The write is now a distinct named method, `persistGeneratedCrossReferences`,
+behind `POST /api/admin/cross-references/regenerate`, which fails closed (503
+when `AIV_REGENERATE_SECRET` is unset, else 401). It is a separate method rather
+than a flag, so a display caller cannot turn a read into a write by passing one.
+The 50-row measurement above, the "crawl would mutate the corpus" statement and
+the present-tense claims about `/search?tab=crossrefs` and `/api/research` are
+therefore **historical**: they describe the tree this section was measured on, not
+the current one. Do not restate them as live behaviour. The taxonomy change and
+the read/write split stayed separate commits, which is what this section asked
+for. Evidence: `tests/services/cross-reference-read-no-write.test.ts` (a read
+performs zero upserts) and the `8a45e5e` row in `docs/OPEN_TASKS.md`.
 
 ## 7. Gates
 
