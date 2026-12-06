@@ -28,8 +28,18 @@ export function lessonPath(courseId: CourseId, slug?: string): string {
   return slug ? `/education/${courseId}/${slug}` : `/education/${courseId}`
 }
 
+/**
+ * A stage is a section of the course page, not a document of its own.
+ *
+ * This used to be `?stage=…`, which made the course URL answer an unbounded set
+ * of crawlable duplicates for one server-identical document: 24,811 query hrefs
+ * across the 3,102 education pages the sitemap advertises — 21,713 `?stage=`
+ * and 3,098 `/word/read?` (measured 2026-12-06). The hash alone still navigates
+ * to the stage on the course page, from a lesson breadcrumb as well as the
+ * course home, and emits no query.
+ */
 export function stagePath(courseId: CourseId, stageId: string): string {
-  return `/education/${courseId}?stage=${encodeURIComponent(stageId)}#stage-${stageId}`
+  return `${lessonPath(courseId)}#stage-${stageId}`
 }
 
 export type {

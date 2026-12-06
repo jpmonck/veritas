@@ -22,9 +22,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return pageMetadata({
     title: `${course.name} — Veritas ex omnia`,
     description: course.description,
-    // `?stage=` selects a step in the client-side ladder; the server HTML is
-    // textually identical for every stage, so the plain course URL is the one
-    // canonical. Without this, five sitemap URLs sat beside an unbounded set of
+    // A stage is a section of this page, so the page canonicalises to the plain
+    // course URL while `?stage=` still selects a stage for a link that already
+    // carries one. No link emits the query any more (see `stagePath`), which is
+    // what kept the five sitemap course URLs beside an unbounded set of
     // crawlable `?stage=` duplicates that each claimed nothing.
     path: lessonPath(course.id),
   })

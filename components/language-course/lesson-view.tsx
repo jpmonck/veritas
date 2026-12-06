@@ -17,6 +17,7 @@ import { ChapterRow, SceneList, StageStrip } from './course-nav'
 import { LessonChecks } from './lesson-checks'
 import { LetterStudio } from './letter-studio'
 import { chapterLinkForReference } from './passage-link'
+import { ReaderOpen } from './reader-open'
 import { OriginalLanguageText } from '@/components/original-language'
 import { scriptClass, scriptLang } from './script'
 
@@ -125,18 +126,16 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
                   </Button>
                 ) : null}
                 {lesson.passage ? (
-                  <Button variant="outline" asChild>
-                    <Link href={lesson.passage.href}>Open {lesson.passage.reference}</Link>
-                  </Button>
+                  <ReaderOpen href={lesson.passage.href}>Open {lesson.passage.reference}</ReaderOpen>
                 ) : null}
               </div>
             </section>
           )}
 
           {lesson.steps && lesson.passage ? (
-            <Button className="mt-8" variant="outline" asChild>
-              <Link href={lesson.passage.href}>Open {lesson.passage.reference} in the reader</Link>
-            </Button>
+            <ReaderOpen className="mt-8" href={lesson.passage.href}>
+              Open {lesson.passage.reference} in the reader
+            </ReaderOpen>
           ) : null}
 
           {lesson.checks && lesson.checks.length > 0 ? (
@@ -162,9 +161,9 @@ export function LessonView({ course, slug }: { course: LanguageCourse; slug: str
                   </div>
                 ))}
               </div>
-              <Button className="mt-5" variant="outline" asChild>
-                <Link href={course.opening.href}>Open {course.opening.reference} in the reader</Link>
-              </Button>
+              <ReaderOpen className="mt-5" href={course.opening.href}>
+                Open {course.opening.reference} in the reader
+              </ReaderOpen>
             </section>
           ) : null}
 

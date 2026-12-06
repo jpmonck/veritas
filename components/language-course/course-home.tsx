@@ -11,6 +11,8 @@ import {
   type LanguageCourse,
 } from '@/lib/language-courses'
 import { lessonCountLabel, StageStrip } from './course-nav'
+import { ReaderOpen } from './reader-open'
+import { StageHash } from './stage-hash'
 import { scriptClass, scriptLang } from './script'
 
 export function CourseHome({ course, stageId }: { course: LanguageCourse; stageId?: string }) {
@@ -24,6 +26,7 @@ export function CourseHome({ course, stageId }: { course: LanguageCourse; stageI
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16">
+      <StageHash />
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <header className="border-b border-border/60 pb-6">
           <p className="mb-2 text-sm text-accent">Study</p>
@@ -54,9 +57,7 @@ export function CourseHome({ course, stageId }: { course: LanguageCourse; stageI
                   <Link href={lessonPath(course.id, alphabet.slug)}>Start with the alphabet</Link>
                 </Button>
               ) : null}
-              <Button variant="outline" asChild>
-                <Link href={course.opening.href}>Open in the reader</Link>
-              </Button>
+              <ReaderOpen href={course.opening.href}>Open in the reader</ReaderOpen>
             </div>
           </aside>
 
