@@ -368,15 +368,19 @@ follow:
 | check | result |
 | --- | --- |
 | `/education/hebrew` | HTTP 200, **0** query-bearing hrefs, **12** `href="…/#stage-…"` fragments |
-| `stage=` anywhere in that body | **0** occurrences |
+| `/education/greek` | **0** query-bearing hrefs, **12** fragments |
+| `/education/aramaic` | **0** query-bearing hrefs, **12** fragments |
+| `stage=` anywhere in those bodies | **0** occurrences |
 | `/word/read?book=Genesis&chapter=51` | **404** |
 | `/word/read?book=Hezekiah&chapter=1` | **404** |
 | `/word/read?book=Genesis&chapter=1` | **200** (valid coordinate unchanged) |
 
-The education page is the loading-bearing one: its twelve stage links are the
-fragment form (`#stage-reader`, `#stage-syntax`, `#stage-exegesis`, …) and no
-`?stage=` survives in the served HTML, so production emits what the local build
-emitted in §7. The two invalid coordinates 404 rather than answering 200 with a
+Each of the three course homes is the load-bearing shape: twelve stage links in
+the fragment form (`#stage-reader`, `#stage-syntax`, `#stage-exegesis`, …) and
+no `?stage=` surviving in the served HTML, so production emits what the local
+build emitted in §7. All three languages are checked because the three course
+families are separate data modules; one clean page would not have ruled out a
+second component still building a query. The two invalid coordinates 404 rather than answering 200 with a
 permanently spinning shell, and the valid coordinate beside them still answers
 200 — the gate rejects the coordinate, not the route.
 
