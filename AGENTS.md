@@ -1216,14 +1216,22 @@ crying wolf and must not be removed:
 The tail and span rules were measured, not anticipated. A scan of 8,616 prose
 chunks across `AGENTS.md`, `docs/audits`, `docs/research`, `app`, `components` and
 `lib` found **83 distinct** unresolvable shapes in the first version and **35**
-after:
-the four fragment classes above (`Songs 1:18` from "Song Of Songs 1:18",
+after: the four fragment classes above (`Songs 1:18` from "Song Of Songs 1:18",
 `Septuagint of Genesis 1:1`, `English 6:13`, `Earth 1:50` from "1:50m") are
 gone, and what remains is the four fabricated citations this section documents
 as examples, out-of-range coordinates the audits discuss (`Genesis 51`,
 `Matthew 30:11`, `Psalms 158`, `James 982`), and documentation artifacts (a
 `Daily 05:47 UTC` timestamp, an `Book 1:1` schema name in backticks). No
 plausible reply citing a real book is flagged by this measurement.
+
+Documentary prose is a proxy for the replies this verifier actually sees, so the
+same check was run on the real captured model drafts in
+`tests/fixtures/commentary-claims.jsonl` and `tests/fixtures/runtime-claims.jsonl`
+— 521 blocks, 91,059 characters of model prose about Scripture. It extracted
+**183 claims, 27 distinct**, and reported **0** unresolvable shapes: every
+citation in those drafts names a real book. That is the closest measurement to
+live behaviour available offline; it is not a measurement of stored production
+replies.
 
 The detector is deliberately incomplete: it matches a name, not an arbitrary
 `X chapter:verse`, so a fabricated book whose name is lowercased or glued to a
