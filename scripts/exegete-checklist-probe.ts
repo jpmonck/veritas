@@ -19,7 +19,7 @@
  *   node --env-file=.env.local node_modules/tsx/dist/cli.mjs \
  *     scripts/exegete-checklist-probe.ts
  */
-import { normaliseReference, readStoredVersesByReference } from '@/lib/services/general-tools'
+import { normaliseReference, readStoredVersesByReference, verseKeys } from '@/lib/services/general-tools'
 import { corpusClient } from '@/lib/services/study-context'
 
 interface ChecklistRow {
@@ -64,6 +64,24 @@ function sameReference(a: string, b: string): boolean {
   return true
 }
 
+/**
+ * Whether two references name any verse in common. A cross-reference row may
+ * print a range (`1 Peter 2:24-25`) where the checklist names one verse, so a
+ * single-verse comparison reported those rows as unjoined. `verseKeys` expands
+ * the range the same way the verifier's evidence index does.
+ */
+function joins(a: string, b: string): boolean {
+  const left = normaliseReference(a)
+  const right = normaliseReference(b)
+  if (!left || !right) return false
+  if (left.book !== right.book || left.chapter !== right.chapter) return false
+  const leftKeys = verseKeys(left)
+  const rightKeys = verseKeys(right)
+  if (leftKeys.length === 0 || rightKeys.length === 0) return true
+  const indexed = new Set(rightKeys)
+  return leftKeys.some((key) => indexed.has(key))
+}
+
 interface EventRow {
   event_name: string
   approximate_year: number | null
@@ -79,6 +97,8 @@ interface ProbeRow extends ChecklistRow {
   promiseText: string | null
   fulfilText: string | null
   linked: boolean
+  /** Which way a real `cross_references` row joins this row's own pair. */
+  linkDirection: 'forward' | 'reverse' | 'none'
   linkStrength: string | null
   place: string
   placeProvenance: 'event' | 'reader' | 'none'
@@ -130,9 +150,21 @@ async function main() {
   const rows: ProbeRow[] = CHECKLIST.map((row) => {
     const promiseText = textByReference.get(row.promise) ?? null
     const fulfilText = textByReference.get(row.fulfil) ?? null
-    const link =
-      forwardRows.find((candidate) => sameReference(String(candidate.target_reference), row.fulfil)) ??
-      backwardRows.find((candidate) => sameReference(String(candidate.source_reference), row.fulfil))
+    // The corpus must join *this row's* promise to *this row's* fulfilment. An
+    // earlier version matched the fulfilment against every promise in the
+    // batch, which reported 17/17 linked while only 9 pairs are joined in the
+    // forward direction and 4 in reverse; the remaining 4 have no row at all.
+    const forwardLink = forwardRows.find(
+      (candidate) =>
+        joins(String(candidate.source_reference), row.promise) &&
+        joins(String(candidate.target_reference), row.fulfil),
+    )
+    const reverseLink = backwardRows.find(
+      (candidate) =>
+        joins(String(candidate.source_reference), row.fulfil) &&
+        joins(String(candidate.target_reference), row.promise),
+    )
+    const link = forwardLink ?? reverseLink
     const event = row.eventHint ? eventByName.get(row.eventHint) : undefined
     const eventPlace = event?.place_id ? placeNameById.get(event.place_id) : undefined
     const eventYear =
@@ -156,6 +188,7 @@ async function main() {
       promiseText,
       fulfilText,
       linked: Boolean(link),
+      linkDirection: forwardLink ? 'forward' : reverseLink ? 'reverse' : 'none',
       linkStrength: link ? String(link.strength) : null,
       place,
       placeProvenance,
@@ -171,6 +204,9 @@ async function main() {
     referencesRead: texts?.length ?? 0,
     rowsWithBothTexts: rows.filter((row) => row.promiseText && row.fulfilText).length,
     rowsLinked: rows.filter((row) => row.linked).length,
+    rowsLinkedForward: rows.filter((row) => row.linkDirection === 'forward').length,
+    rowsLinkedReverse: rows.filter((row) => row.linkDirection === 'reverse').length,
+    rowsUnlinked: rows.filter((row) => row.linkDirection === 'none').length,
     placeFromEvent: rows.filter((row) => row.placeProvenance === 'event').length,
     placeReaderAssigned: rows.filter((row) => row.placeProvenance === 'reader').length,
     placeNotStated: rows.filter((row) => row.placeProvenance === 'none').length,

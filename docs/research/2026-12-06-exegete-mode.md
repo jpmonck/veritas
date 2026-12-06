@@ -16,13 +16,13 @@ shasums printed at the moment of each run. The reproduction commands are in
   contract that is a table**, not more rounds.
 - **The corpus can source the checklist's text, and most of its pairings, but
   it does not encode prophecy → fulfilment.** `cross_references` has
-  **341,045** rows and exactly **one** `connection_type = 'fulfillment'` row —
-  created two minutes before the probe by another process, `api_generated`,
-  `verified = false`, and pairing John 3:16 with Revelation 21:4, which is not a
-  prophecy/fulfilment relation. There is no prophecy column anywhere in the
-  schema.
+  **341,062** rows and exactly **six** `connection_type = 'fulfillment'` rows —
+  all written on 2026-12-06 by app probing, all `api_generated`, all
+  `verified = false`, and none a prophecy/fulfilment relation (§2.1). There is
+  no prophecy column anywhere in the schema.
 - **A 17-row checklist built from the corpus measured 0.57 s, 34/34 references
-  read, 17/17 pairings linked, zero model calls.** A single 0.3 s compose call
+  read, **16/17 pairings joined by a real cross-reference row**, zero model
+  calls.** A single 0.3 s compose call
   turned it into a faithful table that named no reference outside the evidence.
 - **The shipped verifier cannot honestly certify that table as it stands.** It
   checked **24 of 34 references and 2 of 34 quotations** and returned
@@ -113,24 +113,54 @@ pattern.
 
 ### 2.1 `cross_references` has no prophecy → fulfilment relationship
 
-**341,045 rows.** Distinct `connection_type`:
+**341,062 rows**, re-measured later the same day with
+`{ count: 'exact', head: true }`. Distinct `connection_type`:
 
 | value | rows |
 | --- | ---: |
-| `thematic` | 341,029 |
+| `thematic` | 341,040 |
 | `parallel` | 13 |
-| `allusion` | 2 |
-| `fulfillment` | **1** |
+| `allusion` | 3 |
+| `fulfillment` | **6** |
 
-- `source`: `openbible` 340,613; `api_generated` 432.
-- `verified = true`: **0** rows. All 341,045 are `verified = false`.
-- Only **433** rows carry `source_text`/`target_text`; the other 340,612 are
+- `source`: `openbible` 340,613; `api_generated` 449.
+- `verified = true`: **0** rows. All 341,062 are `verified = false`.
+- Only **450** rows carry `source_text`/`target_text`; the other 340,612 are
   references without text.
-- The single `fulfillment` row is
-  `John 3:16 → Revelation 21:4`, `source = api_generated`,
-  `created_at = 2026-12-06T06:28:07Z` — two minutes before the probe, written by
-  a concurrent process, and not a prophecy/fulfilment relation. Treat the
-  effective count as **zero**.
+- **None of the six `fulfillment` rows is a prophecy/fulfilment relation.** All
+  six are `source = api_generated`, all were written on 2026-12-06 by app
+  probing of `/api/research`, and all but the first answer the same passage:
+
+  | created (UTC) | source → target |
+  | --- | --- |
+  | 06:28:07 | `John 3:16` → `Revelation 21:4` |
+  | 06:52:23 | `Psalms 23:1` → `John 10:11` |
+  | 06:52:23 | `Psalms 23:1` → `John 10:14` |
+  | 06:52:23 | `Psalms 23:1` → `1 Peter 2:25` |
+  | 06:52:23 | `Psalms 23:1` → `Hebrews 13:20` |
+  | 06:52:23 | `Psalms 23:1` → `Revelation 7:17` |
+
+  "The LORD is my shepherd" is not a prediction, and John 3:16 → Revelation 21:4
+  pairs two fulfilments of a promise neither of them makes. Treat the effective
+  count as **zero**, and treat the type as carrying no trustworthy data at all.
+
+  **Why they exist, and the defect behind them.** The generator at
+  `lib/services/bible-data-service.ts:3505` offers five connection types in its
+  prompt with no definition of `fulfillment` and no requirement that one side
+  predict the other, and `mapConnectionType` (`:3699`) then accepts any string
+  containing `fulfill` or `prophecy`. A model asked for cross-references to
+  Psalm 23:1 will reach for the good-shepherd passages and promote shared
+  imagery to prophecy when the prompt permits it. The first row of the table was
+  produced by the probe run two minutes before the original measurement and the
+  other five by the reader-surface sweep's `/search` probe; both were ordinary
+  application code paths, not a test fixture. A later fix must either remove
+  `fulfillment` from the generated set or gate it behind a check the server can
+  make, and reclassify these six to `thematic`.
+
+  **A measurement lesson.** An earlier pass counted `connection_type` by reading
+  `.select('connection_type')` and tallying the response, which reported 978
+  `thematic` rows. PostgREST served only its first 1,000 rows; the true value is
+  341,040. Any count in this document must use `{ count: 'exact', head: true }`.
 
 The OpenBible rows *do* contain the raw lead material — `Isaiah 53:5` points at
 `1 Peter 2:24-25` and `Romans 4:25`; `Micah 5:2` at `Matthew 2:6`; `Isaiah 7:14`
@@ -222,11 +252,14 @@ pair (promise reference, fulfilment reference):
 
 - **Text present in `cached_translations`:** **34/34** references, both sides,
   in one batched read.
-- **Directly joined by a `cross_references` row (either direction):** **15/17**.
-  The two that are not directly joined are `2 Samuel 7:12 → Romans 1:3` (the
-  corpus joins them through Acts 13:23 / Luke 1:32-33 instead) and
-  `Zechariah 9:9 → Matthew 21:5` (the corpus links Zechariah 9:9 to Mark 11:7
-  at a different verse).
+- **Directly joined by a `cross_references` row:** **16/17**, comparing the
+  row's own promise against its own fulfilment with range expansion.
+  `Zechariah 9:9 → Matthew 21:5` is joined, but the stored row prints the
+  fulfilment as a range, so a single-verse comparison reports it as unjoined.
+  The one genuine exception is `2 Samuel 7:12 → Romans 1:3`: no row joins that
+  pair in either direction, and `Romans 1:3` is instead targeted by 17 other
+  verses, including `Acts 2:30` and `Acts 13:23`, which carry the same Davidic
+  promise. That row is a curated arrangement, not a corpus link.
 - **A typed prophecy/fulfilment relationship:** **0/17**. Every pairing in the
   table is either a `thematic` cross-reference lead or the curated index's
   arrangement.
@@ -314,7 +347,7 @@ shasums in the run output):
 | rows | 17 |
 | references requested / read | 34 / **34** |
 | rows with both texts | **17/17** |
-| rows directly linked by a cross-reference | **17/17** (the reverse-direction check catches the two §2.6 exceptions) |
+| rows directly linked by a cross-reference | **16/17** (own promise → own fulfilment, ranges expanded) |
 | place/time from `biblical_events` | 5 rows |
 | place/time reader-assigned | 6 rows |
 | place/time "not stated" | 6 rows |
@@ -324,12 +357,22 @@ shasums in the run output):
 | **total** | **574 ms** |
 | **model calls** | **0** |
 
-A note on the 17/17: the prototype counts a pairing as linked when a row joins
-them in **either** direction. The earlier one-direction test found 15/17; the
-two exceptions (`2 Samuel 7:12 → Romans 1:3`, `Zechariah 9:9 → Matthew 21:5`)
-are joined in the reverse direction or at a neighbouring verse. The design's
-`confidence` column must be explicit about which direction and strength it
-counted.
+A note on the 16/17, and on how the count was got wrong twice. The first
+version of this probe matched each row's fulfilment against **every** promise in
+the batch, so any row whose fulfilment was the target of some *other* promise
+counted as linked; it reported 17/17. The second version compared single verses
+through `normaliseReference`, which returns a start verse and an end verse, so a
+stored row that printed `Matthew 21:4-9` no longer joined `Matthew 21:5`; it
+reported 15/17. The committed probe now expands both sides with `verseKeys` (the
+same helper the verifier's evidence index uses) and compares the row's own
+promise against the row's own fulfilment: **16 forward, 0 reverse, 1 unjoined**.
+A third count made independently by querying each promise's own edges produced
+the same 16/1 split.
+
+The design's `confidence` column therefore has to say which comparison it made,
+and the `pairing` field must be computed from `verseKeys` rather than from a
+string equality. An unjoined row is not an error: it is `curated`, which is the
+honest label for `2 Samuel 7:12 → Romans 1:3`.
 
 ### 3.4 The verifier's honest limit, measured on that table
 
