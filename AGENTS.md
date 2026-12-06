@@ -1221,6 +1221,40 @@ such draft is replaced with `UNGROUNDED_REFUSAL`. A question that asserts no
 Scripture still answers in its first round, so the mode does not force a Bible
 search onto "What is the capital of France?".
 
+### Cross-references: a read never writes (2026-12-06)
+
+`BibleDataService.getCrossReferences` generates on a cache miss but **persists
+nothing**. It used to save every generated row from a request that only
+displayed it, and the cost was measured: five page views of
+`/search?q=<verse>&tab=crossrefs` wrote **50** rows with
+`source = 'api_generated', verified = false`, and a crawl did the same on every
+cold instance because `CROSSREF_TTL` is per process. That path is what produced
+six mistyped `fulfillment` rows. The write is now a separate named method,
+`persistGeneratedCrossReferences`, reached only through
+`POST /api/admin/cross-references/regenerate`, which fails closed (503 when
+`AIV_REGENERATE_SECRET` is unset, else 401) on the `x-aiv-regenerate` header
+`/api/translation/ai` already uses. It is deliberately **not** an option on the
+read, so a display caller cannot turn a read into a write by passing a flag. A
+signed-in reader is not enough authority: the row is unverified model output in
+a shared corpus and there is no review UI. Evidence:
+`tests/services/cross-reference-read-no-write.test.ts` (it waits out the old
+fire-and-forget before asserting zero upserts, so it fails on the pre-fix tree).
+
+`connection_type = 'fulfillment'` is reserved for **curated** rows. The
+generated vocabulary is `direct-quote`, `allusion`, `thematic` and `parallel`;
+a model that still emits `fulfil*` or `prophecy` is stored `thematic` with its
+claim and reason kept in `cross_references.notes`
+(`mapGeneratedConnectionType`, `demotedConnectionTypeNote`). A machine cannot
+tell a prediction from shared imagery — "The LORD is my shepherd" is not a
+prediction of John 10:14, and an OT-source/NT-target test would bless it — so
+the type is not offered to the generator at all. A curated row is identified by
+`source = 'curated'`; the save path writes it. Measured after the 2026-12-06
+reclassification: `fulfillment` **0** rows and `source = 'curated'` **0** rows,
+so the type is vacant rather than populated, while the connections themselves
+survive under `thematic`. An operator wanting it populated must write the
+curated pairs explicitly. Evidence:
+`docs/audits/2026-12-06-fulfillment-connection-type.md`.
+
 ### Streaming
 
 `POST /api/chat` with `stream: true` answers `text/event-stream` with `delta`,
