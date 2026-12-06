@@ -9,6 +9,7 @@ import type { LexiconEntry, LexiconLanguage, LexiconSearchMatch } from '@/lib/se
 import { describeDecomposition } from '@/lib/services/transliteration-match'
 import { LexiconUntranslatedNote } from '@/components/lexicon-untranslated-note'
 import { OriginalLanguageText } from '@/components/original-language'
+import { bareStrongsNumber } from '@/lib/lexicon/query'
 import { PhraseResults } from '@/components/phrase-results'
 import { scriptProps } from '@/lib/script-language'
 import { lexiconEntryHref } from '@/lib/seo/lexicon-href'
@@ -278,9 +279,21 @@ export function LexiconSearchResults({
 }) {
   const visible = groups.filter((group) => group.words.length > 0)
   const selectedWords = groups.find((group) => group.language === language)?.words ?? []
+  // A bare number is the one query where two groups are not a coincidence: the
+  // numbering restarts in each language, so both words are the answer. Say why
+  // they are both here instead of leaving the reader to wonder which is "the"
+  // word.
+  const numeral = bareStrongsNumber(query)
+  // Latin is never read for a numeral (it has no Strong's numbers), so saying
+  // "no Latin entry matched" would claim a read that did not happen.
+  const numeralUnderLatin = numeral !== null && language === 'latin'
   // A language that could not be read did not "have no match"; never say it did.
   const selectedMissed =
-    Boolean(query) && selectedWords.length === 0 && visible.length > 0 && !failed.includes(language)
+    Boolean(query) &&
+    selectedWords.length === 0 &&
+    visible.length > 0 &&
+    !failed.includes(language) &&
+    !numeralUnderLatin
   const showHeadings = visible.length > 1 || selectedMissed
   const languagesRead = searched.length > 0 ? searched : [language]
 
@@ -298,6 +311,24 @@ export function LexiconSearchResults({
           {formatLanguages(visible.map((group) => group.language))}.
         </p>
       )}
+
+      {numeral && visible.length > 1 && !numeralUnderLatin ? (
+        <p
+          role="status"
+          className="mt-4 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-sm leading-relaxed"
+        >
+          {numeralNotice(numeral, visible)}
+        </p>
+      ) : null}
+
+      {numeralUnderLatin && visible.length > 0 ? (
+        <p
+          role="status"
+          className="mt-4 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-sm leading-relaxed"
+        >
+          {latinNumeralNotice(numeral, visible)}
+        </p>
+      ) : null}
 
       {visible.length > 1 && otherLimit ? (
         <p className="mt-2 text-xs text-muted-foreground">
@@ -362,7 +393,9 @@ export function LexiconSearchResults({
           {query
             ? failed.length > 0
               ? `No entry matched “${query}” in the languages that could be read.`
-              : `No entry in ${formatLanguages(languagesRead)} matched “${query}”. Try another spelling of the sound, a Strong’s number, or another language.`
+              : numeral
+                ? `No entry in ${formatLanguages(languagesRead)} carries the number “${query}”.`
+                : `No entry in ${formatLanguages(languagesRead)} matched “${query}”. Try another spelling of the sound, a Strong’s number, or another language.`
             : language === 'latin'
               ? 'No attested Clementine form matched. The Latin index holds every form the Vulgate prints; try the spelling as it appears in the text.'
               : 'No entry matched. Try another spelling of the sound, a Strong’s number, or the other language.'}
@@ -380,10 +413,40 @@ export function LexiconSearchResults({
   )
 }
 
+function formatList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+}
+
 function formatLanguages(languages: Language[]): string {
-  const labels = languages.map((language) => LANGUAGE_LABELS[language] ?? language)
-  if (labels.length <= 1) return labels[0] ?? ''
-  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+  return formatList(languages.map((language) => LANGUAGE_LABELS[language] ?? language))
+}
+
+/**
+ * Why a bare number answered in more than one language. Each group is named
+ * with the id the reader will see on its entry, so the two words are
+ * distinguishable at a glance; nothing is called "the" answer.
+ */
+function numeralNotice(numeral: string, groups: LexiconResultGroup[]): string {
+  const parts = groups.map((group) => {
+    const id = group.words[0]?.strongsNumber || numeral
+    return `${id} (${LANGUAGE_LABELS[group.language]})`
+  })
+  return `“${numeral}” is a Strong’s number, and more than one numbering has an entry under it here: ${formatList(parts)}. They are different words, so all are shown.`
+}
+
+/**
+ * The same explanation when Latin is the selected language. The numeral is
+ * looked up in the Strong's numberings, but Latin is never read for one, so
+ * this must not reuse the "no Latin entry matched" notice: that would claim a
+ * read that did not happen.
+ */
+function latinNumeralNotice(numeral: string, groups: LexiconResultGroup[]): string {
+  const parts = groups.map((group) => {
+    const id = group.words[0]?.strongsNumber || numeral
+    return `${id} (${LANGUAGE_LABELS[group.language]})`
+  })
+  return `“${numeral}” is a Strong’s number, and Latin has no Strong’s numbers, so it was looked up in the languages that number their words: ${formatList(parts)}.`
 }
 
 function clip(text: string, max: number): string {

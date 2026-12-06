@@ -166,6 +166,36 @@ describe('an uncurated Latin form is labelled and carries no Strong number', () 
   })
 })
 
+describe('a bare Strong’s number is shown as the several words it names', () => {
+  const html = render({
+    query: '430',
+    matches: [
+      match('greek', 'G430', 'ἀνέχομαι', { definition: 'to endure' }),
+      match('hebrew', 'H430', 'אֱלֹהִים', { definition: 'God' }),
+    ],
+    searched: ['greek', 'hebrew', 'aramaic'],
+  })
+
+  it('keeps both matches with their own ids and languages', () => {
+    const shown = text(html)
+    expect(shown).toContain('G430')
+    expect(shown).toContain('H430')
+    expect(shown).toContain('Greek')
+    expect(shown).toContain('Hebrew')
+    expect(html).toContain('href="/lexicon/G430"')
+    expect(html).toContain('href="/lexicon/H430"')
+  })
+
+  it('says why both are shown instead of claiming one word', () => {
+    const shown = text(html)
+    expect(shown).toContain('is a Strong’s number')
+    expect(shown).toContain('G430 in Greek')
+    expect(shown).toContain('H430 in Hebrew')
+    expect(shown).toContain('every one is shown')
+    expect(shown).not.toContain('The lexicon has these words.')
+  })
+})
+
 describe('a single word that matches nothing states the miss', () => {
   const html = render({
     query: 'zzzzq',

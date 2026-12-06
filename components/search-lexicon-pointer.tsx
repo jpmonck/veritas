@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { OriginalLanguageText } from '@/components/original-language'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { isSingleWordQuery } from '@/lib/lexicon/query'
+import { isSingleWordQuery, bareStrongsNumber } from '@/lib/lexicon/query'
 import { scriptProps } from '@/lib/script-language'
 import { lexiconEntryHref } from '@/lib/seo/lexicon-href'
 import type { LexiconLanguage } from '@/lib/services/lexicon-catalog'
@@ -154,6 +154,10 @@ export function SearchLexiconPointerView({
   }
 
   if (matches.length > 0) {
+    // A bare number names a word in each numbering that has one, and those are
+    // different words. Say that instead of "the lexicon has these words", which
+    // would leave the reader guessing which one is meant.
+    const numeral = bareStrongsNumber(query)
     return (
       <Card className="mt-4 max-w-3xl">
         <CardHeader className="pb-2">
@@ -163,7 +167,9 @@ export function SearchLexiconPointerView({
           <p className="text-muted-foreground">
             {matches.length === 1
               ? 'The lexicon has this word.'
-              : 'The lexicon has these words.'}
+              : numeral
+                ? numeralNotice(numeral, matches)
+                : 'The lexicon has these words.'}
           </p>
           <ul className="divide-y divide-border/60">
             {matches.map((word) => (
@@ -301,10 +307,24 @@ function failedNotice(failed: LexiconLanguage[]): string {
   return `The ${formatLanguages(failed)} catalogues could not be read, so their entries are not shown.`
 }
 
+function formatList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+}
+
 function formatLanguages(languages: LexiconLanguage[]): string {
-  const labels = languages.map((language) => LANGUAGE_LABELS[language])
-  if (labels.length <= 1) return labels[0] ?? ''
-  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+  return formatList(languages.map((language) => LANGUAGE_LABELS[language]))
+}
+
+/**
+ * Why a bare number returned more than one entry. Strong's counts each
+ * language separately, so the same numeral names different words; naming both
+ * the number and the language is what makes that visible rather than looking
+ * like a duplicate.
+ */
+function numeralNotice(numeral: string, matches: WordPointerMatch[]): string {
+  const parts = matches.map((match) => `${match.strongsNumber} in ${LANGUAGE_LABELS[match.language]}`)
+  return `“${numeral}” is a Strong’s number, and more than one numbering has a word under it here: ${formatList(parts)}. They are different entries, so every one is shown.`
 }
 
 function clip(text: string, max: number): string {

@@ -61,9 +61,14 @@
  *  · Latin script (with at least two characters) → all four. A Latin spelling
  *    is also a Greek or Hebrew transliteration, so it may legitimately match
  *    several; that is the case the grouping is for.
- *  · Anything else (a bare numeral, one character, another script) → the
- *    selected language only. Nothing else can match, and the Latin scan must
- *    not be paid for a query that is not a word.
+ *  · A bare numeral → every **Strong's-numbered** corpus (Hebrew, Greek and
+ *    Aramaic), because the numbering restarts at 1 in each and `7225` is not
+ *    a Hebrew-only or Greek-only question. Latin is excluded: it has no
+ *    Strong's numbers, so a numeral cannot name a Latin word, and its 46k-form
+ *    scan would be a guaranteed miss at ~0.8 s.
+ *  · Anything else (one character, another script) → the selected language
+ *    only. Nothing else can match, and the Latin scan must not be paid for a
+ *    query that is not a word.
  *
  * Browsing is untouched: a letter window is per-language and has no
  * cross-language meaning. Only `searchLexiconAcrossLanguages` fans out, and it
@@ -76,6 +81,7 @@ import {
   type LexiconEntry,
   type LexiconLanguage,
 } from '@/lib/services/lexicon-catalog'
+import { bareStrongsNumber } from '@/lib/lexicon/query'
 
 /**
  * How many matches each *other* language contributes. The selected language
@@ -112,7 +118,6 @@ export interface CrossLanguageSearch {
 const HEBREW_SCRIPT = /[\u0590-\u05FF\uFB1D-\uFB4F]/
 const GREEK_SCRIPT = /[\u0370-\u03FF\u1F00-\u1FFF]/
 const NAMED_NUMBER = /^([HhGgAaLl])\s*(\d{1,5})$/
-const BARE_NUMBER = /^\d{1,5}$/
 /**
  * Latin script plus the apostrophe, hyphen and space a typed spelling may
  * carry. Digits are deliberately excluded: a Strong's number is handled as a
@@ -155,15 +160,26 @@ export function candidateSearchLanguages(
   query: string,
 ): LexiconLanguage[] {
   const q = cleanLexiconQuery(query)
+
+  // A bare numeral is read by every numbered corpus, not by the selected one
+  // alone. Strong's counts Hebrew, Greek and Aramaic separately, so `430` names
+  // H430 in one and G430 in another; reading only the selected language was the
+  // defect this branch removes. Latin is excluded outright rather than left out
+  // of `allowed`: it has no Strong's numbers, so a numeral can never name a
+  // Latin word, and the 46k-form Latin scan is a guaranteed miss (~0.8 s).
+  // That also means a Latin-selected numeral has no selected group to lead
+  // with; the numbered corpora are read in their normal order instead.
+  if (bareStrongsNumber(q)) {
+    const numbered = LEXICON_LANGUAGES.filter((language) => language !== 'latin')
+    return preferred === 'latin'
+      ? [...numbered]
+      : [preferred, ...numbered.filter((language) => language !== preferred)]
+  }
+
   const named = q.match(NAMED_NUMBER)
   let allowed: readonly LexiconLanguage[]
   if (named) {
     allowed = STRONGS_LANGUAGES[named[1].toUpperCase()] ?? []
-  } else if (BARE_NUMBER.test(q)) {
-    // `7225` names no language: Strong's numbering restarts at G1. The
-    // corpus's own rule (`strongsNumberQuery`) refuses to pick one, so this
-    // does not invent a cross-language sweep either.
-    allowed = []
   } else {
     switch (lexiconQueryScript(q)) {
       case 'hebrew':

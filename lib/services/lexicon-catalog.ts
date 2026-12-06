@@ -17,7 +17,7 @@ import { greekInflectedSpellings } from '@/lib/services/greek-inflection'
 import { spokenReading } from '@/lib/services/spoken-reading'
 import { mergeAramaicVerseRows } from '@/lib/services/occurrence-merge'
 import { normalizeStrongsId, strongsLookupKey } from '@/lib/services/strongs'
-import { cleanLexiconQuery } from '@/lib/lexicon/query'
+import { bareStrongsNumber, cleanLexiconQuery } from '@/lib/lexicon/query'
 import {
   attestedComposition,
   decomposeFusedForm,
@@ -41,6 +41,21 @@ import {
 
 export const LEXICON_LANGUAGES = ['greek', 'hebrew', 'aramaic', 'latin'] as const
 export type LexiconLanguage = (typeof LEXICON_LANGUAGES)[number]
+
+/**
+ * The letter each numbering writes before the digits.
+ *
+ * Aramaic rows are filed under the Hebrew numbers (`H4430`), so its lookup is
+ * `A4430` and `strongsLookupKey` folds that to `H4430`. Latin has no Strong's
+ * numbering at all; its catalogue is local and returns before this table is
+ * consulted, so the empty letter is unreachable rather than a silent default.
+ */
+const NUMBERING_LETTER: Record<LexiconLanguage, string> = {
+  hebrew: 'H',
+  greek: 'G',
+  aramaic: 'A',
+  latin: '',
+}
 
 export interface LexiconEntry {
   language: LexiconLanguage
@@ -768,6 +783,10 @@ export async function searchLexiconCatalog(options: {
   const offset = Math.max(options.offset ?? 0, 0)
   const q = cleanLexiconQuery(options.q || '')
   const letter = (options.letter || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1)
+  // A bare numeral names one number in every numbering, so one language's
+  // answer is the row whose id is that number with this language's letter.
+  // Computed once: the cached path and the literal fallback both need it.
+  const bare = bareStrongsNumber(q)
 
   if (options.language === 'latin') {
     return searchLatinLexicon({ q, letter, offset, limit })
@@ -785,6 +804,22 @@ export async function searchLexiconCatalog(options: {
       const strongsQuery = strongsNumberQuery(q)
       if (strongsQuery) {
         const wanted = strongsLookupKey(options.language, strongsQuery)
+        const exact = catalog.words.filter(
+          (word) => normalizeStrongsId(word.strongsNumber) === wanted,
+        )
+        return {
+          words: exact.slice(offset, offset + limit).map((word) => ({ ...word })),
+        }
+      }
+
+      // A bare numeral has no language letter to say which numbering it means,
+      // so the cross-language read calls this once per numbering and each call
+      // keeps only the exact id: `430` is H430 here and G430 in Greek, and
+      // every entry that number names is returned, not one chosen favourite.
+      // The comparison is `normalizeStrongsId` equality, so H431 can never
+      // appear as a neighbour of H430, and a number no row carries is a miss.
+      if (bare) {
+        const wanted = strongsLookupKey(options.language, `${NUMBERING_LETTER[options.language]}${bare}`)
         const exact = catalog.words.filter(
           (word) => normalizeStrongsId(word.strongsNumber) === wanted,
         )
@@ -884,7 +919,15 @@ export async function searchLexiconCatalog(options: {
 
   const { data, error } = await selectWords(client, options.language, (query) => {
     let next = query
-    if (q) {
+    if (bare) {
+      // The cached catalogue could not be read. Keep the number exact rather
+      // than letting the literal `.or` scan below return H1430 as a neighbour
+      // of H430: a numeral is an id, never a substring.
+      next = next.eq(
+        'strongs_number',
+        strongsLookupKey(options.language, `${NUMBERING_LETTER[options.language]}${bare}`),
+      )
+    } else if (q) {
       const phonetic = options.language === 'aramaic' ? '' : `,phonetic.ilike.%${q}%`
       next = next.or(
         `lemma.ilike.%${q}%,transliteration.ilike.%${q}%,definition.ilike.%${q}%,strongs_number.ilike.%${q}%${phonetic}`,

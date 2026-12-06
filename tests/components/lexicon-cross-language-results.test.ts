@@ -178,6 +178,81 @@ describe('a language that could not be read is named, not called empty', () => {
   })
 })
 
+describe('a bare Strong’s number shows every word it names', () => {
+  const html = render({
+    language: 'greek',
+    query: '430',
+    groups: [
+      { language: 'greek', words: [word('greek', 'G430', 'ἀνέχομαι', { definition: 'to endure' })] },
+      { language: 'hebrew', words: [word('hebrew', 'H430', 'אֱלֹהִים', { definition: 'God' })] },
+      { language: 'aramaic', words: [] },
+    ],
+    searched: ['greek', 'hebrew', 'aramaic'],
+  })
+
+  it('heads both groups and links each entry’s own id', () => {
+    const greek = html.indexOf('href="/lexicon/G430"')
+    const hebrew = html.indexOf('href="/lexicon/H430"')
+    expect(greek).toBeGreaterThan(-1)
+    expect(hebrew).toBeGreaterThan(greek)
+    expect(text(html)).toContain('Greek')
+    expect(text(html)).toContain('Hebrew')
+  })
+
+  it('says why two entries are shown instead of choosing one', () => {
+    const shown = text(html)
+    expect(shown).toContain('is a Strong’s number')
+    expect(shown).toContain('G430 (Greek)')
+    expect(shown).toContain('H430 (Hebrew)')
+    expect(shown).toContain('different words, so all are shown')
+  })
+
+  it('does not call the selected language a miss', () => {
+    expect(text(html)).not.toContain('entry matched')
+  })
+})
+
+describe('a numeral while Latin is selected', () => {
+  const html = render({
+    language: 'latin',
+    query: '430',
+    groups: [
+      { language: 'greek', words: [word('greek', 'G430', 'ἀνέχομαι', { definition: 'to endure' })] },
+      { language: 'hebrew', words: [word('hebrew', 'H430', 'אֱלֹהִים', { definition: 'God' })] },
+      { language: 'aramaic', words: [] },
+    ],
+    searched: ['greek', 'hebrew', 'aramaic'],
+  })
+
+  it('does not claim a Latin read that never happened', () => {
+    const shown = text(html)
+    expect(shown).not.toContain('No Latin entry matched')
+    expect(shown).toContain('Latin has no Strong’s numbers')
+    expect(shown).toContain('H430 (Hebrew)')
+    expect(shown).toContain('G430 (Greek)')
+  })
+})
+
+describe('a bare number that names nothing is a plain miss', () => {
+  const html = render({
+    language: 'greek',
+    query: '99999',
+    groups: [
+      { language: 'greek', words: [] },
+      { language: 'hebrew', words: [] },
+      { language: 'aramaic', words: [] },
+    ],
+    searched: ['greek', 'hebrew', 'aramaic'],
+  })
+
+  it('names every language read and does not suggest another spelling', () => {
+    const shown = text(html)
+    expect(shown).toContain('No entry in Greek, Hebrew and Aramaic carries the number “99999”.')
+    expect(shown).not.toContain('Try another spelling of the sound')
+    expect(shown).not.toContain('could not be read')
+  })
+})
+
 describe('a word that matches nothing', () => {
   it('names the languages that were searched, not "anywhere"', () => {
     const html = render({

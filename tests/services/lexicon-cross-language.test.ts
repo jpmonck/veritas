@@ -153,11 +153,15 @@ describe('the script rule only removes impossible reads', () => {
       'aramaic',
       'latin',
     ])
-    // A Strong's-lettered number names one numbering; a bare numeral names none.
+    // A Strong's-lettered number names one numbering; a bare numeral names a
+    // number in every numbering, so all three numbered corpora are read —
+    // unless the selection is Latin, which has no Strong's numbers at all.
     expect(candidateSearchLanguages('greek', 'H7225')).toEqual(['greek', 'hebrew', 'aramaic'])
     expect(candidateSearchLanguages('greek', 'G3056')).toEqual(['greek'])
     expect(candidateSearchLanguages('greek', 'L11326')).toEqual(['greek', 'latin'])
-    expect(candidateSearchLanguages('greek', '7225')).toEqual(['greek'])
+    expect(candidateSearchLanguages('greek', '7225')).toEqual(['greek', 'hebrew', 'aramaic'])
+    expect(candidateSearchLanguages('hebrew', '7225')).toEqual(['hebrew', 'greek', 'aramaic'])
+    expect(candidateSearchLanguages('latin', '7225')).toEqual(['greek', 'hebrew', 'aramaic'])
   })
 })
 

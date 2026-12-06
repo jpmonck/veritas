@@ -15,7 +15,12 @@ import type { LexiconEntry, LexiconLanguage } from '@/lib/services/lexicon-catal
  * tested without Supabase; the read itself is `searchLexiconAcrossLanguages`.
  */
 
-/** Three matches is enough to recognise the word and open it. */
+/**
+ * Three matches is enough to recognise the word and open it, and it is exactly
+ * the number of Strong's numberings a bare numeral can name (Hebrew, Greek and
+ * Aramaic; Latin has no numbers). So a numeral such as `4430` can never have
+ * its third entry silently dropped by the cap.
+ */
 export const WORD_POINTER_LIMIT = 3
 
 /**
