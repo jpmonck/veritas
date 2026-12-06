@@ -285,6 +285,9 @@ the 60 errors is in a changed file.
   `getLexicalData`.
 - **Production after the fix.** Not deployed; every post-fix number is a local
   production build on port 4326.
+- **The whole sitemap.** The education family was crawled exhaustively (3,101
+  URLs) and the rest sampled (3,008 of 29,151, §8); 26,143 URLs were not
+  fetched, mostly lexicon entries and historical sections.
 - **Mobile, screen reader, locales.** No responsive or assistive-technology
   pass; no non-English catalogue.
 - **The `prepare` packet's variance.** 2.5 was measured once; it was not re-run
@@ -317,4 +320,30 @@ hrefs, and the `/education` index (not in the sitemap) 200 with 0 as well. A
 `curl` returning `000` — the first attempt, where the server died with its
 launching shell — is reported here because it is what a failed fetch looks like
 and why the empty-file result was not accepted.
+
+## 8. A second crawl: 3,008 non-education URLs, 0 query hrefs
+
+§2.1 was found on the education family, so the rest of the sitemap was crawled
+the same way, and the first attempt produced an empty file — which, as §7
+records, cannot distinguish "nothing emitted" from "nothing fetched". It was
+re-run against a local production build on port 4328 and this time the status
+code was recorded per URL.
+
+**Sample.** 3,008 of the 29,151 sitemap URLs: 1,189 chapters
+(`/read/<book>/<chapter>`, one per chapter, 2,379 `/read` URLs including verse
+anchors in the fetch list), 288 lexicon entries (a sample of the 14,362), 297
+historical work and section pages (a sample of the 10,278 sections), and 1,234
+of the static, listing, docs, blog, explore, research-guide and search pages.
+
+**Result.** 3,007 × HTTP 200 and one `curl` timeout (`000`,
+`/lexicon/G1804`) under 12-way concurrency that answers 200 with 0 query hrefs
+on immediate retry. **0** query-bearing hrefs across the 3,007 pages that
+answered, `/api/` downloads excluded as before.
+
+This is a sample, not an exhaustive sweep: 26,143 URLs were not fetched,
+including most lexicon entries and most historical sections. What it
+establishes is that the education family was the outlier — the
+language-course components were the one place a query was built into an
+`href` — and that the `/read`, `/scholar`, `/lexicon` and static families are
+clean on the pages sampled.
 
