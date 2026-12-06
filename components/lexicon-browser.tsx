@@ -330,7 +330,10 @@ export function LexiconSearchResults({
         </p>
       ) : null}
 
-      {visible.length > 1 && otherLimit ? (
+      {/* A numeral short-circuits to one exact entry per numbering, so no cap
+          applies and "up to 10" would describe a limit the reader is not
+          seeing. */}
+      {visible.length > 1 && otherLimit && numeral === null ? (
         <p className="mt-2 text-xs text-muted-foreground">
           Each other language shows up to {otherLimit} matches.
         </p>

@@ -210,6 +210,13 @@ describe('a bare Strong’s number shows every word it names', () => {
   it('does not call the selected language a miss', () => {
     expect(text(html)).not.toContain('entry matched')
   })
+
+  // A numeral short-circuits to one exact entry per numbering, so no page cap
+  // applies. "Each other language shows up to 10 matches" describes a limit
+  // the reader is not seeing, next to two entries that are each exact.
+  it('does not describe a page cap that a numeral never used', () => {
+    expect(text(html)).not.toContain('Each other language shows up to')
+  })
 })
 
 describe('a numeral while Latin is selected', () => {
