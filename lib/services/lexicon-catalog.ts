@@ -246,7 +246,16 @@ export const OCCURRENCE_CARD_LIMIT = 49
 const TABLES: Partial<
   Record<
     LexiconLanguage,
-    { words: string; occurrences: string; wordId: string; select: string; positionedBy?: string }
+    {
+      words: string
+      occurrences: string
+      wordId: string
+      /** The full row, including the grammar fields the entry page renders. */
+      select: string
+      /** Only the columns `mapEntry` reads, for the cached catalogue. */
+      catalogSelect: string
+      positionedBy?: string
+    }
   >
 > = {
   greek: {
@@ -255,6 +264,12 @@ const TABLES: Partial<
     wordId: 'greek_word_id',
     select:
       'id, strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency, semantic_domain, gender, grammatical_case, grammatical_number, tense, voice, mood, person, cognates',
+    // The catalogue is mapped into `LexiconEntry` and the raw row is
+    // discarded, so the grammar columns and `cognates` were transferred and
+    // thrown away on every page (measured: 41% of the Greek payload, 19% of
+    // the Hebrew). The entry page still reads them through `select`.
+    catalogSelect:
+      'strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency, semantic_domain',
   },
   hebrew: {
     words: 'hebrew_words',
@@ -266,6 +281,8 @@ const TABLES: Partial<
     positionedBy: 'word_index',
     select:
       'id, strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency, semantic_domain, gender, grammatical_number, state, stem, conjugation, cognates',
+    catalogSelect:
+      'strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency, semantic_domain',
   },
   aramaic: {
     words: 'aramaic_words',
@@ -276,6 +293,8 @@ const TABLES: Partial<
     // counted and listed twice, and verse readings repeat the word.
     positionedBy: 'word_index',
     select: 'id, strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency, usage_context',
+    catalogSelect:
+      'strongs_number, lemma, transliteration, phonetic, definition, part_of_speech, frequency',
   },
 }
 
@@ -288,6 +307,12 @@ function positioned(query: any, table: { positionedBy?: string }): any {
 
 const BASIC_SELECT = 'id, strongs_number, lemma, transliteration, definition, part_of_speech, frequency'
 const CATALOG_TTL_MS = 10 * 60 * 1000
+/**
+ * PostgREST's `db-max-rows` cap. A `Range` wider than this still answers with
+ * one page of this size (measured: `Range: 0-19999` → 1,000 rows), so this is
+ * the page size a catalogue read must use.
+ */
+const CATALOG_PAGE_SIZE = 1000
 
 /** Folded core transliteration → the catalogue entries that read that way. */
 type CoreKeyIndex = Map<string, LexiconEntry[]>
@@ -425,12 +450,15 @@ async function selectWords(
   client: SupabaseClient,
   language: LexiconLanguage,
   apply: (query: any) => any,
+  options?: { count?: 'exact'; catalog?: boolean },
 ) {
   const table = TABLES[language]
-  if (!table) return { data: null, error: { message: 'That language has no corpus table.' } }
-  const full = await apply(client.from(table.words).select(table.select))
+  if (!table) return { data: null, error: { message: 'That language has no corpus table.' }, count: null }
+  const columns = options?.catalog ? table.catalogSelect : table.select
+  const selectOptions = options?.count ? { count: options.count } : undefined
+  const full = await apply(client.from(table.words).select(columns, selectOptions))
   if (!full.error) return full
-  return apply(client.from(table.words).select(BASIC_SELECT))
+  return apply(client.from(table.words).select(BASIC_SELECT, selectOptions))
 }
 
 /**
@@ -936,7 +964,7 @@ export async function searchLexiconCatalog(options: {
       next = next.ilike('transliteration', `${letter}%`)
     }
     return next.order('frequency', { ascending: false }).range(offset, offset + limit - 1)
-  })
+  }, { catalog: true })
 
   if (error) return { words: [], error: error.message }
   const needle = q.toLowerCase()
@@ -1003,6 +1031,97 @@ export async function searchLexiconCatalog(options: {
   return { words }
 }
 
+const CATALOG_MAX_ROWS = 20000
+
+/**
+ * One page of catalogue rows.
+ *
+ * `count: 'exact'` makes PostgREST return the table total in `content-range`,
+ * which is the only extra work a page carries and costs one cheap aggregate on
+ * a table of a few thousand rows. It is asked for on the first page only, so
+ * the read learns how many pages exist without a separate request.
+ */
+async function readCatalogPage(
+  client: SupabaseClient,
+  language: LexiconLanguage,
+  from: number,
+  count?: 'exact',
+) {
+  return selectWords(
+    client,
+    language,
+    (query) => query.order('strongs_number', { ascending: true }).range(from, from + CATALOG_PAGE_SIZE - 1),
+    count ? { count, catalog: true } : { catalog: true },
+  )
+}
+
+function appendCatalogRows(
+  language: LexiconLanguage,
+  data: unknown[] | null,
+  words: LexiconEntry[],
+): void {
+  if (!data) return
+  for (const row of data as Record<string, unknown>[]) {
+    const entry = mapEntry(language, row)
+    if (entry.strongsNumber) words.push(entry)
+  }
+}
+
+/**
+ * The original read: page after page, each one waiting for the last. Kept as
+ * the fallback for a server that does not answer the count and for a partial
+ * failure, so the error path is byte-for-byte the old behaviour.
+ */
+async function readCatalogSequentially(
+  client: SupabaseClient,
+  language: LexiconLanguage,
+): Promise<LexiconEntry[]> {
+  const words: LexiconEntry[] = []
+  for (let from = 0; from < CATALOG_MAX_ROWS; from += CATALOG_PAGE_SIZE) {
+    const { data, error } = await readCatalogPage(client, language, from)
+    if (error || !data?.length) break
+    appendCatalogRows(language, data, words)
+    if (data.length < CATALOG_PAGE_SIZE) break
+  }
+  return words
+}
+
+/**
+ * The first page asks for the table total; every remaining page is then read
+ * in parallel and concatenated in page order. The rows and their order are
+ * identical to the sequential read — only the round trips overlap.
+ *
+ * Returns `null` (never a partial list) when the count is absent or any page
+ * fails, so the caller can fall back to the sequential read instead of caching
+ * a truncated catalogue. A genuinely empty table is `[]`, not `null`.
+ */
+async function readCatalogInParallel(
+  client: SupabaseClient,
+  language: LexiconLanguage,
+): Promise<LexiconEntry[] | null> {
+  const first = await readCatalogPage(client, language, 0, 'exact')
+  if (first.error) return null
+  if (typeof first.count !== 'number') return null
+  if (first.count === 0) return []
+  if (!first.data?.length) return null
+
+  const pageCount = Math.min(
+    Math.ceil(first.count / CATALOG_PAGE_SIZE),
+    CATALOG_MAX_ROWS / CATALOG_PAGE_SIZE,
+  )
+  const rest = await Promise.all(
+    Array.from({ length: pageCount - 1 }, (_, index) =>
+      readCatalogPage(client, language, (index + 1) * CATALOG_PAGE_SIZE),
+    ),
+  )
+  if (rest.some((page) => page.error)) return null
+
+  const words: LexiconEntry[] = []
+  appendCatalogRows(language, first.data, words)
+  for (const page of rest) appendCatalogRows(language, page.data, words)
+  return words
+}
+
 async function loadCatalog(
   client: SupabaseClient,
   language: LexiconLanguage,
@@ -1010,18 +1129,8 @@ async function loadCatalog(
   const cached = catalogCache.get(language)
   if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached
 
-  const words: LexiconEntry[] = []
-  for (let from = 0; from < 20000; from += 1000) {
-    const { data, error } = await selectWords(client, language, (query) =>
-      query.order('strongs_number', { ascending: true }).range(from, from + 999),
-    )
-    if (error || !data?.length) break
-    for (const row of data as Record<string, unknown>[]) {
-      const entry = mapEntry(language, row)
-      if (entry.strongsNumber) words.push(entry)
-    }
-    if (data.length < 1000) break
-  }
+  const words =
+    (await readCatalogInParallel(client, language)) ?? (await readCatalogSequentially(client, language))
 
   // Built once per cached catalogue (ten minutes), never per request.
   const coreIndex = buildCoreKeyIndex(words)
