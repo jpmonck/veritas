@@ -58,14 +58,14 @@ export type {
  * The one Supabase client this module reads and writes the corpus through.
  *
  * Each method used to build its own client inside the call, and nothing
- * disposed any of them. `getCrossReferences` is the busy one: it reads through
- * `getCrossReferencesFromDatabase` and then writes through
- * `saveCrossReferencesToDatabase`, so every caller that asks it for evidence
- * built two clients — the commentary builder, the exegesis and theologians
- * paths, sermon generation, and `/api/research/crossrefs`. One lazily-created
- * client is shared instead: created on the first call that needs it, never at
- * import time, so tests and scripts that import this module without
- * credentials still load it.
+ * disposed any of them. One lazily-created client is shared instead: created on
+ * the first call that needs it, never at import time, so tests and scripts that
+ * import this module without credentials still load it.
+ *
+ * The cross-reference reader and writer no longer share a client use: a read
+ * goes through `getCrossReferences` (which never writes), and the explicit
+ * operator action goes through `persistGeneratedCrossReferences`. See the
+ * method comments for why the write is not an option on the read.
  *
  * Measured caveat, so nobody inherits a wrong priority: `buildStudyPacket` is
  * *not* one of those callers. The study packet reads `cross_references`
@@ -1205,6 +1205,21 @@ export class BibleDataService {
       : { ok: false, reason: 'absent' }
   }
 
+  /**
+   * Read cross-references for `reference`. This never writes to the corpus.
+   *
+   * It used to generate on a cache miss and then persist every generated row
+   * through `saveCrossReferencesToDatabase` from a request that only displays
+   * them. Measured 2026-12-06: five page views of `/search?tab=crossrefs`
+   * wrote 50 `source = 'api_generated', verified = false` rows, and an
+   * automated crawl did the same on every cold instance, because `CROSSREF_TTL`
+   * only suppresses a repeat inside one process. A read must never write.
+   *
+   * Generation still happens here — the reader sees the same rows in the same
+   * order — but the rows exist only for this response and the in-process read
+   * cache. Persisting them is a separate, deliberate operation:
+   * `persistGeneratedCrossReferences`.
+   */
   async getCrossReferences(reference: string): Promise<CrossReferenceEvidence[]> {
     const cacheKey = `crossref-${reference}`;
     const cached = this.getCached<CrossReferenceEvidence[]>(cacheKey);
@@ -1213,40 +1228,85 @@ export class BibleDataService {
     }
 
     try {
-      // 1. Check database first for existing cross-references
+      // 1. Check database first for existing cross-references.
       const dbRefs = await this.getCrossReferencesFromDatabase(reference);
-      
-      // 2. Fetch from APIs to get comprehensive set. Nothing generated in this
-      //    request has been checked by anyone, so it is unverified evidence.
-      //    A truncated AI reply contributes no rows; its named proposals are
-      //    counted and reported by the save path rather than silently dropped.
-      let aiLoss: CrossReferenceGenerationLoss | null = null;
-      const allCrossRefs = await this.findComprehensiveCrossReferences(reference, (loss) => {
-        aiLoss = loss;
-      });
-      const parsed: CrossReferenceEvidence[] = allCrossRefs.map(ref => ({
-        ...CrossReferenceSchema.parse(ref),
-        verified: false,
-        source: null,
-      }));
-      
+
+      // 2. Fetch from APIs to get the comprehensive set. Nothing generated in
+      //    this request has been checked by anyone, so it is unverified
+      //    evidence and is returned only — never stored.
+      const { parsed } = await this.generateCrossReferences(reference);
+
       // 3. Combine database and API results, deduplicate, and order by
       //    provenance and semantic strength.
-      const combined = [...dbRefs, ...parsed];
-      const uniqueRefs = orderCrossReferences(this.deduplicateCrossReferences(combined));
-      
-      // 4. Save new cross-references to database (async, don't wait)
-      this.saveCrossReferencesToDatabase(reference, parsed, aiLoss).catch(err => {
-        logger.warn('Failed to save cross-references to database:', err);
-      });
-      
-      // 5. Cache and return
+      const uniqueRefs = this.combineCrossReferences(dbRefs, parsed);
+
+      // 4. Cache and return. The cache is per process and expires; it is a
+      //    read cache, not a durable write.
       this.setCache(cacheKey, uniqueRefs, this.CROSSREF_TTL);
       return uniqueRefs;
     } catch (error) {
       logger.error('Error fetching cross-references:', error);
       return [];
     }
+  }
+
+  /**
+   * Generate cross-references and persist them. The only path that writes a
+   * generated row.
+   *
+   * It is a separate method, not an option on `getCrossReferences`, so a
+   * display caller cannot turn a read into a write by passing a flag: a caller
+   * that wants to persist has to name this operation, and the route that
+   * exposes it is secret-gated
+   * (`app/api/admin/cross-references/regenerate/route.ts`).
+   */
+  async persistGeneratedCrossReferences(
+    reference: string,
+  ): Promise<{
+    crossReferences: CrossReferenceEvidence[];
+    save: CrossReferenceSaveOutcome | null;
+  }> {
+    const dbRefs = await this.getCrossReferencesFromDatabase(reference);
+    const { parsed, loss } = await this.generateCrossReferences(reference);
+    const crossReferences = this.combineCrossReferences(dbRefs, parsed);
+
+    // Keep the read cache consistent with the rows just written, so the next
+    // read on this instance does not answer from a pre-write snapshot.
+    this.setCache(`crossref-${reference}`, crossReferences, this.CROSSREF_TTL);
+
+    const save = await this.saveCrossReferencesToDatabase(reference, parsed, loss);
+    return { crossReferences, save };
+  }
+
+  /**
+   * Generate the live sources and normalise them to evidence. Shared by the
+   * read and the explicit write so both see the same rows; nothing is
+   * persisted here.
+   */
+  private async generateCrossReferences(reference: string): Promise<{
+    parsed: CrossReferenceEvidence[];
+    loss: CrossReferenceGenerationLoss | null;
+  }> {
+    let aiLoss: CrossReferenceGenerationLoss | null = null;
+    const allCrossRefs = await this.findComprehensiveCrossReferences(reference, (loss) => {
+      aiLoss = loss;
+    });
+
+    const parsed: CrossReferenceEvidence[] = allCrossRefs.map((ref) => ({
+      ...CrossReferenceSchema.parse(ref),
+      verified: false,
+      source: null,
+    }));
+
+    return { parsed, loss: aiLoss };
+  }
+
+  /** Combine stored rows with generated ones, deduplicate, then order. */
+  private combineCrossReferences(
+    dbRefs: CrossReferenceEvidence[],
+    parsed: CrossReferenceEvidence[],
+  ): CrossReferenceEvidence[] {
+    return orderCrossReferences(this.deduplicateCrossReferences([...dbRefs, ...parsed]));
   }
 
   /**
@@ -4435,8 +4495,9 @@ export class BibleDataService {
    *
    * Returns the outcome rather than nothing so a caller (or a test) can tell
    * "all written", "some collapsed on the constrained key" and "a batch was
-   * rejected" apart. The request that triggers this is a read, so the write
-   * still runs after the response; the log line is the operator-facing report.
+   * rejected" apart. Its only caller is `persistGeneratedCrossReferences`, an
+   * explicit operator action: no read path reaches this method. The log line is
+   * the operator-facing report.
    */
   private async saveCrossReferencesToDatabase(
     sourceReference: string,
