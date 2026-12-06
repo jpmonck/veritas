@@ -385,3 +385,97 @@ describe('general-mode quotation caps', () => {
     expect(result.status).toBe('partial')
   })
 })
+
+/**
+ * A `Name chapter:verse` claim naming a book the corpus does not hold.
+ *
+ * Both reference patterns require a known book, so before this block a reply
+ * citing "Nephi 3:14" was not extracted at all and was certified `verified`
+ * against the rest of its evidence — the same silent hole the caps block
+ * closes, in a different place. The direction is the safe one: an unknown name
+ * is `not_retrieved` and named, never a match, and the reply's own text is not
+ * touched.
+ *
+ * Two guards are pinned here because they are what keeps the detector from
+ * crying wolf: document furniture ("Table 3:14") is not a citation, and a work
+ * the turn actually read ("Confessions 3:14") is `linked`, not an invention.
+ */
+describe('general-mode verification of unknown citations', () => {
+  const evidence: GeneralEvidence[] = [
+    {
+      kind: 'passage',
+      reference: 'John 1:14',
+      source: 'ESV',
+      text: 'And the Word became flesh and dwelt among us.',
+      verses: ['John 1:14'],
+    },
+  ]
+
+  it('does not verify a reply citing a book outside the corpus', () => {
+    const result = verifyGeneralAnswer(
+      'As Nephi 3:14 says, the Word became flesh (John 1:14, ESV).',
+      evidence,
+    )
+
+    expect(result.status).toBe('partial')
+    expect(result.unverified).toContainEqual({ kind: 'reference', text: 'Nephi 3:14' })
+    expect(result.references).toContainEqual({ reference: 'Nephi 3:14', status: 'not_retrieved' })
+    // The retrieved claim beside it is still credited.
+    expect(result.references).toContainEqual({ reference: 'John 1:14', status: 'retrieved' })
+  })
+
+  it('names every unknown citation, including a multi-word work', () => {
+    const result = verifyGeneralAnswer(
+      'See Hezekiah 4:9, Melchizedek 12:1 and the Gospel of Thomas 12:3, beside John 1:14.',
+      evidence,
+    )
+
+    expect(result.status).toBe('partial')
+    expect(result.unverified.map((claim) => claim.text)).toEqual([
+      'Hezekiah 4:9',
+      'Melchizedek 12:1',
+      'Gospel of Thomas 12:3',
+    ])
+  })
+
+  it('reads a single capitalised word as the name, not the word before it', () => {
+    // "As Nephi 3:14" must yield "Nephi", not "As Nephi".
+    const result = verifyGeneralAnswer('Nephi 3:14 is not in the evidence.', evidence)
+    expect(result.unverified[0]).toEqual({ kind: 'reference', text: 'Nephi 3:14' })
+  })
+
+  it('does not treat document furniture as a citation', () => {
+    for (const answer of [
+      'Table 3:14 shows the numbers, and John 1:14 says the Word became flesh.',
+      'Section III 3:14 is irrelevant, but John 1:14 says the Word became flesh.',
+    ]) {
+      const result = verifyGeneralAnswer(answer, evidence)
+      expect(result.status).toBe('verified')
+      expect(result.unverified).toEqual([])
+    }
+  })
+
+  it('does not flag a work the turn actually read as an invention', () => {
+    const read = [
+      ...evidence,
+      {
+        kind: 'historical' as const,
+        reference: 'Augustine, Confessions 3.14',
+        source: 'historical_texts' as const,
+        text: 'Thou wert with me, and I was not with thee.',
+      },
+    ]
+    const answer =
+      'Augustine says thou wert with me (Confessions 3:14), and John 1:14 says the Word became flesh.'
+
+    const traced = verifyGeneralAnswer(answer, read)
+    // Something read backs it, so it is not "could not be traced"; the exact
+    // verse split is still not claimed as verified.
+    expect(traced.references).toContainEqual({ reference: 'Confessions 3:14', status: 'linked' })
+    expect(traced.unverified).toEqual([])
+
+    const untraced = verifyGeneralAnswer(answer, evidence)
+    expect(untraced.status).toBe('partial')
+    expect(untraced.unverified).toContainEqual({ kind: 'reference', text: 'Confessions 3:14' })
+  })
+})

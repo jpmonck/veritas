@@ -52,6 +52,8 @@ interface EvidenceIndex {
   verses: Set<string>
   chapters: Set<string>
   links: Set<string>
+  /** Lowercased citations the evidence named, so a read work is not flagged. */
+  names: Set<string>
 }
 
 /**
@@ -96,9 +98,11 @@ function indexEvidence(evidence: readonly GeneralEvidence[]): EvidenceIndex {
     verses: new Set(),
     chapters: new Set(),
     links: new Set(),
+    names: new Set(),
   }
   for (const item of evidence) {
     if (item.text) index.texts.push(normalisePassage(item.text))
+    if (item.reference) index.names.add(normaliseProse(item.reference))
     for (const reference of item.verses ?? []) index.verses.add(reference)
     for (const chapter of item.chapters ?? []) index.chapters.add(chapter)
     for (const link of item.links ?? []) {
@@ -199,6 +203,58 @@ const ABBREVIATED_REFERENCE = new RegExp(
   'gi',
 )
 
+/**
+ * A `Name chapter:verse` claim naming something the corpus does not resolve.
+ *
+ * `FULL_REFERENCE` and `ABBREVIATED_REFERENCE` both require a book the corpus
+ * holds, so a reply citing a text outside it was not extracted at all and was
+ * certified against the rest of its evidence. Measured 2026-12-06: "As Nephi
+ * 3:14 says, the Word became flesh (John 1:14, ESV)" returned `verified` with
+ * one checked reference and no unverified claims — as did "Hezekiah 4:9",
+ * "Melchizedek 12:1" and "Gospel of Thomas 12:3". A green badge on a book that
+ * does not exist is the failure this verifier exists to prevent, so the shape
+ * is caught rather than assumed absent.
+ *
+ * The direction is the safe one. An unknown name becomes `not_retrieved` —
+ * "could not be traced" — never a match, and it is never deleted from the
+ * reply. A false positive costs a reader a caution line; a false negative
+ * certifies an invention. Two guards keep it from crying wolf: a name the
+ * evidence actually carried is not flagged (a patristic citation the turn read
+ * is not an invention), and `NON_BOOK_HEADS` keeps document furniture out.
+ */
+const UNKNOWN_REFERENCE = new RegExp(
+  // A capitalised word, optionally joined through `of`/`the` so "Gospel of
+  // Thomas" is one name. Not a greedy run of capitals: "As Nephi 3:14" must
+  // yield "Nephi", not "As Nephi".
+  String.raw`(?<![A-Za-z0-9’'’])` +
+    String.raw`([A-Z][A-Za-z’'’-]+(?:\s+(?:of|the)\s+[A-Z][A-Za-z’'’-]+)?)` +
+    String.raw`\s+(\d{1,3}):(\d{1,3})(?![0-9])`,
+  'g',
+)
+
+/** Words that precede `chapter:verse` in ordinary prose and name no book. */
+const NON_BOOK_HEADS = new Set([
+  'table', 'section', 'figure', 'chapter', 'verse', 'page', 'step', 'line',
+  'rule', 'part', 'model', 'version', 'exhibit', 'appendix', 'column', 'row',
+  'note', 'item', 'article', 'form', 'chart', 'diagram', 'box', 'panel',
+  'clause', 'paragraph', 'question', 'answer', 'point', 'scene', 'volume',
+  'movement', 'stanza', 'slide', 'video', 'act', 'the', 'a', 'an', 'this',
+  'that', 'these', 'those', 'it', 'we', 'you', 'they', 'he', 'she', 'i',
+  'see', 'read', 'compare', 'consider', 'notice', 'both', 'each', 'every',
+  'all', 'some', 'many', 'most', 'first', 'second', 'third', 'next', 'last',
+  'also', 'then', 'thus', 'here', 'there', 'now', 'today', 'and', 'but', 'or',
+  'so', 'in', 'on', 'at', 'by', 'for', 'from', 'with', 'as', 'if', 'when',
+  'while', 'after', 'before', 'yes', 'no', 'not', 'only', 'even', 'just',
+])
+
+/** True when `name` is shaped like a book rather than a word before a number. */
+function looksLikeBookName(name: string): boolean {
+  const trimmed = name.trim()
+  if (!/[a-z]/.test(trimmed)) return false // an acronym or a roman numeral
+  const head = trimmed.split(/\s+/)[0].toLowerCase()
+  return !NON_BOOK_HEADS.has(head)
+}
+
 interface ExtractedReference {
   raw: string
   reference: string | null
@@ -243,6 +299,16 @@ function extractReferences(text: string): ExtractedReference[] {
     const book = ABBREVIATIONS[(match[1] ?? '').toLowerCase().replace(/\s+/g, ' ')]
     if (!book) continue
     remember(`${book} ${match[2]}:${match[3]}${match[4] ? `-${match[4]}` : ''}`, match.index ?? 0)
+  }
+
+  for (const match of text.matchAll(UNKNOWN_REFERENCE)) {
+    const name = (match[1] ?? '').trim()
+    if (!looksLikeBookName(name)) continue
+    const raw = `${name} ${match[2]}:${match[3]}`
+    // A name the corpus resolves is a canonical book or one of its
+    // abbreviations; those two loops already recorded it.
+    if (normaliseReference(raw)) continue
+    remember(raw, match.index ?? 0)
   }
 
   return found
@@ -352,6 +418,22 @@ const REFERENCE_CAP = 24
 const QUOTATION_CAP = 16
 
 /**
+ * True when the work a `Name chapter:verse` claim names was read this turn.
+ *
+ * A patristic citation ("Confessions 3:14") is not a canonical book, so it does
+ * not resolve; but if the turn retrieved that work, calling it an invention
+ * would be false. Its coordinates cannot be checked against a Scripture index,
+ * so the claim is `linked` rather than `retrieved`: something read backs it,
+ * and the exact verse split is not verified.
+ */
+function workWasRead(raw: string, index: EvidenceIndex): boolean {
+  const name = normaliseProse(raw.replace(/\s+\d{1,3}:\d{1,3}[\s\S]*$/, ''))
+  if (!name) return false
+  for (const known of index.names) if (known.includes(name)) return true
+  return index.texts.some((text) => text.includes(name))
+}
+
+/**
  * Verify one reply against the evidence the turn retrieved. `question` is
  * allowed as a quotation source because a reply may quote the reader back to
  * them; that is not a scriptural claim and must not be flagged.
@@ -372,8 +454,12 @@ export function verifyGeneralAnswer(
 
   for (const extracted of examinedReferences) {
     if (!extracted.reference) {
-      references.push({ reference: extracted.raw, status: 'not_retrieved' })
-      unverified.push({ kind: 'reference', text: extracted.raw })
+      // The corpus does not resolve the name. It is either an invention or a
+      // work the turn really read but cannot index by verse; the evidence
+      // answers which, and an unbacked one is named rather than certified.
+      const linked = workWasRead(extracted.raw, index)
+      references.push({ reference: extracted.raw, status: linked ? 'linked' : 'not_retrieved' })
+      if (!linked) unverified.push({ kind: 'reference', text: extracted.raw })
       continue
     }
     const parsed = normaliseReference(extracted.reference)

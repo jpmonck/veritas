@@ -54,11 +54,14 @@ query.
   read, **16/17 pairings joined by a real cross-reference row**, zero model
   calls.** A single 0.3 s compose call
   turned it into a faithful table that named no reference outside the evidence.
-- **The shipped verifier cannot honestly certify that table as it stands.** It
-  checked **24 of 34 references and 2 of 34 quotations** and returned
+- **The shipped verifier could not honestly certify that table as it stands.**
+  It checked **24 of 34 references and 2 of 34 quotations** and returned
   `status: 'verified'`, because the caps at `general-verification.ts:355,370`
-  silently stop at 24 and 16. This is the single most important thing the
-  design must fix, and the fix is structural rather than a larger cap.
+  silently stop at 24 and 16. This was the most important thing the design had
+  to fix, and the fix is structural rather than a larger cap. **Fixed on
+  2026-12-06 (`7c4068d`), before the mode was built** — see the dated
+  correction at the top of this document; the measurement is history, and a
+  table of this size now returns `partial` with `unchecked.references: 10`.
 
 ---
 

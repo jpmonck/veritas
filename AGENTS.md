@@ -1178,6 +1178,23 @@ audit's evidence turns a real invention green. The documented open case is a
 rhetorical quotation flagged `partial` with no wrong claim, recorded in
 `docs/OPEN_TASKS.md`.
 
+**A `Name chapter:verse` naming a book outside the corpus is a claim, not
+silence (2026-12-06).** Both reference patterns require a book the corpus
+holds, so a reply citing `Nephi 3:14`, `Hezekiah 4:9`, `Melchizedek 12:1` or
+`Gospel of Thomas 12:3` was not extracted at all and certified `verified`
+against the rest of its evidence — a green badge on a book that does not exist.
+`UNKNOWN_REFERENCE` now catches the shape and reports it `not_retrieved`, so it
+is named as untraceable and the turn is `partial`. Two guards keep it from
+crying wolf and must not be removed: `NON_BOOK_HEADS` rejects document
+furniture (`Table 3:14`, `Section III 3:14`) and acronyms/roman numerals (a name
+needs a lowercase letter), and `workWasRead` marks a citation the turn actually
+retrieved — a patristic `Confessions 3:14` when `historical_texts` returned that
+work — as `linked` rather than an invention, because the coordinates cannot be
+checked against a Scripture index. The detector is deliberately incomplete: it
+matches a name, not an arbitrary `X chapter:verse`, so a fabricated book whose
+name is lowercased or glued to a sentence word is still invisible. Do not
+present it as proof that a reply cites only real books.
+
 The one-string rule is the load-bearing part of streaming. `askDeepSeekStream`
 and `requestChatStream` accumulate every provider fragment into `buffer` and
 return `buffer.trim()`; `createAnswerSink` emits exactly the characters of that
