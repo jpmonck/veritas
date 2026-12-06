@@ -940,6 +940,47 @@ of the run, not before it. The "cold cost is transport" section below is
 unaffected: it was measured against the database directly and does not depend
 on this module.
 
+**Dated correction, 2026-12-06, the cold catalogue read is parallel and narrow
+(after the numbers above).** `lib/services/lexicon-catalog.ts` read its cached
+catalogue one 1,000-row page at a time, each page carrying the grammar columns
+and `cognates` that `mapEntry` discards. `loadCatalog` now asks the first page
+for the table total (`count: 'exact'`, read from `content-range` at no extra
+request), reads the remaining pages with `Promise.all` and concatenates them in
+page order; `TABLES` gained a `catalogSelect` naming only the eight columns
+`mapEntry` reads, and `searchLexiconCatalog` uses it too. Measured on an
+identical machine against a `8956163` worktree, alternating: Greek read wall
+529 → 226 ms (payload 2.88 → 1.78 MB), Hebrew 1,057 → 439 ms (7.40 → 6.12 MB);
+warm ranking unchanged at 13 ms / 55 ms. Production `/api/lexicon` for Hebrew
+went from a 3.02 s first request to 0.70 s, with warm requests at 0.25–0.32 s.
+
+Two invariants this pass established, both easy to undo by accident:
+
+- **`getLexiconEntry` must keep the full `select`.** The entry page renders
+  `grammar` from `gender`/`grammatical_case`/`tense`/… and `cognates`; narrowing
+  the shared select would silently empty that block on every entry page. The
+  catalogue read narrowing is only safe because `mapEntry` projects to
+  `LexiconEntry` and the raw row is discarded.
+- **1,000 rows is the page size a catalogue read must use.** PostgREST's
+  `db-max-rows` caps the response, so a wider `Range` still answers with 1,000
+  rows (measured: `Range: 0-19999` → 1,000). A page size above the cap would
+  make the page count wrong rather than larger.
+
+The parallel path returns `null` on a missing count or any failed page, so the
+sequential read runs instead of a truncated catalogue being cached. Verified
+byte-identical to `8956163` over the full catalogues (Greek 5,599 rows, Hebrew
+8,723, Aramaic 641; sha `a304274c` / `6338bf32` / `0b10d1a1`), ten direct
+queries including a letter window and a numeral, six cross-language fan-outs and
+four entry pages with their grammar. Gates: tsc clean, **4,733 tests in 315
+files**, lint 60/248, SEO 154, sitemap **29,151** / md5 `48751bd1…`. Evidence:
+`198a2c8`.
+
+**Found, not fixed.** `BASIC_SELECT` (the fallback used when the wide select
+errors) omits `phonetic` and `semantic_domain`, so a page whose wide select
+fails silently loses phonetic ranking and semantic domains instead of failing.
+Separately, the retained sequential fallback still caches a truncated catalogue
+if a mid-loop page errors — the parallel path does not, but the fallback keeps
+the old behaviour. Both are recorded in `docs/OPEN_TASKS.md`.
+
 **Dated correction, 2026-12-03, Ask conversation addresses (after the numbers
 above).** `/study` is the Ask surface now and canonicalises to `/`; a stored
 thread has its own address `/study/<uuid>` — `noindex, follow`, no canonical,
