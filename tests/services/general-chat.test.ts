@@ -264,3 +264,124 @@ describe('general-mode post-generation verification', () => {
     expect(steps).toHaveLength(2)
   })
 })
+
+/**
+ * The caps are a cost bound, not a truncation policy. A reply that asserts more
+ * than 24 references or 16 quotations must not be called `verified` because its
+ * first 24/16 happened to be clean: the claims the check never reached are
+ * counted in `unchecked`, and any of them forces `partial`.
+ */
+describe('general-mode verification caps', () => {
+  const psalmVerses = (count: number) =>
+    Array.from({ length: count }, (_, i) => `Psalms 119:${i + 1}`)
+  const referenceEvidence = (references: string[]): GeneralEvidence[] => [
+    { kind: 'passage', reference: 'Psalms 119', source: 'AIV', text: '', verses: references },
+  ]
+  const sentences = (references: string[]) => `${references.join('; ')}.`
+
+  it('does not verify 26 retrieved references when 4 invented ones sit past the cap', () => {
+    const retrieved = psalmVerses(26)
+    const invented = ['Genesis 51:1', 'John 99:1', 'Psalms 200:1', 'Zephaniah 9:99']
+    const result = verifyGeneralAnswer(
+      sentences([...retrieved, ...invented]),
+      referenceEvidence(retrieved),
+    )
+
+    // The cap examined references 1–24: two retrieved and all four invented
+    // references were never looked at, and the four are not in `unverified`
+    // precisely because nothing examined them.
+    expect(result.checked.references).toBe(24)
+    expect(result.unchecked).toEqual({ references: 6, quotations: 0 })
+    expect(result.unverified).toEqual([])
+    expect(result.status).not.toBe('verified')
+    expect(result.status).toBe('partial')
+  })
+
+  it('verifies a reply that fills both caps exactly', () => {
+    const retrieved = psalmVerses(24)
+    const result = verifyGeneralAnswer(sentences(retrieved), referenceEvidence(retrieved))
+
+    expect(result.checked.references).toBe(24)
+    expect(result.unchecked).toEqual({ references: 0, quotations: 0 })
+    expect(result.status).toBe('verified')
+  })
+
+  it('flags an invented reference inside the cap and names it', () => {
+    const retrieved = psalmVerses(23)
+    const result = verifyGeneralAnswer(
+      sentences([...retrieved, 'Genesis 51:1']),
+      referenceEvidence(retrieved),
+    )
+
+    expect(result.checked.references).toBe(24)
+    expect(result.unchecked).toEqual({ references: 0, quotations: 0 })
+    expect(result.unverified).toContainEqual({ kind: 'reference', text: 'Genesis 51:1' })
+    expect(result.status).toBe('partial')
+  })
+})
+
+describe('general-mode quotation caps', () => {
+  const QUOTES = [
+    'the morning light is gentle',
+    'a river runs through the valley',
+    'bread is broken at the table',
+    'the shepherd knows his sheep',
+    'wisdom calls from the street',
+    'the harvest is finally ready',
+    'a lamp burns through the night',
+    'the foundation holds the house',
+    'mercy follows every morning',
+    'the gate stands open wide',
+    'a song rises from the deep',
+    'the vineyard waits for rain',
+    'truth walks beside the humble',
+    'the promise never grows old',
+    'peace guards the anxious heart',
+    'hope anchors the weary soul',
+  ]
+  const BEYOND = ['the dragon guards a golden tower', 'the moon whispers to the sea']
+  const quoted = (phrases: string[]) => phrases.map((phrase) => `It says, “${phrase}.”`).join(' ')
+  const quotationEvidence = (phrases: string[]): GeneralEvidence[] => [
+    {
+      kind: 'passage',
+      reference: 'Psalms 119',
+      source: 'AIV',
+      text: `${phrases.join('. ')}.`,
+      chapters: ['Psalms 119'],
+    },
+  ]
+
+  it('does not verify 16 matched quotations when 2 unmatched ones sit past the cap', () => {
+    const result = verifyGeneralAnswer(
+      quoted([...QUOTES, ...BEYOND]),
+      quotationEvidence(QUOTES),
+    )
+
+    expect(result.checked.quotations).toBe(16)
+    expect(result.unchecked).toEqual({ references: 0, quotations: 2 })
+    // The two beyond the cap are not named as untraceable: they were never
+    // examined, which is exactly why the turn cannot be `verified`.
+    expect(result.unverified).toEqual([])
+    expect(result.status).toBe('partial')
+  })
+
+  it('verifies a reply that fills the quotation cap exactly', () => {
+    const result = verifyGeneralAnswer(quoted(QUOTES), quotationEvidence(QUOTES))
+
+    expect(result.checked.quotations).toBe(16)
+    expect(result.unchecked).toEqual({ references: 0, quotations: 0 })
+    expect(result.status).toBe('verified')
+  })
+
+  it('flags an unmatched quotation inside the cap and names it', () => {
+    const result = verifyGeneralAnswer(
+      quoted([...QUOTES.slice(0, 15), BEYOND[0]!]),
+      quotationEvidence(QUOTES),
+    )
+
+    expect(result.checked.quotations).toBe(16)
+    expect(result.unchecked).toEqual({ references: 0, quotations: 0 })
+    expect(result.unverified).toContainEqual({ kind: 'quotation', text: `${BEYOND[0]}.` })
+    expect(result.status).toBe('partial')
+  })
+})

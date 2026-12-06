@@ -1141,8 +1141,10 @@ is evidence for the next reader.
 The stored shape has two overall statuses and three statuses for each kind of
 claim:
 
-- `status: 'verified' | 'partial'` — `verified` only when `unverified` is empty.
-  There is no third status, no `failed` and no `skipped`.
+- `status: 'verified' | 'partial'` — `verified` only when `unverified` is empty
+  **and** nothing was left unexamined: `unchecked.references` and
+  `unchecked.quotations` must both be zero. There is no third status, no
+  `failed` and no `skipped`.
 - `references`: each is `retrieved` (a chapter or verse text was read),
   `linked` (a cross-reference row was returned without text) or
   `not_retrieved`.
@@ -1150,12 +1152,18 @@ claim:
   `reader` (the reply quotes the reader's question, which is not a scriptural
   claim) or `unmatched`.
 - `unverified` lists only the `not_retrieved` references and `unmatched`
-  quotations; `checked` counts references and quotations.
+  quotations; `checked` counts the claims the verifier examined; `unchecked`
+  counts the references and quotations extraction found beyond the caps.
 
-The verifier reads at most **24 references and 16 quotations per turn**
-(`slice(0, 24)`, `slice(0, 16)`); anything a reply asserts beyond those bounds
-is not checked, so the caps are part of the contract rather than an
-optimisation to raise quietly.
+The verifier examines at most **24 references and 16 quotations per turn**
+(`REFERENCE_CAP` / `QUOTATION_CAP`). Extraction runs over the whole reply first:
+a claim beyond a cap is counted in `unchecked` and forces `partial`, so a reply
+that asserts 30 references cannot be `verified` on the strength of its first 24
+(measured 2026-12-06: 26 retrieved plus four fabricated coordinates, `checked`
+24, `unchecked` 6, `partial`). The caps are a cost bound, not a truncation
+policy; raising them moves the hole rather than closing it. Quotations are
+filtered to citation-shaped claims (`looksLikeCitation`) **before** the cap, so
+a rhetorical phrase neither consumes a slot nor counts as unexamined.
 
 The extraction is deliberately conservative and must stay so: a reading
 instruction ("read Matthew 18:21–35") is not a citation, a suggested prayer or

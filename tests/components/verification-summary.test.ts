@@ -69,6 +69,30 @@ describe('the verification summary', () => {
     expect(html).toContain('Treat it with care.')
   })
 
+  it('says an unchecked claim was not examined, not that it was untraceable', () => {
+    const html = render({
+      status: 'partial',
+      unverified: [],
+      checked: { references: 24, quotations: 0 },
+      unchecked: { references: 4, quotations: 0 },
+    })
+    expect(html).toContain('Not examined: 4 claims past the check limit.')
+    expect(html).not.toContain('could not be traced')
+    expect(html).not.toContain('Traced to what was read')
+    expect(html).toContain('data-verification-summary="partial"')
+  })
+
+  it('keeps the two partial reasons on separate lines', () => {
+    const html = render({
+      status: 'partial',
+      unverified: [{ kind: 'reference', text: '1 Timothy 6:10' }],
+      checked: { references: 23, quotations: 0 },
+      unchecked: { references: 1, quotations: 0 },
+    })
+    expect(html).toContain('1 claim could not be traced')
+    expect(html).toContain('Not examined: 1 claim past the check limit.')
+  })
+
   it('renders nothing when no verification metadata exists', () => {
     expect(render(undefined)).toBe('')
     expect(render(null)).toBe('')

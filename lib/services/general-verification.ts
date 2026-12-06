@@ -12,7 +12,9 @@
  * `unmatched` otherwise.
  *
  * The result is a structured annotation, never a silent deletion: the reply is
- * stored as written, with the unverified claims named beside it. That is the
+ * stored as written, with the unverified claims named beside it. A claim the
+ * caps kept from examination is counted, not silently dropped, because
+ * `verified` must mean everything asserted was examined and clean. That is the
  * repository's preference and it keeps the evidence for the next reader, who
  * can see exactly which sentence the check could not stand behind.
  */
@@ -36,6 +38,13 @@ export interface GeneralVerification {
   quotations: VerifiedQuotation[]
   unverified: Array<{ kind: 'reference' | 'quotation'; text: string }>
   checked: { references: number; quotations: number }
+  /**
+   * Claims the caps kept the verifier from examining. `verified` means every
+   * extracted claim was examined and clean, not that the first ones were:
+   * a non-zero count forces `partial`, so a reply cannot buy `verified` by
+   * asserting more than the caps read.
+   */
+  unchecked: { references: number; quotations: number }
 }
 
 interface EvidenceIndex {
@@ -336,6 +345,12 @@ function referenceStatus(parsed: NonNullable<ReturnType<typeof normaliseReferenc
   return 'not_retrieved'
 }
 
+// A cost bound, not a truncation policy. Extraction always runs over the whole
+// reply; a claim beyond these caps is counted in `unchecked` and makes the turn
+// `partial`. Raising the numbers would only move the silent hole.
+const REFERENCE_CAP = 24
+const QUOTATION_CAP = 16
+
 /**
  * Verify one reply against the evidence the turn retrieved. `question` is
  * allowed as a quotation source because a reply may quote the reader back to
@@ -349,10 +364,13 @@ export function verifyGeneralAnswer(
   const index = indexEvidence(evidence)
   const questionText = normaliseProse(question)
 
+  const extractedReferences = extractReferences(answer)
+  const examinedReferences = extractedReferences.slice(0, REFERENCE_CAP)
+
   const references: VerifiedReference[] = []
   const unverified: GeneralVerification['unverified'] = []
 
-  for (const extracted of extractReferences(answer).slice(0, 24)) {
+  for (const extracted of examinedReferences) {
     if (!extracted.reference) {
       references.push({ reference: extracted.raw, status: 'not_retrieved' })
       unverified.push({ kind: 'reference', text: extracted.raw })
@@ -367,8 +385,13 @@ export function verifyGeneralAnswer(
   }
 
   const quotations: VerifiedQuotation[] = []
-  for (const quote of extractQuotations(answer).slice(0, 16)) {
-    if (!looksLikeCitation(answer, quote.start, quote.end)) continue
+  // Filter before the cap: a phrase the reply does not present as Scripture is
+  // not a claim, so it must neither consume a cap slot nor count as unexamined.
+  const citedQuotations = extractQuotations(answer).filter((quote) =>
+    looksLikeCitation(answer, quote.start, quote.end),
+  )
+  const examinedQuotations = citedQuotations.slice(0, QUOTATION_CAP)
+  for (const quote of examinedQuotations) {
     // An ellipsis marks omitted words, not a different quotation: each side
     // must be found in the retrieved text, so "a... b" is checked as two
     // phrases rather than as one impossible concatenation.
@@ -388,11 +411,20 @@ export function verifyGeneralAnswer(
     }
   }
 
+  const unchecked = {
+    references: extractedReferences.length - examinedReferences.length,
+    quotations: citedQuotations.length - examinedQuotations.length,
+  }
+
   return {
-    status: unverified.length === 0 ? 'verified' : 'partial',
+    status:
+      unverified.length === 0 && unchecked.references === 0 && unchecked.quotations === 0
+        ? 'verified'
+        : 'partial',
     references,
     quotations,
     unverified,
     checked: { references: references.length, quotations: quotations.length },
+    unchecked,
   }
 }
