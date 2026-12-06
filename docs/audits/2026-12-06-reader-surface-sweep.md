@@ -235,6 +235,16 @@ verifier's voice. Not fixed; not recorded as work.
   with no corpus candidate carry zero quotations, and a miss is reframed into
   `summaries` rather than shown with quotation marks — the rule §13 of the
   2026-12-04 audit established.
+- **Every listed historical work opens, and opens to something.** The 79 works
+  the library advertises plus `/scholar/historical-texts` itself: **80 × HTTP
+  200** at `f741f1a`, bodies 46 KB–1.46 MB, and every work page links its own
+  sections (min 4, max 1,874 distinct section hrefs; none has zero). Re-checked
+  here because an earlier queued run reported `exit_code=1`: that run's non-200
+  list was empty and the status came from the shell's last `[ "$code" != "200" ]`
+  test returning false on the final URL, not from a failed fetch. The empty
+  list was still not accepted as proof on its own, which is why the check was
+  re-run against the current tree with the size and section count recorded per
+  page.
 - **Latin lookup.** `/search?q=Laudem` renders the "In the lexicon" card
   (laudem / laudes / laude) and `/lexicon/L11326` serves the uncurated form
   with its count and verses, `noindex, follow`; the 2026-12-05 fixes still
@@ -287,7 +297,8 @@ the 60 errors is in a changed file.
   production build on port 4326.
 - **The whole sitemap.** The education family was crawled exhaustively (3,101
   URLs) and the rest sampled (3,008 of 29,151, §8); 26,143 URLs were not
-  fetched, mostly lexicon entries and historical sections.
+  fetched, mostly lexicon entries and historical sections. All 79 work pages
+  were fetched (§3), so the historical gap is sections, not works.
 - **Mobile, screen reader, locales.** No responsive or assistive-technology
   pass; no non-English catalogue.
 - **The `prepare` packet's variance.** 2.5 was measured once; it was not re-run
@@ -330,10 +341,10 @@ re-run against a local production build on port 4328 and this time the status
 code was recorded per URL.
 
 **Sample.** 3,008 of the 29,151 sitemap URLs: 1,189 chapters
-(`/read/<book>/<chapter>`, one per chapter, 2,379 `/read` URLs including verse
-anchors in the fetch list), 288 lexicon entries (a sample of the 14,362), 297
-historical work and section pages (a sample of the 10,278 sections), and 1,234
-of the static, listing, docs, blog, explore, research-guide and search pages.
+(`/read/<book>/<chapter>`, plus verse anchors in the fetch list), 288 lexicon
+entries (a sample of the 14,362), 297 scholar URLs (294 section pages of the
+form `<author>/<work>/<chapter>/<article>` and 3 work pages), and 1,234 of the
+static, listing, docs, blog, explore, research-guide and search pages.
 
 **Result.** 3,007 × HTTP 200 and one `curl` timeout (`000`,
 `/lexicon/G1804`) under 12-way concurrency that answers 200 with 0 query hrefs
