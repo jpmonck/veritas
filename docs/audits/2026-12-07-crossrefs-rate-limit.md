@@ -223,3 +223,33 @@ the probe (the unrelated `veritas2` screen on port 4322 was not touched).
 - The brief's `731e1b1` was two commits behind the working tree; this audit
   measures `06b20de` and the diff was built on top of it rather than rebased
   away.
+
+## 9. The class sweep: is any other model call unbounded?
+
+Adding one quota invites the question whether this was the only hole, so the
+whole class was enumerated rather than assumed. Every `app/api` route that
+imports a model client or calls one:
+
+| route | resolved policy | bounded |
+| --- | --- | --- |
+| `/api/chat` | `chatStudy` | yes |
+| `/api/devotional/generate` | `devotionalGeneration` | yes |
+| `/api/research`, `/concept`, `/exegesis`, `/historical`, `/systematic` | `researchAi` | yes |
+| `/api/research/crossrefs` | `researchCrossrefs` | yes (this change) |
+| `/api/sermon/generate` | `sermonGeneration` | yes |
+| `/api/translation/ai` | `translationAi` | yes |
+| `/api/cron/daily-devotional` | `null` | yes, by a different gate |
+
+Read directly through `resolvePolicyName` at `6f8bcdf`, one row per path, POST:
+every route that a reader can reach resolves a durable policy. The single
+`null` is `/api/cron/daily-devotional`, and it is not a hole: it fails closed on
+`CRON_SECRET` — an unset variable refuses with `503` before any work, and a
+request without the matching bearer token is `401` (compared through
+`safeCompare`) — see `app/api/cron/daily-devotional/route.ts` lines 51-65 — so
+a public caller cannot reach the completion at all. A durable quota there would
+bound Vercel's own scheduler, not a reader.
+
+So `researchCrossrefs` closed the last unbounded model call reachable from a
+page. That is a measurement at `6f8bcdf`, not a standing guarantee: a new route
+that imports a model client and is not named in `resolvePolicyName` reopens the
+class, and the list above is the thing to re-run when one is added.
