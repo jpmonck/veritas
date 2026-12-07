@@ -175,8 +175,9 @@ change is exactly the furniture word.
   and no longer leads the slice with `G1125`; the chapter's `G1125` row stays,
   unboosted.
 
-The last test fails on the parent tree (before the mask, `G1125` is first);
-the other three pin the rule and the non-Latin boundary.
+The packet assertion would fail on the parent tree (measured live there:
+`G1125` is first); the three mask tests cannot import `requestFurnitureMask`
+on the parent, so they pin the rule rather than demonstrate the regression.
 
 Gates, measured after the change:
 

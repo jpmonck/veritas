@@ -366,8 +366,8 @@ describe('a request for an artefact does not make its shape the subject', () => 
  * still ranked against `write`, `brief` and `reflection`, so γράφω ("to
  * write") led the list. The request-furniture rule now has one implementation,
  * `requestFurnitureMask`, and both `topicRetrievalTerms` and `questionTerms`
- * call it; these assertions fail on the parent commit for the packet case
- * (γράφω first) and pin the two gates that keep the boundary cases green.
+ * call it. The packet case is the one that fails on the parent tree (measured
+ * live there: γράφω is first); the mask cases pin the rule and the boundary.
  */
 describe('the request furniture rule governs the lexicon slice too', () => {
   const mask = (question: string) =>
