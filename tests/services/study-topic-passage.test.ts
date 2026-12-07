@@ -131,6 +131,7 @@ import {
   isPracticeQuestion,
   lastResortSubject,
   requestFurnitureMask,
+  termStartsAtWord,
   TOPIC_LAST_RESORT_SUBJECTS,
   topicCollocation,
   topicQueries,
@@ -1696,5 +1697,75 @@ describe('the qualifier is part of the subject', () => {
 
     expect((packet.passage?.reference || '').split('; ')).not.toContain('Proverbs 17:17')
     expect(packet.note).toBe('These are the verses in Scripture that match for love and god.')
+  })
+})
+
+describe('a term is not matched inside a hyphenated word', () => {
+  // The 2026-12-08 defect: `the law of the Lord` plans the collocation
+  // `law` AND `lord`, and the stored read's `ilike '%law%'` also matches the
+  // hyphenated compounds `sons-in-law`, `daughter-in-law` and `father-in-law`.
+  // Genesis 19:14 is about Lot's sons-in-law, not about the Law, and it was
+  // served third in an otherwise lawful packet. The topic path now requires
+  // every term to begin at a word start; a hyphen is part of a word.
+  const lawRows = () =>
+    [
+      'Daniel 9:13',
+      'Deuteronomy 31:26',
+      'Exodus 20:1',
+      'Ezekiel 20:11',
+      'Isaiah 8:16',
+      'Jeremiah 9:13',
+      'Joshua 8:31',
+      'Judges 2:1',
+      'Leviticus 6:25',
+      'Numbers 5:30',
+      'Proverbs 28:4',
+      'Psalms 1:2',
+    ].map((reference) =>
+      VERSE(
+        reference,
+        'And the children of Israel did according to all that is written in the law of the LORD, which Moses commanded them on that day in the wilderness.',
+      ),
+    )
+
+  it('keeps a plural a word start and refuses a left-hyphen join', () => {
+    // Right-hand inflection stays: the term begins the word.
+    expect(termStartsAtWord('He rules over the kingdoms of the earth.', 'kingdom')).toBe(true)
+    expect(termStartsAtWord('the burnt offerings of the LORD', 'offering')).toBe(true)
+    expect(termStartsAtWord('the words of the prophets', 'prophet')).toBe(true)
+    expect(termStartsAtWord('he called his disciples', 'disciple')).toBe(true)
+    // Right-hand derivation is the same asymmetry the user's rule admits.
+    expect(termStartsAtWord('a lawgiver among them', 'law')).toBe(true)
+    // A left-hyphen join is not a word start.
+    expect(termStartsAtWord('he spoke to his sons-in-law', 'law')).toBe(false)
+    expect(termStartsAtWord('her daughter-in-law bore him Perez', 'law')).toBe(false)
+    expect(termStartsAtWord('the guilt-offering blood', 'offering')).toBe(false)
+    // A term that also occurs on its own anywhere in the verse is a hit.
+    expect(
+      termStartsAtWord('So Lot spoke to his sons-in-law, for the law of the LORD is holy.', 'law'),
+    ).toBe(true)
+    // Punctuation and a sentence start are word starts.
+    expect(termStartsAtWord('The law of the LORD is perfect.', 'law')).toBe(true)
+    expect(termStartsAtWord('...and the law was given.', 'law')).toBe(true)
+  })
+
+  it('serves no verse whose only match is inside a hyphenated word', async () => {
+    state.verses = [
+      ...lawRows(),
+      // Genesis 19:14 is in the served eight before this change — the packet
+      // assertion below fails on `3104660` — so passing requires the filter,
+      // not a ranking accident.
+      VERSE(
+        'Genesis 19:14',
+        "So Lot went out and spoke to his sons-in-law, who were to marry his daughters, and said, 'Arise, get out of this place, for the LORD is about to destroy the city.' But he seemed like one who jests in the eyes of his sons-in-law.",
+      ),
+    ]
+
+    const packet = await buildStudyPacket('the law of the Lord', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).not.toContain('Genesis 19:14')
+    expect(references).toHaveLength(8)
+    expect(packet.note).toBe('These are the verses in Scripture that match for law and lord.')
   })
 })

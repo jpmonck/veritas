@@ -150,7 +150,14 @@ function verseOrder(reference: string): [number, number, number] {
   return [bookOrder(reference), parsed.chapter, parsed.verse ?? 0]
 }
 
-function safeLikeTerm(raw: string): string {
+/**
+ * The form a term is searched as: the characters that would change the `ilike`
+ * pattern are dropped, runs of whitespace collapse, and the term is trimmed.
+ *
+ * Exported for `study-context.ts`'s topic boundary filter, which must test the
+ * same string this read searched for rather than the question's raw spelling.
+ */
+export function safeLikeTerm(raw: string): string {
   return raw
     .replace(/[%_\\,()"']/g, ' ')
     .replace(/\s+/g, ' ')

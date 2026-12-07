@@ -10,6 +10,7 @@ import {
   normaliseReference,
   readStoredVerses,
   readStoredVersesByReference,
+  safeLikeTerm,
   type GeneralEvidence,
   type StoredVerseHit,
 } from '@/lib/services/general-tools'
@@ -4290,6 +4291,84 @@ function quoteNote(references: readonly string[]): string {
 }
 
 /**
+ * Does this term occur in this stored text at a word start?
+ *
+ * A word start is the beginning of the text or a character immediately before
+ * a letter that is **neither a letter nor a hyphen**. That second exclusion is
+ * the whole point: `\b` in JavaScript (and in PostgreSQL's `~` boundary, which
+ * this deliberately does not use) treats a hyphen as a word boundary, so
+ * `law` is "found" in `sons-in-law` and `the law of the Lord` served Genesis
+ * 19:14 — a verse about Lot's sons-in-law — beside seven verses that are
+ * actually about the Law. A hyphen is part of a word, so a term may only begin
+ * where a word begins.
+ *
+ * The rule is left-hand only, deliberately. Right-hand inflection is a real
+ * topic hit: `kingdom` matching `kingdoms`, `offering` matching `offerings`
+ * and `prophet` matching `prophets` all stay, because the term starts at a
+ * word start. The cost is that a term inside a hyphenated compound is refused
+ * even when the compound is a legitimate spelling (`guilt-offering` does not
+ * match `offering`); one such row was measured and accepted, because a hyphen
+ * cannot be both part of a word and a boundary. This is the same asymmetry the
+ * exact-quote arm's boundary rule documents, applied to the lexical path
+ * instead of the quotation path.
+ *
+ * It tests every occurrence, not just the first: a verse that prints the term
+ * once inside a hyphenated compound and once on its own is a hit. The check is
+ * case-insensitive and nothing else is folded.
+ */
+export function termStartsAtWord(text: string, term: string): boolean {
+  const haystack = text.toLowerCase()
+  const needle = term.toLowerCase()
+  if (!needle) return false
+  let from = 0
+  for (;;) {
+    const at = haystack.indexOf(needle, from)
+    if (at < 0) return false
+    if (at === 0) return true
+    const before = haystack[at - 1] ?? ''
+    if (!/[a-z]/.test(before) && before !== '-') return true
+    from = at + 1
+  }
+}
+
+/**
+ * Keep only the topic read's hits whose terms sit at a word start.
+ *
+ * This is a post-filter over `readStoredVerses`'s hits, not a change to the
+ * read: the general-mode `search_scripture` tool, the exact-quote arm and the
+ * collocation floor keep the substring semantics they were measured with
+ * (`burnt offering` matching `burnt offerings` is exactly what the quote arm's
+ * rarity count depends on). The predicate mirrors the read's own containment:
+ * every term for an AND read, any term for the packet's OR'd practice and
+ * promise reads, so those arms keep the rows that contain at least one term at
+ * a word start instead of being narrowed to rows that contain all of them.
+ *
+ * `safeLikeTerm` is applied here because it is the string the read searched
+ * for: a term the SQL saw as `o clock` must be tested as `o clock`, not as the
+ * question's `o'clock`. A failed read stays `null`; an empty `hits` array means
+ * the query matched rows but none of them begins the term at a word start.
+ */
+async function readTopicVerses(
+  query: string | readonly string[],
+  limit: number,
+  options: { any?: boolean } = {},
+): Promise<{ query: string; hits: StoredVerseHit[] } | null> {
+  const read = await readStoredVerses(query, limit, options)
+  if (!read) return null
+  const terms = (typeof query === 'string' ? [query] : query)
+    .map((term) => safeLikeTerm(term))
+    .filter((term) => term.length > 0)
+  if (terms.length === 0) return read
+  const any = options.any === true && terms.length > 1
+  const hits = read.hits.filter((hit) =>
+    any
+      ? terms.some((term) => termStartsAtWord(hit.text, term))
+      : terms.every((term) => termStartsAtWord(hit.text, term)),
+  )
+  return { query: read.query, hits }
+}
+
+/**
  * Retrieve whole stored verses for a question that names only a topic.
  *
  * The read is the same `readStoredVerses` the general-mode `search_scripture`
@@ -4437,7 +4516,7 @@ async function loadTopicPassage(
     const words = new Set<string>(candidate.terms)
     if (!terms.every((term) => words.has(term))) return null
     const read = await withBudget<StoredRead | null>(
-      readStoredVerses(candidate.phrase, TOPIC_COLLOCATION_GATE_ROWS),
+      readTopicVerses(candidate.phrase, TOPIC_COLLOCATION_GATE_ROWS),
       deadline,
       LOOKUP_MS,
       null,
@@ -4466,7 +4545,7 @@ async function loadTopicPassage(
         list.map((query, index) =>
           // A collocation is one query read as its content words ANDed; every
           // other query is one term or one phrase, exactly as before.
-          readStoredVerses(index === 0 && anded ? anded : query, TOPIC_CANDIDATE_CAP),
+          readTopicVerses(index === 0 && anded ? anded : query, TOPIC_CANDIDATE_CAP),
         ),
       ),
       deadline,
@@ -4571,9 +4650,9 @@ async function loadTopicPassage(
   // reverted on 2026-12-02) did not do. A question that takes neither arm issues
   // no read at all.
   const armRead: Promise<StoredRead | null> | null = plan.practice
-    ? readStoredVerses(PRACTICE_VERB_QUERY, TOPIC_CANDIDATE_CAP)
+    ? readTopicVerses(PRACTICE_VERB_QUERY, TOPIC_CANDIDATE_CAP)
     : plan.promise
-      ? readStoredVerses([...PROMISE_QUERY_TERMS], TOPIC_CANDIDATE_CAP, { any: true })
+      ? readTopicVerses([...PROMISE_QUERY_TERMS], TOPIC_CANDIDATE_CAP, { any: true })
       : null
 
   // One AND read per pastoral theme, over the same stored verses. These add
@@ -4587,7 +4666,7 @@ async function loadTopicPassage(
   const supporting = await withBudget<Array<StoredRead | null>>(
     Promise.all<StoredRead | null>([
       ...TOPIC_THEME_TERMS.map((term) =>
-        readStoredVerses([...anchorTerms, term], TOPIC_THEME_CANDIDATE_CAP),
+        readTopicVerses([...anchorTerms, term], TOPIC_THEME_CANDIDATE_CAP),
       ),
       armRead,
     ]),

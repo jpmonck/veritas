@@ -1649,14 +1649,22 @@ returns 40 of an asked-40 window, which is the truncation
   Chronicles 25:4, 2 Kings 14:6, Daniel 9:13, Jeremiah 9:13, Deuteronomy 31:26,
   Leviticus 6:25), but the substring is the same class of lexical accident the
   exact-quote arm's boundary rule exists for. The topic read has no boundary
-  rule.
+  rule. **Fixed 2026-12-08** — `readTopicVerses` now requires a left word start,
+  where a hyphen counts as part of the word, so the packet is eight verses about
+  the Law and Genesis 19:14 is replaced by Luke 2:23. The read itself is
+  unchanged; see "A term matched inside a hyphenated word (fixed 2026-12-08)"
+  at the end of this audit.
 - **`the house of the Lord` is a weak narrowing.** It moves (`9c4ceb948c7fa687`
   after `299a…` before) but only 2 of 8 print the phrase, because `house` and
   `lord` co-occur in temple narrative. `house of israel` is 4 of 8; the head is
   admitted on that measurement, and the `lord` qualifier is weaker for it.
 - **`the kingdom of heaven` is still the bare `kingdom` plan**
   (`cf2459bc284e28ab`). `heaven` is not a qualifier, and admitting it needs its
-  own measurement (32 rows) rather than a guess.
+  own measurement (32 rows) rather than a guess. **Measured 2026-12-08, stays
+  bare:** admitting `heaven` moves the packet from 1-of-8 verses about the
+  kingdom of heaven to 2-of-8, because the Old Testament pairs "kingdoms of the
+  earth" with "heaven(s) and earth" — the measurement is in "A term matched
+  inside a hyphenated word (fixed 2026-12-08)" at the end of this audit.
 - **`the love of Christ` still plans `christ` and `love`.** The phrase is 3
   rows, under the floor, so the arm refuses it and the old plan serves Romans
   8:35; 2 Corinthians 5:14; Ephesians 3:19, which is not wrong.
@@ -1897,3 +1905,284 @@ unchanged in both.
   `id` tiebreaker.** Two rows with the same `created_at` would still be an
   arbitrary pick there. It is out of this pass's path (it is a different read and
   its duplicates are 7), and it is recorded rather than changed.
+
+## A term matched inside a hyphenated word (fixed 2026-12-08)
+
+`the law of the Lord` served eight verses and one of them was not about the Law:
+`Genesis 19:14`, whose stored text is about Lot's **sons-in-law**. The topic read
+matches `%law%` as a bare substring, so `law` is found inside `sons-in-law`, and
+the other seven rows are genuinely about the Book of the Law. The packet was
+therefore one-eighth wrong in a way the reader could not see: the note said
+"These are the verses in Scripture that match for law and lord."
+
+This is the same class as the exact-quote arm's `son of man` → `son of Manasseh`
+false certification, in the main lexical path — which far more questions reach.
+The quote arm has been boundary-safe since `eda1b4a`; the topic read was not.
+
+### Before and after, one process each on `3104660` and on the fixed tree
+
+| | reference | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- | --- |
+| before | `1 Corinthians 14:21; 2 Chronicles 25:4; Genesis 19:14; 2 Kings 14:6; Daniel 9:13; Jeremiah 9:13; Deuteronomy 31:26; Leviticus 6:25` | `eb115d4d708fd366` | 6 / `85780a27244cce28` | `380cd895332c99a7` |
+| after | `1 Corinthians 14:21; 2 Chronicles 25:4; Jeremiah 9:13; 2 Kings 14:6; Daniel 9:13; Leviticus 6:25; Deuteronomy 31:26; Luke 2:23` | `07295c5f8f0cd04f` | 6 / `bc1c9313c70a1ec5` | `2fb19af9be47aa2f` |
+
+The note is unchanged and is now true. Genesis 19:14 is gone; `Luke 2:23` comes
+in, and it prints "the Law of the Lord" exactly. The cross-reference and lexicon
+hashes move with the passage because they are derived from the eight rows; this
+is the only field movement the fix intends.
+
+### The nine distinct rows, judged
+
+"About the Law" here means the verse uses *law* in the sense of the Law of Moses
+or the LORD's law, in a sentence that also names the LORD. Each text is the
+stored AIV rendering, read back through `readStoredVersesByReference` on
+2026-12-08.
+
+| # | reference | stored text | packet | judgement |
+| ---: | --- | --- | --- | --- |
+| 1 | `1 Corinthians 14:21` | `In the Law it is written: "By men of other tongues and by the lips of foreigners I will speak to this people, and even then they will not listen to me, says the Lord."` | before, after | **about** — "In the Law it is written", and the quotation names the Lord |
+| 2 | `2 Chronicles 25:4` | `But he did not put their children to death, according to what is written in the law, in the book of Moses, where the LORD commanded, saying: 'Fathers shall not be put to death for their children, nor children for their fathers; but each shall die for his own sin.'` | before, after | **about** — "written in the law, in the book of Moses" |
+| 3 | `Genesis 19:14` | `So Lot went out and spoke to his sons-in-law, who were to marry his daughters, and said, 'Arise, get out of this place, for the LORD is about to destroy the city.' But he seemed like one who jests in the eyes of his sons-in-law.` | **before only** | **not about** — the only `law` is inside `sons-in-law`; the verse is about Lot and the destruction of Sodom |
+| 4 | `2 Kings 14:6` | `But the sons of the assassins he did not put to death, according to what is written in the Book of the Law of Moses, where the LORD commanded, saying: 'Fathers shall not be put to death for the sons, nor shall sons be put to death for the fathers; rather, each person shall be put to death for his own sin.'` | before, after | **about** — "the Book of the Law of Moses" |
+| 5 | `Daniel 9:13` | `Just as it is written in the Law of Moses, all this calamity has come upon us; yet we have not entreated the favor of the LORD our God by turning from our iniquities and giving attention to your truth.` | before, after | **about** — "written in the Law of Moses" |
+| 6 | `Jeremiah 9:13` | `And the LORD said, "Because they have forsaken My law, which I set before them, and have not obeyed My voice, nor walked in it."` | before, after | **about** — "they have forsaken My law" |
+| 7 | `Deuteronomy 31:26` | `Take this Book of the Law and place it beside the Ark of the Covenant of the LORD your God, so that it may be there as a witness against you.` | before, after | **about** — "this Book of the Law" |
+| 8 | `Leviticus 6:25` | `Speak to Aaron and to his sons, saying, 'This is the law of the sin offering: in the place where the burnt offering is slaughtered, the sin offering shall be slaughtered before the LORD; it is most holy.'` | before, after | **about** — "This is the law of the sin offering" |
+| 9 | `Luke 2:23` | `just as it is written in the Law of the Lord: "Every male who opens the womb shall be called holy to the Lord"` | **after only** | **about** — an exact citation of "the Law of the Lord" |
+
+After the fix all eight served rows are about the Law of the Lord. The packet
+lost nothing it should have kept: seven rows are unchanged, and the eighth
+replaced the one row whose match was an accident.
+
+### The shape: a post-filter on the topic path, not a boundary in the read
+
+The obvious fix — a word-boundary predicate inside `readStoredVerses` — was
+refused because that read has three other callers whose measured behaviour
+depends on substring semantics:
+
+1. **The exact-quote arm counts rarity through it.** `readQuoteCandidates` reads
+   `%phrase%` and the arm refuses a phrase above `TOPIC_QUOTE_RARITY_CEILING =
+   5`. `burnt offering` is **269** literal rows and **191** word-boundary rows;
+   `burnt offerings` is 84 both ways. A boundary rule in the shared read changes
+   guard 6's rarity, which is the same mistake the 2026-12-08 punctuated-quote
+   pass measured and backed out.
+2. **`search_scripture` is the same read**, so general mode would change with
+   it.
+3. **The collocation gate counts rows in SQL** (`TOPIC_COLLOCATION_FLOOR = 10`)
+   and the candidate cap is a SQL limit; a JS boundary rule cannot be pushed
+   into either without a second read.
+
+So the change is `readTopicVerses` in `lib/services/study-context.ts`: it calls
+`readStoredVerses` exactly as before and filters the returned hits. Six call
+sites use it — the anchor plan read, the collocation gate, the practice arm, the
+promise arm, and the supporting-theme AND reads. The quote arm's
+`readQuoteCandidates`, `readStoredVersesByReference` and the named-passage path
+still call `readStoredVerses` directly. The read's filters, cap, dedupe and
+`order by reference, created_at, id` are untouched; the one export it needed is
+`safeLikeTerm` from `general-tools.ts`, so the filter tests the string the SQL
+searched for (a question's `o'clock` was read as `o clock`).
+
+Quantifiers are preserved: an AND read keeps a row only if **every** term starts
+at a word start, and the practice/promise arms keep a row if **any** term does
+(`any: true`), which is how those arms read in SQL. Applying the AND quantifier
+to an OR read would have narrowed them to nothing.
+
+### The boundary rule, stated precisely
+
+> A term occurs at a word start iff at least one occurrence begins at index 0 of
+> the stored text, or the character immediately before it is neither an ASCII
+> letter (`[A-Za-z]`) nor a hyphen (`-`).
+
+The comparison is lowercased; the characters **after** the term are never
+examined; every occurrence is tested, so a verse that prints the term once
+inside a compound and once on its own is kept; punctuation is not normalised.
+
+Consequences, stated rather than assumed:
+
+- `kingdom` matches `kingdoms`, `kingdom's`, `Kingdom.` and `(kingdom)` — the
+  right-hand side is unconstrained, which is what keeps inflection working.
+- `law` matches `laws`, `lawgiver` and `law's`, and matches neither
+  `sons-in-law` nor `daughter-in-law`.
+- a term that only ever prints inside a hyphenated compound is now unreachable
+  by topic search: `guilt-offering` no longer matches `offering`. One row was
+  measured and accepted (see the inflection table), because a hyphen cannot be
+  both part of a word and a boundary, and the alternative — JavaScript `\b` or
+  PostgreSQL's `~ '[[:<:]]'` — treats the hyphen as a boundary, which is the
+  defect.
+- `[A-Za-z]` rather than `\w`, because `\w` includes digits and underscore, so
+  `law2` and `law_` are not word starts.
+
+### The four inflections do not regress
+
+Counts over `cached_translations` (`ui_language = 'en'`,
+`translation_style = 'theological'`, `generation_mode = 'auto'`): literal
+`%term%` rows, the rows the boundary rule keeps, and the rows printing the
+plural.
+
+| term | literal rows | boundary rows | rows printing the plural | plural rows kept |
+| --- | ---: | ---: | ---: | ---: |
+| `kingdom` | 372 | 372 | 55 | 55 |
+| `offering` | 695 | 694 | 213 | 213 |
+| `prophet` | 453 | 453 | 224 | 224 |
+| `disciple` | 259 | 259 | 233 | 233 |
+
+Every one of the 725 plural rows is kept. The one drop is `Leviticus 14:28`
+("the guilt-offering blood"), the accepted compound cost above, not an
+inflection. The reader-side matcher (`topicMatcher`, which allows a trailing
+`s`) is unchanged and its derived term still passes the left test.
+
+### Guard exposure: five processes per question, all five fields
+
+Fields are reference, note, `passageSha`, `crossRefSha`, `lexiconSha`. Every row
+below is **5/5 identical** after the change and 5/5 identical before it.
+
+| # | question | reference | passage sha | cross-refs | lexicon sha |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | `35e25d5acdf568b0` | 6 / `bd33f4301c887308` | `382d2ae4ae8e94cd` |
+| 2 | `I feel anxious all the time` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 | `c37ad3086ae95042` | 6 / `3d26b11bf2fe42b2` | `f59ebc856cd90bd2` |
+| 3 | `Tell me about Jesus` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` |
+| 4 | `How can I find rest?` | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 | `f6fc35524de00eb7` | 6 / `c3067b2b6c026516` | `6b6db39fdfb0ec72` |
+| 5 | `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 | `5fb8c6756c7f3f20` | 6 / `d5eb610ed65aa9ec` | `ea0c20ed14094e69` |
+| 6 | `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 | `c7d0584f181bbe01` | 6 / `c54064de52810a39` | `d9b6ba9a30f9b9ba` |
+| 7 | `What does dianoia mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `a93e8751c82bfb6f` |
+| 8 | `What does reshit mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `5de384529ec9a439` |
+| 9 | `What does hesed mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `562faf08395ee091` |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | John 1:14 | `f9b5787826f402fa` | 6 / `3e5f1e320c293199` | `3ba95c38cf26125f` |
+
+**The eighteen served quotations are 5/5 stable on all five fields** — the
+questions and hashes are the table under "The eighteen served quotations" above,
+re-measured after this change and unchanged.
+
+**The six collocations and the two divine names**, 5/5 each on all five fields:
+
+| question | reference | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- | --- |
+| `the kingdom of God` | — | `51ab871541fc9e1a` | 6 / `9bf5c8c0556fca0d` | `7253fb27b2e08bc8` |
+| `the house of Israel` | — | `db66ee31ec2c09c9` | 6 / `2ebb91eb608436e1` | `8ca6c7bc3e3221f8` |
+| `the love of God` | — | `b76a1efab61d7dfc` | 6 / `fb333da493f1d08b` | `ac965f0cd7395872` |
+| `the grace of God` | — | `c7f263482db43b21` | 6 / `af52ad353755e4ff` | `9c48bdbbfbf178bf` |
+| `the word of God` | — | `7d06adf4aed29736` | 6 / `eebe86c9df44708d` | `34070bba1acc4483` |
+| `the son of God` | — | `7d06adf4aed29736` | 6 / `eebe86c9df44708d` | `34070bba1acc4483` |
+| `Tell me about Jesus` | as guard 3 | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` |
+| `Tell me about God` | — | semantic `91d64df2742f9ce2` / lexical fallback `7d06adf4aed29736` | unchanged both variants | unchanged both variants |
+
+`Tell me about God` is the one answer with two by-design variants, and the
+semantic arm can lose its provider read. Five processes returned the semantic
+variant 5/5, and every lexical-fallback run reproduced the same five fields as
+before the change; neither variant moved.
+
+### Cost
+
+Each run is one fresh process, three runs per question, alternating the two
+trees so server drift hits both.
+
+| question | before (ms) | before p50 | after (ms) | after p50 | delta p50 |
+| --- | --- | ---: | --- | ---: | ---: |
+| `Tell me about God` | 4469 / 4474 / 7412 | 4474 | 4435 / 5164 / 7370 | 5164 | +690 |
+| `the kingdom of God` | 1752 / 1867 / 3444 | 1867 | 2563 / 2621 / 3104 | 2621 | +754 |
+| `the law of the Lord` | 2281 / 2327 / 4237 | 2327 | 2266 / 2850 / 3895 | 2850 | +523 |
+| `John 1:14` | 330 / 342 / 384 | 342 | 295 / 313 / 391 | 313 | −29 |
+
+A second batch of five processes per question put the p50 delta at +225 ms
+(`the kingdom of God`) and +196 ms (`the law of the Lord`), with the before and
+after ranges overlapping in every question. The filter is not the cost: timed
+in-process over a real **999-row** hit set it is **p50 0.204 ms** (min 0.188,
+max 2.246, 20 rounds), and on that `god` window it dropped 6 of 999 rows without
+moving a single field of the `Tell me about God` lexical packet
+(`7d06adf4aed29736`). The deltas above are the arms' network spread (the before
+run of `the kingdom of God` had a 3,444 ms outlier, the after run none), not the
+post-filter.
+
+### `the kingdom of heaven` stays bare
+
+`heaven` is not in `TOPIC_COLLOCATION_QUALIFIERS` (god/lord/israel/christ/spirit),
+so the question still plans the bare head `kingdom` and serves
+`Matthew 11:11; 2 Chronicles 2:12; Deuteronomy 3:21; 2 Chronicles 21:4;
+Ecclesiastes 4:14; 2 Kings 19:15; Amos 6:2; Daniel 11:4` (`cf2459bc284e28ab`,
+unchanged by this pass: `kingdom` loses no rows to the boundary rule, 372/372).
+
+The phrase counts make `heaven` look admissible — `kingdom of heaven` is 32
+stored rows, above `TOPIC_COLLOCATION_FLOOR = 10` — so it was measured by
+temporarily adding `heaven` to the qualifier set on a `3104660` worktree. The
+ANDed `kingdom` + `heaven` packet is
+`Matthew 11:11; 2 Chronicles 2:12; Matthew 19:12; 2 Kings 19:15; Daniel 11:4;
+Ezra 1:2; 1 Chronicles 29:11; Luke 11:2` (`0d7caa42a85b9459`, note "match for
+kingdom and heaven").
+
+| row | prints the phrase? | judgement |
+| --- | --- | --- |
+| `Matthew 11:11` | yes | about the kingdom of heaven |
+| `Matthew 19:12` | yes | about the kingdom of heaven |
+| `2 Chronicles 2:12` | no | Huram blesses the LORD who made the heavens, and because of his love for David "set him on the throne to build a house for his kingdom" — two unrelated senses |
+| `2 Kings 19:15` | no | Hezekiah prays to the God who made heaven and earth, "the kingdoms of the earth" are cited by the envoy's letter — unrelated senses |
+| `Daniel 11:4` | no | a geopolitical kingdom is broken and divided "toward the four winds of heaven" — unrelated senses |
+| `Ezra 1:2` | no | Cyrus: "all the kingdoms of the earth… the God of heaven has given me" — unrelated senses |
+| `1 Chronicles 29:11` | no | doxology: "Yours is the kingdom", "all that is in the heavens" — unrelated senses |
+| `Luke 11:2` | no | the Lord's Prayer: "Your kingdom come… on earth as it is in heaven" — the kingdom of God, not the phrase |
+
+The ANDed packet is **2 of 8** verses about the kingdom of heaven against the
+bare packet's **1 of 8**, and five of the eight are the co-occurrence class the
+head list exists to refuse: the Old Testament pairs "kingdoms of the earth" with
+"heaven and earth" constantly (the admission evidence recorded for `day` and
+`will` above is the same pattern — `day of the lord` 30 phrase rows against 688
+AND rows). The admission gate is the *about-verse* count measured after, not the
+phrase-to-AND share, and every head admitted reached 4–8 of 8 (kingdom of god
+1 → 6, house of israel 0 → 4, love of god 4 → 5, grace of god 5 → 7, …). 2 → not
+admitted. **Decision: stays bare**, recorded with the measurement rather than a
+guess; a future pass that wants the phrase served needs a phrase read (the quote
+arm's mechanism at a floor, like `the word of God`/`the son of God` above), not
+another qualifier.
+
+### Tests and gates
+
+- `tests/services/study-topic-passage.test.ts` gains two tests, 77 → **79**,
+  none weakened or removed. The predicate test pins `kingdom`/`kingdoms`,
+  `offering`/`offerings`, `prophet`/`prophets`, `disciple`/`disciples`,
+  `lawgiver` and the refusals (`sons-in-law`, `daughter-in-law`,
+  `guilt-offering`); the packet test builds `the law of the Lord` from a twelve-
+  row Law pool plus Genesis 19:14 and asserts the reference does not contain
+  `Genesis 19:14` and has length 8.
+- Both tests **fail on `3104660`** (verified by copying the test file into a
+  `3104660` worktree: the packet assertion fails with `expected [ Array(8) ] to
+  not include 'Genesis 19:14'`, and the predicate cannot import
+  `termStartsAtWord`). They pass after.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,011 tests in 334 files** (baseline 5,009; +2);
+  `exact-quote.test.ts` **24**, `stored-verse-read.test.ts` **6**, both
+  unchanged.
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file (`npx eslint` on the three changed files reports nothing).
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **General mode's `search_scripture` still substring-matches.** A model that
+  calls it with `['law', 'lord']` ANDs the two through the same
+  `readStoredVerses` and can still read Genesis 19:14 as evidence; the verifier
+  will then accept a citation of it, because it was retrieved. It is much
+  narrower in practice — the common call is the phrase, and
+  `%law of the Lord%` does not match `sons-in-law` — but it is reachable. Not
+  fixed here because closing it means changing the shared read the quote arm's
+  rarity count depends on, which this pass was scoped to leave alone.
+- **`searchChurchWriters` has the same class over `historical_texts`.**
+  `full_text.ilike.%term%` ANDed over the query's content terms, so a patristic
+  sentence about "sons-in-law" can match a search for `law`. Not measured,
+  because no guard reaches it; recorded with the general-mode item above.
+- **The quote arm's punctuation normalisation still folds a hyphen to a space.**
+  `quoteTextContains` compares `normaliseQuoteText` output, so `sons-in-law`
+  becomes `sons in law`, and a **one-word** quotation `law` would still be
+  "contained" in it. Unreached by any phrase (a phrase would need `the law of`,
+  which the compound does not print), and the rarity ceiling refuses the words
+  that would reach it (`law` 372 rows, `offering` 695, both above 5). A rare word
+  that occurs **only** as a hyphen tail would still certify; no such word was
+  found in the measured set.
+- **A term printed only inside a hyphenated compound is now unretrievable by
+  topic search.** That is the intended direction — a reader asking about the Law
+  does not want Lot's sons-in-law — but it means `guilt-offering`,
+  `mother-in-law` and every other compound head are no longer reachable through
+  the compound's parts. One measured row (`Leviticus 14:28`), accepted.
+- **The named-passage and reference reads are not filtered.** `readStoredVerses`
+  is still substring-based for the quote arm, `search_scripture` and
+  `searchChurchWriters`, and `readStoredVersesByReference` reads coordinates and
+  has no term to test. Only the topic path changed.
+
