@@ -68,14 +68,24 @@ reader does not over-correct:
 ## What the fix must fall through to
 
 `psalms for when I am sad` is worth measuring for its target, not just its
-fault. With the book gate removed the question reaches the pastoral arm, and
-that arm answers the class well — `I am sad`, `when I am sad` and `I feel sad
-all the time` all return Psalms 34:18, Psalms 46:1, Isaiah 41:10, Matthew
-11:28, 1 Peter 5:7, Psalms 23:4, 2 Corinthians 4:8, Romans 8:39 under
-`These are the verses in Scripture chosen for a heavy heart.` That set is
-Psalms-heavy, which is what a reader asking for "psalms for when I am sad"
-wanted, so the gate fix lands on a genuinely good answer rather than on an
-honest blank.
+fault. I predicted it would land on the pastoral arm; measured after the fix on
+`541c85b`, it lands on the **lexical** path instead, because `psalms` is a
+selected term and the pastoral arm's outside-subject test treats it as a subject
+that is not the reader's state. The result is
+
+`Luke 20:42; Colossians 3:16; Acts 1:20; Ephesians 5:1; Psalms 95:2; Luke 24:44;
+Ephesians 5:19` under `These are the verses in Scripture that match for psalms.`
+
+That is an honest answer where the reader had previously been told the Psalter
+was long, so the defect is closed. It is **not** the answer I forecast: only one
+of the seven verses is a psalm, and none of them is the comfort set the pastoral
+arm gives a bare `when I am sad` (Psalms 34:18, Psalms 46:1, Psalms 23:4 under
+`chosen for a heavy heart`). A reader who says "psalms for when I am sad" and
+receives seven verses dominated by Ephesians has been answered lexically, not
+pastorally. Recorded as a residual, not fixed here: the better behaviour would
+be for a distress frame to outrank a book-title subject without letting the
+book pointer fire, which is a precedence question for the pastoral arm rather
+than another exception in the book gate.
 
 **Correction, 2026-12-07, after the fix shipped.** The paragraph above is
 right about `I am sad` and wrong to attribute what `psalms for when I am sad`
@@ -119,3 +129,32 @@ doing harm, and it is the one a worker will not write tests for unless it is
 told to, because the map's own evidence table only ever lists the questions it
 fixed. Every entry in this census that was wrong was found by asking "what else
 contains this word?" rather than "does this word work?".
+
+## The fix, and one correction to its commit attribution
+
+The concept-frame fix shipped in commit `541c85b` — `CONCEPT_FRAMES` and
+`asksAboutConcept` in `lib/services/study-context.ts`, consulted by
+`bareBookSubject` beside the existing `LEXICAL_OBJECT` test. Verified measured
+after it: the three over-fires are closed (`what numbers mean in Scripture` and
+`why are there numbers in the Bible` now answer `No passage text or word entry
+is available for this question.`; `psalms for when I am sad` takes the lexical
+path as recorded above), and every pinned control is unchanged — `Tell me about
+Acts`, `Tell me about Romans`, `Tell me about Genesis`, `Tell me about Hebrews`
+give the pointer; `Tell me about Romans 8` gives the chapter; `Tell me about
+Job` is byte-identical; `acts of kindness`, `the judges and the kings`,
+`Revelation and hope`, `song of Moses`, `kings of Israel`, `exodus from Egypt`,
+`judges in the Old Testament`, `proverbs about money` and `the acts of the
+apostles` all stay lexical. The three shared-gate hazards held: `Help me prepare
+a short sermon on the prodigal son.` still reads Luke 15:11-32 and `what does
+transfiguration mean for us` still reads Matthew 17:1-9.
+
+**Attribution, stated plainly.** `541c85b`'s message says "Backlog the
+exact-quote defect", but the commit also carries this concept-frame fix. It was
+staged by the worker and then swept into my commit because `git commit` commits
+the whole index, not only the paths passed to `git add` in the same command —
+the exact failure I warn workers about. No content was lost or altered, the tree
+is green (`npx tsc --noEmit` clean, **4,937 tests in 332 files**), and the fix
+is verified above; only the log message is misleading. It is recorded rather
+than rewritten because the commit is already pushed and rewriting history would
+disrupt work in flight. Read `541c85b` as the concept-frame fix plus one backlog
+row, not as a documentation-only commit.
