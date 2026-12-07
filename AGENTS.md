@@ -1444,6 +1444,28 @@ takes the topic branch. Retrieval and ranking stay AIV over
   `{love, loves, loved, loving, loveth}`; an ambiguous word is eligible but ranks
   below a concrete noun and cannot be the head that makes a phrase worth
   searching.
+- **Request furniture.** Three lists keep the reader's request for an answer out
+  of the query. `TOPIC_REQUEST_ARTIFACTS` names the deliverable — `sermon(s)`,
+  `study/studies`, `talk(s)`, `lesson(s)`, `devotional(s)`, `homily/homilies`,
+  `outline(s)`, `summary/summaries`, `overview(s)`, `introduction(s)`,
+  `explanation(s)`, `reflection(s)`, `discussion(s)`, `word(s)` — and is
+  furniture only in a question that also carries a `TOPIC_REQUEST_VERBS` form
+  (`prepare`, `write`, `draft`, `give`, `make`, `create`, `build`, `plan`,
+  `develop`, `help` and their inflections), which is furniture in that same
+  condition. A lookup keeps its subject: `What does the Bible say about sermons
+  in Acts?` still plans `["sermons", "acts"]`. `TOPIC_ANSWER_SHAPE_WORDS` is
+  exactly `{short, brief, quick, concise, detailed, simple, basic, thorough,
+  long}` and is furniture only when the next word is an artefact noun, so
+  `a short sermon` drops `short` while `Why is life short?`, `long life` and
+  `a short temper` keep it. The adjectives are not light words by measurement:
+  `long` prints in 881 stored rows, `short` in 33, `brief` in 8. Dropping a word
+  also removes the phrase it formed, because `topicPhrase` needs a selected term
+  at one end, so `brief reflection` and `quick overview` are not searched as
+  phrases either. Measured 2026-12-07: `Help me prepare a short sermon on the
+  prodigal son.` planned `["prodigal", "short"]` and packed eight verses printing
+  `short`; it now plans `["prodigal"]` and returns no passage, which is the
+  documented outcome. A question whose only concrete term is a story name the
+  corpus does not print (`prodigal son`) stays a gap; see `docs/OPEN_TASKS.md`.
 - **The judged phrase.** A phrase is the longest contiguous 2–3 word run whose
   first or last word is a selected non-ambiguous term and every word is either a
   selected term or in `TOPIC_PHRASE_GLUE` (`allow*`, `feel*`, `know*`, `deal*`,
