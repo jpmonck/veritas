@@ -344,6 +344,41 @@ const TOPIC_REQUEST_VERBS = new Set([
 ])
 
 /**
+ * The request-furniture mask: which words of `words` name the answer the
+ * reader asked for rather than its subject.
+ *
+ * One rule for two callers. `topicRetrievalTerms` uses it to choose the
+ * passage's search terms, and `questionTerms` uses it to choose the terms the
+ * packet's lexicon slice ranks the chapter vocabulary against. The two
+ * pipelines tokenise differently — `topicWords` is Latin-only, `questionTerms`
+ * keeps Greek and Hebrew because it is also how a reader names a word — so the
+ * mask is applied to each one's own word list. A word in another script never
+ * matches these Latin sets and is never masked.
+ *
+ * Both gates are the topic selector's and must stay together: an artefact noun
+ * is furniture only when the question also carries a request verb, and a shape
+ * adjective is furniture only when the next word is an artefact noun. A
+ * lookup ("what does the Bible say about sermons in Acts?") keeps its subject,
+ * `long life` and `Why is life short?` keep the adjective, and a question whose
+ * only use of a request verb is as its subject ("what does the Bible say about
+ * writing?") carries no artefact, so nothing is masked.
+ */
+export function requestFurnitureMask(words: readonly string[]): boolean[] {
+  const asksForArtefact =
+    words.some((word) => TOPIC_REQUEST_ARTIFACTS.has(word)) &&
+    words.some((word) => TOPIC_REQUEST_VERBS.has(word))
+  return words.map((word, index) => {
+    if (
+      TOPIC_ANSWER_SHAPE_WORDS.has(word) &&
+      TOPIC_REQUEST_ARTIFACTS.has(words[index + 1] ?? '')
+    )
+      return true
+    if (!asksForArtefact) return false
+    return TOPIC_REQUEST_ARTIFACTS.has(word) || TOPIC_REQUEST_VERBS.has(word)
+  })
+}
+
+/**
  * The one Supabase client this module reads the corpus through.
  *
  * `searchLexicon`, `lookupNamedTerms`, `loadCrossReferences` and
@@ -1403,8 +1438,18 @@ function questionTerms(question: string): string[] {
     .replace(/[^a-z\u0590-\u05ff\u0370-\u03ff'’\- ]/gi, ' ')
     .split(/\s+/)
     .map((word) => word.replace(/^['’\-]+|['’\-]+$/g, ''))
-    .filter((word) => word.length >= 4 && !STOP_WORDS.has(word))
-  return [...new Set([...phraseWords, ...words])]
+    .filter(Boolean)
+  // The furniture rule is the one `topicRetrievalTerms` applies, not a second
+  // list. It is computed over the words before the length and stop-word
+  // filter, because `help` and `give` are stop words that gate the class. A
+  // named word is outside every list, so `trace bara in Genesis 1` is
+  // untouched; see `requestFurnitureMask`.
+  const furniture = requestFurnitureMask(words)
+  const kept = words.filter(
+    (word, index) =>
+      word.length >= 4 && !STOP_WORDS.has(word) && !furniture[index],
+  )
+  return [...new Set([...phraseWords, ...kept])]
 }
 
 function glossMatches(gloss: string, terms: string[]): boolean {
@@ -1798,22 +1843,9 @@ const TOPIC_FOLDS: Record<string, string> = {
 /** The subject words of a topic question, in question order, de-duplicated. */
 function topicRetrievalTerms(question: string): string[] {
   const words = topicWords(question).map(normaliseTopicWord)
-  // A question "asks for an artefact" when it names one and carries a request
-  // verb. Only then is the bare noun furniture; a lookup ("what does the Bible
-  // say about sermons in Acts?") keeps its subject. The shape adjective is
-  // furniture whenever it modifies an artefact noun, because the noun phrase
-  // itself (`a short sermon`) names the deliverable in either shape.
-  const asksForArtefact =
-    words.some((word) => TOPIC_REQUEST_ARTIFACTS.has(word)) &&
-    words.some((word) => TOPIC_REQUEST_VERBS.has(word))
-  const furniture = (word: string, index: number): boolean => {
-    if (TOPIC_ANSWER_SHAPE_WORDS.has(word) && TOPIC_REQUEST_ARTIFACTS.has(words[index + 1] ?? ''))
-      return true
-    if (!asksForArtefact) return false
-    return TOPIC_REQUEST_ARTIFACTS.has(word) || TOPIC_REQUEST_VERBS.has(word)
-  }
+  const furniture = requestFurnitureMask(words)
   const terms = words.filter(
-    (word, index) => isTopicTerm(word) && !furniture(word, index),
+    (word, index) => isTopicTerm(word) && !furniture[index],
   )
   return [...new Set(terms)]
 }

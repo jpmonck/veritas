@@ -105,6 +105,7 @@ import {
   isAssuranceQuestion,
   isNormativeQuestion,
   isPracticeQuestion,
+  requestFurnitureMask,
   topicQueries,
   topicScore,
 } from '@/lib/services/study-context'
@@ -356,6 +357,120 @@ describe('a request for an artefact does not make its shape the subject', () => 
     })
     expect(packet.passage).toBeNull()
     expect(packet.note).not.toContain('short')
+  })
+})
+
+/**
+ * The 2026-12-07 defect: `Write a brief reflection on suffering.` planned
+ * `['suffering']` (the passage was right) but the packet's lexicon slice was
+ * still ranked against `write`, `brief` and `reflection`, so γράφω ("to
+ * write") led the list. The request-furniture rule now has one implementation,
+ * `requestFurnitureMask`, and both `topicRetrievalTerms` and `questionTerms`
+ * call it; these assertions fail on the parent commit for the packet case
+ * (γράφω first) and pin the two gates that keep the boundary cases green.
+ */
+describe('the request furniture rule governs the lexicon slice too', () => {
+  const mask = (question: string) =>
+    requestFurnitureMask(question.toLowerCase().split(/\s+/))
+
+  it('marks an artefact noun and a request verb only together', () => {
+    expect(mask('give me a quick overview of job')).toEqual([
+      true, false, false, true, true, false, false,
+    ])
+    // A request verb with no artefact is the question's subject, not
+    // furniture: "what does the Bible say about writing?" keeps `writing`.
+    expect(mask('what does the bible say about writing')).toEqual([
+      false, false, false, false, false, false, false,
+    ])
+    expect(mask('what does the bible say about sermons in acts')).toEqual([
+      false, false, false, false, false, false, false, false, false,
+    ])
+  })
+
+  it('marks a shape adjective only when it modifies an artefact noun', () => {
+    expect(mask('give me a long sermon on long life')).toEqual([
+      true, false, false, true, true, false, false, false,
+    ])
+    expect(mask('what does the bible say about long life')).toEqual([
+      false, false, false, false, false, false, false, false,
+    ])
+    expect(mask('why is life short')).toEqual([false, false, false, false])
+    expect(mask('what does the bible say about a short temper')).toEqual([
+      false, false, false, false, false, false, false, false, false,
+    ])
+  })
+
+  it('never marks a word outside the Latin lists', () => {
+    // `questionTerms` keeps Greek and Hebrew so `trace bara in Genesis 1` can
+    // name a word; the mask must leave that word alone.
+    expect(mask('give me a short study of ἀγάπη')).toEqual([
+      true, false, false, true, true, false, false,
+    ])
+  })
+
+  it('does not let a request lift its own word into the slice', async () => {
+    state.verses = [
+      VERSE(
+        'James 5:10',
+        'As an example of suffering and patience, brothers, take the prophets who spoke in the name of the Lord.',
+      ),
+    ]
+    const word = (over: Record<string, unknown>) => ({
+      form: '',
+      phonetic: '',
+      strongsNumber: '',
+      lemma: '',
+      gloss: '',
+      language: 'greek' as const,
+      origin: 'primary' as const,
+      textBase: null,
+      ...over,
+    })
+    const suffer = (over: Record<string, unknown> = {}) =>
+      word({
+        form: 'πάσχω',
+        strongsNumber: 'G3958',
+        lemma: 'πάσχω',
+        gloss: 'hardship',
+        partOfSpeech: 'verb',
+        ...over,
+      })
+    state.chapterLexicon = {
+      book: 'James',
+      chapter: 5,
+      verses: [
+        {
+          verse: 10,
+          language: 'greek',
+          ordered: true,
+          textBase: null,
+          words: [
+            word({
+              form: 'γράφω',
+              strongsNumber: 'G1125',
+              lemma: 'γράφω',
+              gloss: 'to write',
+              partOfSpeech: 'verb',
+            }),
+            suffer(),
+            word({ form: 'θεός', strongsNumber: 'G2316', lemma: 'θεός', gloss: 'God', partOfSpeech: 'noun' }),
+            suffer(),
+            suffer(),
+          ],
+        },
+      ],
+    }
+
+    const packet = await buildStudyPacket('Write a brief reflection on suffering.', 'ESV', '', {
+      mode: 'study',
+    })
+    // The passage is the suffering set; only the slice changes.
+    expect(packet.passage?.reference).toBe('James 5:10')
+    // `write` used to gloss-match G1125 and give it the 1,000-point boost, so
+    // the list led with "to write" for a reflection on suffering.
+    expect(packet.lexicon[0].strongsNumber).toBe('G3958')
+    // The chapter prints the word, so it stays in the slice, just unboosted.
+    expect(packet.lexicon.map((row) => row.strongsNumber)).toContain('G1125')
   })
 })
 
