@@ -2018,6 +2018,247 @@ export function lastResortSubject(question: string): string | null {
 }
 
 /**
+ * The `of <name>` qualifiers the collocation arm recognises, and only these.
+ *
+ * This is a named set rather than English parsing. Each member is a qualifier
+ * that turns a common noun into a scriptural subject — `kingdom of God`,
+ * `house of Israel`, `love of God`, `grace of God`, `word of God` (the five
+ * reported defects) and their siblings. Words that look similar are absent on
+ * purpose:
+ *
+ * - `man` — `the son of man` is pinned to stay a truthful `null` (see
+ *   `TOPIC_LAST_RESORT_SUBJECTS`), and ANDing `son` with `man` would serve the
+ *   genealogy sweep that entry refuses.
+ * - `life`, `the world`, `Jesse` — those phrases (`the bread of life`,
+ *   `the light of the world`, `the root of Jesse`) are exact quotations the
+ *   quote arm reads, so they must not be intercepted one layer above it.
+ * - `heaven` — `the kingdom of heaven` is a scriptural phrase, but it is a
+ *   different subject from `the kingdom of God` and would have to be gated on
+ *   its own measurement.
+ */
+export const TOPIC_COLLOCATION_QUALIFIERS = ['god', 'lord', 'israel', 'christ', 'spirit'] as const
+
+/**
+ * The head nouns a qualifier may attach to, and only these.
+ *
+ * The qualifier set is not enough on its own. Two heads measured on 2026-12-08
+ * turn the ANDed read into a co-occurrence sweep dominated by a different
+ * sense of the head, and the packet is then a *different* wrong answer rather
+ * than a narrowed one:
+ *
+ * - `day` — `day of the lord` prints in 30 stored rows, but `day` AND `lord`
+ *   prints in **688**, almost all "in the day that the LORD". The packet
+ *   served 1 Samuel 1:20 and 2 Samuel 21:1, not one verse about the day of the
+ *   LORD.
+ * - `will` — `will of god` is 19 rows, `will` AND `god` **818** ("if it is
+ *   your will", "you shall not"). None of the eight served verses was about
+ *   the will of God.
+ *
+ * A phrase's *share* of its ANDed set does not separate these from the heads
+ * below (measured: `love of god` 13/145 = 0.09 and `fear of the lord` 28/162 =
+ * 0.17 both serve a good packet, while `law of the lord` 18/91 = 0.20 and
+ * `day of the lord` 30/688 = 0.04 do not), so the gate is the head's identity,
+ * not a ratio. The set fails closed: an unmeasured head keeps its old plan.
+ *
+ * Admitted when the ANDed packet contains more verses that are *about the
+ * collocation* than the bare-head packet did, measured one process per
+ * question on a `7b940e3` worktree against this tree. "About" means the head
+ * is used in the sense the qualifier selects, not merely that both words are
+ * printed:
+ *
+ * | head | gated phrase | rows | about: before → after |
+ * | --- | --- | ---: | --- |
+ * | `kingdom` | kingdom of god | 68 | 1 → 6 |
+ * | `house` | house of israel | 146 | 0 → 4 |
+ * | `love` | love of god | 13 | 4 → 5 |
+ * | `grace` | grace of god | 22 | 5 → 7 |
+ * | `power` | power of god | 12 | 3 → 5 |
+ * | `children` | children of israel | 390 | 3 → 6 |
+ * | `people` | people of israel | 78 | 1 → 6 |
+ * | `angel` | angel of the lord | 64 | 5 → 8 |
+ * | `name` | name of the lord | 99 | 1 → 8 |
+ * | `law` | law of the lord | 18 | 0 → 6 |
+ * | `glory` | glory of god | 17 | 2 → 5 |
+ * | `fear` | fear of the lord | 28 | 3 → 5 |
+ * | `spirit` | spirit of god | 28 | 1 → 4 |
+ *
+ * `word` and `son` are absent for a different reason: a question whose only
+ * content words are those plus a dropped name plans **no term at all**, and
+ * this arm narrows a plan the reader already had rather than inventing one.
+ * See the comment on `gatedCollocation` in `loadTopicPassage` for the measured
+ * packets that refused them.
+ */
+export const TOPIC_COLLOCATION_HEADS = [
+  'kingdom', 'house', 'love', 'grace', 'power', 'children', 'people',
+  'angel', 'name', 'law', 'glory', 'fear', 'spirit',
+] as const
+
+/**
+ * The floor: how many stored rows must print a collocation before it is a
+ * scriptural subject rather than an English phrase the corpus never says.
+ *
+ * A **floor**, not a ceiling — these phrases are common by design. Measured
+ * 2026-12-08 over `cached_translations` (`ui_language = 'en'`,
+ * `translation_style = 'theological'`, `generation_mode = 'auto'`, literal and
+ * word-boundary counts agreeing on every row below):
+ *
+ * | phrase | rows | outcome at 10 |
+ * | --- | ---: | --- |
+ * | `children of israel` | 390 | fires |
+ * | `name of the lord` | 99 | fires |
+ * | `people of israel` | 78 | fires |
+ * | `kingdom of god` | 68 | fires |
+ * | `angel of the lord` | 64 | fires |
+ * | `word of god` | 49 | fires (but plans no term) |
+ * | `son of god` | 42 | fires (but plans no term) |
+ * | `day of the lord` | 30 | fires (but the head is not admitted) |
+ * | `fear of the lord` | 28 | fires |
+ * | `spirit of god` | 28 | fires |
+ * | `grace of god` | 22 | fires |
+ * | `will of god` | 19 | fires (but the head is not admitted) |
+ * | `law of the lord` | 18 | fires |
+ * | `glory of god` | 17 | fires |
+ * | `hand of god` | 14 | fires (but the quote arm answers first) |
+ * | `love of god` | 13 | fires |
+ * | `power of god` | 12 | fires |
+ * | `wrath of god` | 10 | falls through |
+ * | `children of god` | 10 | falls through |
+ * | `sons of god` | 10 | falls through |
+ * | `righteousness of god` | 7 | falls through |
+ * | `son of israel` | 6 | falls through |
+ * | `servant of god` | 6 | falls through |
+ * | `people of god` | 5 | falls through |
+ * | `wisdom of god` | 5 | falls through |
+ * | `love of the lord` | 4 | falls through |
+ * | `grace of the lord` | 4 | falls through |
+ * | `love of christ` | 3 | falls through |
+ * | `lamb of god` | 2 | falls through |
+ * | `kingdom of the lord` | 2 | falls through |
+ * | `grace of christ` | 2 | falls through |
+ * | `fruit of the spirit` | 1 | falls through |
+ *
+ * Every one of the six reported defects is 13 rows or more (the smallest is
+ * `love of god`), and the floor refuses the phrases the corpus barely prints —
+ * `love of christ` 3, `people of god` 5, `son of israel` 6 — which are English
+ * word orders rather than scriptural collocations. It is also why the arm
+ * cannot outrank a quotation: any phrase that clears it is above the
+ * exact-quote ceiling of 5, and every shorter candidate window of the same
+ * question contains a superset of that phrase's rows, so no window of a
+ * qualifying question can be rare either. `lamb of god` (2 rows, an exact
+ * quotation the quote arm already serves) therefore keeps its own answer by
+ * construction, not by an ordering rule. A phrase can clear the floor and
+ * still be refused, by the head gate above or by having no plan to narrow;
+ * `TOPIC_COLLOCATION_HEADS` and the `gatedCollocation` comment record which.
+ */
+export const TOPIC_COLLOCATION_FLOOR = 10
+
+/**
+ * How many rows the floor is measured against.
+ *
+ * `readStoredVerses` collapses duplicate and quarantined references *after* the
+ * SQL limit and the read is unordered, so a window of exactly `floor + 1` rows
+ * can answer with ten when the phrase has sixty-eight stored rows: measured on
+ * 2026-12-08, `kingdom of god` (68 rows) returned **10** of an 11-row window
+ * because one fetched row shared a reference with another. The floor only needs
+ * a lower bound, so a wider window is sound rather than stricter: with a floor
+ * of 10 and a window of 40 the arm still refuses every phrase measured at 6
+ * rows or fewer, and thirty duplicate references would be needed before a real
+ * collocation could fall below the floor. 40 is the same window the exact-quote
+ * pre-filter uses.
+ */
+const TOPIC_COLLOCATION_GATE_ROWS = 40
+
+/**
+ * A `of <name>` qualifier attached to the question's head noun.
+ *
+ * The 2026-12-08 defect one layer in from the exact-quote arm: `the kingdom of
+ * God` planned the bare head noun `kingdom`, so the packet was eight verses
+ * that print *kingdom* in any sense — seven of them narrative kingdoms, and
+ * the note honestly said `match for kingdom`. The qualifier is what makes the
+ * collocation mean something, and term selection cannot keep it: `of` and
+ * `the` are function words, `god` is a three-letter name the length rule
+ * drops, and `word` is a stop word the selector drops. So the plan is rebuilt
+ * from the collocation instead of from the head noun alone, and the two
+ * content words are read ANDed (`kingdom` AND `god`), which is what excludes
+ * 1 Kings 2:15 (prints `kingdom`, not `god`) and Genesis 22:2 (prints `love`,
+ * not `god`).
+ *
+ * The caller gates this on two further conditions, so nothing else moves: the
+ * plan's own terms must all be words of the collocation (a question that also
+ * names `grace` beside `the love of God` keeps its plan), and the phrase must
+ * clear `TOPIC_COLLOCATION_FLOOR` in the corpus.
+ */
+export interface TopicCollocation {
+  /** The admitted head noun the question qualifies (`kingdom`, `house`). */
+  head: string
+  /** The name the head is qualified by (`god`, `israel`). */
+  qualifier: string
+  /** The two content words, read ANDed over one verse. */
+  terms: [string, string]
+  /**
+   * The literal phrase whose stored row count gates the arm.
+   *
+   * A possessive is gated on the genitive the corpus actually prints: AIV
+   * stores `the love of God` (13 rows) and **no** row printing `God's love`
+   * (measured 2026-12-08, both apostrophe spellings), so a reader who writes
+   * the possessive means the same verses and is gated on the same
+   * measurement rather than on a spelling the corpus never uses.
+   */
+  phrase: string
+}
+
+const COLLOCATION_QUALIFIERS = new Set<string>(TOPIC_COLLOCATION_QUALIFIERS)
+const COLLOCATION_HEADS = new Set<string>(TOPIC_COLLOCATION_HEADS)
+
+/**
+ * The collocation a question states, from its wording alone.
+ *
+ * Pure and unmeasured: it finds the shape and returns it, and the caller asks
+ * the corpus whether the phrase clears `TOPIC_COLLOCATION_FLOOR`. Two shapes
+ * are recognised, both anchored on a word that is adjacent to the name:
+ *
+ * - `<head> of [the] <name>` — `kingdom of God`, `house of Israel`,
+ *   `love of the Lord`, `grace of the Spirit`;
+ * - `<name>'s <head>` — `God's love`, `the Lord's prayer`. The possessive
+ *   marker survives only in the raw token (`topicWords` keeps it,
+ *   `normaliseTopicWord` strips it), so both forms are read here.
+ *
+ * Both words must be names from the two measured sets: a qualifier in
+ * `TOPIC_COLLOCATION_QUALIFIERS` and a head in `TOPIC_COLLOCATION_HEADS`.
+ * Nothing else is attempted, so a question using either word in another shape
+ * (`the day of the Lord` is a head this set does not admit; `God's love` is a
+ * possessive of an admitted one) is decided by the sets, not by parsing.
+ *
+ * Exported for the tests, which pin the recognised shapes and the refusals as
+ * data rather than leaving them to a packet fixture.
+ */
+export function topicCollocation(question: string): TopicCollocation | null {
+  const raw = topicWords(question)
+  const words = raw.map(normaliseTopicWord)
+  for (let index = 1; index < words.length; index += 1) {
+    if (!/['’]s$/.test(raw[index - 1])) continue
+    const qualifier = words[index - 1]
+    const head = words[index]
+    if (!COLLOCATION_QUALIFIERS.has(qualifier) || !COLLOCATION_HEADS.has(head)) continue
+    return { head, qualifier, terms: [head, qualifier], phrase: `${head} of ${qualifier}` }
+  }
+  for (let index = 1; index < words.length; index += 1) {
+    if (words[index] !== 'of') continue
+    const article = words[index + 1] === 'the'
+    const qualifier = words[index + (article ? 2 : 1)]
+    const head = words[index - 1]
+    if (!qualifier || !COLLOCATION_QUALIFIERS.has(qualifier) || !COLLOCATION_HEADS.has(head)) continue
+    return {
+      head,
+      qualifier,
+      terms: [head, qualifier],
+      phrase: `${head} of ${article ? 'the ' : ''}${qualifier}`,
+    }
+  }
+  return null
+}
+
+/**
  * The contiguous run of words a question names, longest first, that is worth
  * searching as a phrase.
  *
@@ -4149,6 +4390,61 @@ async function loadTopicPassage(
   // that already missed.
   let plan = topicQueryPlan(question)
   let lastResort = false
+
+  type StoredRead = Awaited<ReturnType<typeof readStoredVerses>>
+
+  /**
+   * The ANDed collocation plan, when the question states one and the corpus
+   * prints it often enough to be a scriptural subject.
+   *
+   * The arm **narrows a plan the reader already had**; it never invents one.
+   * Every candidate must print the head noun the plan anchored on *and* the
+   * qualifier, so the candidate set is a subset of what the old read could
+   * offer. That is why an empty plan is not a caller: `the word of God` and
+   * `the son of God` have no plan to narrow, and their ANDed sweeps
+   * (`word`+`god` 262 rows, `son`+`god` 394 rows, of which only 49 and 42 print
+   * the phrase) were measured on 2026-12-08 to serve 1-of-8 and 2-of-8
+   * collocation verses — a different wrong answer, not an improvement on the
+   * last-resort `god` packet they keep. Neither word is in
+   * `TOPIC_COLLOCATION_HEADS` for the same reason.
+   *
+   * Four gates, all structural rather than tuned:
+   *
+   * - the question must state the shape (`topicCollocation`), which no ranking
+   *   guard does (`How can I find rest?`, `the Holy Spirit` and
+   *   `burnt offering` have no `of <name>` and no `<name>'s`), and both of its
+   *   words must be members of the two measured sets;
+   * - the plan must have a subject and no phrase: a phrase plan is already
+   *   reading the question's own collocation (`the Holy Spirit`, `find rest`);
+   * - the plan's own terms must all be words of the collocation, so a question
+   *   that names another subject keeps its plan;
+   * - a practice or assurance question keeps its plan, because those arms read
+   *   a vocabulary beside the anchor and would break the AND;
+   * - the phrase must clear `TOPIC_COLLOCATION_FLOOR` in the corpus.
+   *
+   * The read measures a lower bound on how many stored rows print the phrase
+   * (`TOPIC_COLLOCATION_GATE_ROWS` explains the window); the arm fires only
+   * when that bound clears `TOPIC_COLLOCATION_FLOOR`. A duplicate or
+   * quarantined row can only make the arm stricter.
+   */
+  const gatedCollocation = async (
+    terms: readonly string[],
+  ): Promise<TopicCollocation | null> => {
+    if (plan.practice || plan.promise) return null
+    if (asksWhatAWordMeans(question)) return null
+    const candidate = topicCollocation(question)
+    if (!candidate) return null
+    const words = new Set<string>(candidate.terms)
+    if (!terms.every((term) => words.has(term))) return null
+    const read = await withBudget<StoredRead | null>(
+      readStoredVerses(candidate.phrase, TOPIC_COLLOCATION_GATE_ROWS),
+      deadline,
+      LOOKUP_MS,
+      null,
+    )
+    return (read.value?.hits.length ?? 0) > TOPIC_COLLOCATION_FLOOR ? candidate : null
+  }
+
   if (!plan.phrase && plan.fallbacks.length === 0) {
     const miss = await missPath()
     if (miss) return miss
@@ -4160,10 +4456,19 @@ async function loadTopicPassage(
     lastResort = true
   }
 
-  type StoredRead = Awaited<ReturnType<typeof readStoredVerses>>
-  const readAll = (list: readonly string[]) =>
+  // The collocation arm is asked only for a bare head noun, and it may replace
+  // the plan with the same subject narrowed by its qualifier.
+  const collocation = plan.phrase || lastResort ? null : await gatedCollocation(plan.fallbacks)
+
+  const readAll = (list: readonly string[], anded: readonly string[] | null = null) =>
     withBudget<Array<StoredRead>>(
-      Promise.all(list.map((query) => readStoredVerses(query, TOPIC_CANDIDATE_CAP))),
+      Promise.all(
+        list.map((query, index) =>
+          // A collocation is one query read as its content words ANDed; every
+          // other query is one term or one phrase, exactly as before.
+          readStoredVerses(index === 0 && anded ? anded : query, TOPIC_CANDIDATE_CAP),
+        ),
+      ),
       deadline,
       LOOKUP_MS,
       [],
@@ -4179,14 +4484,23 @@ async function loadTopicPassage(
   // cost before the fallbacks existed and keeps the same passage. Only a phrase
   // that matches nothing pays for the second phase, where its content words are
   // read in parallel and the first that matches becomes the anchor.
+  //
+  // A collocation replaces the query list with its head (the matcher's label)
+  // and reads the two content words ANDed, so `the kingdom of God` can only
+  // serve a verse that prints both `kingdom` and `god`.
   let queries = plan.phrase ? [plan.phrase] : plan.fallbacks
-  let reads = await readAll(queries)
+  if (collocation) queries = [collocation.head]
+  let reads = await readAll(queries, collocation?.terms ?? null)
   let anchor = anchorOf(queries, reads.value)
   if (anchor < 0 && plan.phrase && plan.fallbacks.length > 0) {
     queries = plan.fallbacks
     reads = await readAll(queries)
     anchor = anchorOf(queries, reads.value)
   }
+  // The words every candidate must print, and the words the note names. For an
+  // ordinary plan this is the anchor query, so the note and the theme reads are
+  // byte-identical to before; for a collocation it is both content words.
+  const anchorTerms: readonly string[] = collocation ? collocation.terms : [queries[anchor]]
   if (anchor < 0) {
     // A last-resort plan has already run every arm that could answer an empty
     // plan, so there is nothing left to ask again; its null is the same answer
@@ -4268,11 +4582,12 @@ async function loadTopicPassage(
   // rows the read happened to return first. The arm read joins this batch rather
   // than following it: it is independent of every theme read, so it costs the
   // slow tail nothing and cannot be starved by the packet deadline after the
-  // theme batch has run.
+  // theme batch has run. For a collocation the theme read carries both content
+  // words, so a theme verse can never arrive on the head noun alone.
   const supporting = await withBudget<Array<StoredRead | null>>(
     Promise.all<StoredRead | null>([
       ...TOPIC_THEME_TERMS.map((term) =>
-        readStoredVerses([queries[anchor], term], TOPIC_THEME_CANDIDATE_CAP),
+        readStoredVerses([...anchorTerms, term], TOPIC_THEME_CANDIDATE_CAP),
       ),
       armRead,
     ]),
@@ -4400,7 +4715,9 @@ async function loadTopicPassage(
   // The number of dropped verses is a property of the AIV ranking, which is
   // exactly what the note describes; the edition re-read only changes words.
   const packed = wholeVersePassage(hits, VERSE_TEXT_CAP)
-  const note = verseSearchNote('Scripture', [queries[anchor]], hits, packed.dropped)
+  // A collocation's note names both content words ("match for kingdom and
+  // god"); every other packet names its anchor exactly as before.
+  const note = verseSearchNote('Scripture', anchorTerms, hits, packed.dropped)
   return {
     passage: packTopicPassage(hits, null),
     note,

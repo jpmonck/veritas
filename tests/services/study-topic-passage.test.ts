@@ -132,6 +132,7 @@ import {
   lastResortSubject,
   requestFurnitureMask,
   TOPIC_LAST_RESORT_SUBJECTS,
+  topicCollocation,
   topicQueries,
   topicScore,
 } from '@/lib/services/study-context'
@@ -1575,5 +1576,125 @@ describe('a question whose only subject is a dropped divine name', () => {
 
     expect(packet.note).toBe('These are the verses in Scripture that match for jesus.')
     expect(packet.passage?.reference).toBe('Mark 10:21')
+  })
+})
+
+describe('the qualifier is part of the subject', () => {
+  // Twelve rows that print the collocation, so the phrase clears
+  // `TOPIC_COLLOCATION_FLOOR`; each names a narrative kingdom as well, which is
+  // what the bare-head plan used to serve.
+  const kingdomRows = () =>
+    [
+      'John 3:3',
+      'Acts 28:31',
+      'Luke 7:28',
+      'Mark 1:15',
+      'Mark 9:1',
+      'John 3:5',
+      'Matthew 12:28',
+      'Luke 11:20',
+      'Romans 14:17',
+      '1 Corinthians 4:20',
+      '1 Corinthians 6:9',
+      'Galatians 5:21',
+    ].map((reference) => VERSE(reference, 'He taught them about the kingdom of God and its righteousness.'))
+
+  it('recognises the measured shapes and refuses the rest as data', () => {
+    // The five `of <name>` qualifiers, on an admitted head.
+    expect(topicCollocation('the kingdom of God')).toMatchObject({
+      head: 'kingdom',
+      qualifier: 'god',
+      terms: ['kingdom', 'god'],
+      phrase: 'kingdom of god',
+    })
+    expect(topicCollocation('the house of Israel')?.terms).toEqual(['house', 'israel'])
+    expect(topicCollocation('the love of the Lord')?.phrase).toBe('love of the lord')
+    expect(topicCollocation('the grace of the Spirit')?.terms).toEqual(['grace', 'spirit'])
+    // The possessive spells the same collocation; the corpus prints the
+    // genitive, so that is the phrase the floor is measured on.
+    expect(topicCollocation('God’s love')).toMatchObject({
+      head: 'love',
+      qualifier: 'god',
+      phrase: 'love of god',
+    })
+    expect(topicCollocation("God's grace")?.terms).toEqual(['grace', 'god'])
+    // A possessive whose head is not admitted is not a collocation either.
+    expect(topicCollocation("the Lord's prayer")).toBeNull()
+
+    // A head the corpus turns into a co-occurrence sweep is not admitted.
+    expect(topicCollocation('the day of the Lord')).toBeNull()
+    expect(topicCollocation('the will of God')).toBeNull()
+    // A qualifier outside the measured five is not a collocation.
+    expect(topicCollocation('the son of man')).toBeNull()
+    expect(topicCollocation('the kingdom of heaven')).toBeNull()
+    // No shape at all.
+    expect(topicCollocation('the Holy Spirit')).toBeNull()
+    expect(topicCollocation('How can I find rest?')).toBeNull()
+    expect(topicCollocation('burnt offering')).toBeNull()
+  })
+
+  it('reads the two content words ANDed and never serves the bare-head kingdom', async () => {
+    state.verses = [
+      ...kingdomRows(),
+      // Prints `kingdom` and not `god`: the row the defect served.
+      VERSE('1 Kings 2:15', 'You know that the kingdom was mine, and that all Israel set their faces on me.'),
+      // Prints `god` and not `kingdom`.
+      VERSE('Job 36:26', 'Behold, God is great beyond our knowing, and the number of his years is unsearchable.'),
+    ]
+
+    const packet = await buildStudyPacket('the kingdom of God', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).not.toContain('1 Kings 2:15')
+    expect(references).not.toContain('Job 36:26')
+    expect(references).toHaveLength(8)
+    expect(packet.note).toBe('These are the verses in Scripture that match for kingdom and god.')
+  })
+
+  it('falls through to the bare-head plan when the corpus barely prints the phrase', async () => {
+    // Ten rows: one short of the floor, so the arm must not fire even though
+    // the shape is recognised.
+    state.verses = [
+      ...kingdomRows().slice(0, 10),
+      VERSE('1 Kings 2:15', 'You know that the kingdom was mine, and that all Israel set their faces on me.'),
+    ]
+    expect(topicCollocation('the kingdom of God')).not.toBeNull()
+
+    const packet = await buildStudyPacket('the kingdom of God', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for kingdom.')
+  })
+
+  it('does not invent a plan for a head the selector drops', async () => {
+    // `word of God` is printed 20 times here, but `word` is a stop word and
+    // `god` is three letters, so the plan is empty and the arm has nothing to
+    // narrow; the last-resort `god` packet is the documented outcome.
+    state.verses = [
+      ...Array.from({ length: 20 }, (_, index) =>
+        VERSE(`Hebrews 4:${index + 1}`, 'The word of God is living and active and sharper than any two-edged sword.'),
+      ),
+      VERSE('Deuteronomy 10:17', 'For the LORD your God is God of gods and Lord of lords, the great God.'),
+    ]
+    expect(topicQueries('the word of God')).toEqual([])
+    expect(topicCollocation('the word of God')).toBeNull()
+
+    const packet = await buildStudyPacket('the word of God', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for god.')
+  })
+
+  it('gates the possessive on the genitive the corpus prints', async () => {
+    state.verses = [
+      ...Array.from({ length: 12 }, (_, index) =>
+        VERSE(`Romans 5:${index + 1}`, 'The love of God has been poured into our hearts through the Spirit.'),
+      ),
+      // A `love` verse with no `god`: what the bare-head plan served.
+      VERSE('Proverbs 17:17', 'A friend loves at all times, and a brother is born for adversity.'),
+    ]
+
+    const packet = await buildStudyPacket('God’s love', 'AIV', '', { mode: 'study' })
+
+    expect((packet.passage?.reference || '').split('; ')).not.toContain('Proverbs 17:17')
+    expect(packet.note).toBe('These are the verses in Scripture that match for love and god.')
   })
 })

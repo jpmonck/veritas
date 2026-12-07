@@ -1257,3 +1257,378 @@ returns do exactly that and nothing else.
   not run). The unhandled shape is a question whose only subject is a
   dropped three-letter name this list does not hold, which is deliberately
   `son` alone.
+
+## The qualifier is part of the subject (fixed 2026-12-08)
+
+This is the same defect one layer in from the exact-quote arm. There, light
+words were stripped and a distinctive noun survived alone; here a distinctive
+*qualifier* is dropped and a common noun survives alone. `the kingdom of God`
+planned `kingdom`, so the packet was eight verses that print *kingdom* in any
+sense — seven narrative kingdoms, and the note honestly said `match for
+kingdom`. `the love of God` planned `love` and served Genesis 22:2, Abraham
+loving Isaac.
+
+The quote arm cannot catch these. Its ceiling is `TOPIC_QUOTE_RARITY_CEILING =
+5` word-boundary rows, and every one of the six phrases is far above it
+(measured 2026-12-08 over `cached_translations`, `ui_language = 'en'`,
+`translation_style = 'theological'`, `generation_mode = 'auto'`, literal and
+word-boundary counts agreeing on every row below):
+
+| phrase | rows | ceiling 5 |
+| --- | ---: | --- |
+| `house of israel` | 146 | far above |
+| `kingdom of god` | 68 | far above |
+| `word of god` | 49 | far above |
+| `son of god` | 42 | far above |
+| `grace of god` | 22 | far above |
+| `love of god` | 13 | far above |
+
+They are common by design, so the fix is a **floor**, not a second ceiling:
+the arm fires when the phrase is printed widely enough to be a scriptural
+subject, and the AND does the narrowing.
+
+### The gate as implemented
+
+`readStoredVerses` already ANDs a list of terms (the `['jesus', 'born']` path),
+so the mechanism existed; the change is to *build* the plan from the
+collocation. `topicCollocation` (`lib/services/study-context.ts`) reads the
+shape from the question's own wording, and `loadTopicPassage` narrows the plan
+only when all five conditions hold:
+
+1. **the shape is stated** — `<head> of [the] <name>` or `<name>'s <head>`,
+   with the name in `TOPIC_COLLOCATION_QUALIFIERS` (`god`, `lord`, `israel`,
+   `christ`, `spirit`) and the head in `TOPIC_COLLOCATION_HEADS` (below);
+2. **the plan has a subject and no phrase** — a phrase plan is already reading
+   the question's own collocation (`the Holy Spirit`, `find rest`);
+3. **the plan's own terms are all words of the collocation** — a question that
+   names another subject (`the grace of God in Romans`) keeps its plan;
+4. **the question is not a practice/assurance question and does not ask what a
+   word means** — those arms read a vocabulary beside the anchor;
+5. **the phrase clears `TOPIC_COLLOCATION_FLOOR` in the corpus** — one capped
+   read of `TOPIC_COLLOCATION_GATE_ROWS = 40` rows, `> 10` fires.
+
+When it fires, the anchor query becomes the head (the matcher's label), the
+read becomes the two content words ANDed, the theme reads carry both words
+(`kingdom AND god AND born`), and the note names both (`match for kingdom and
+god`). Ranking, packing, the eight-verse cap, `THEME_MARGIN`, `CHAPTER_CAP` and
+the edition re-read are untouched: the packet is built by the same code from a
+narrower candidate set. The candidate set is always a **subset** of what the
+old read offered, because every candidate must print the head the plan anchored
+on *and* the qualifier.
+
+`TOPIC_QUOTE_RARITY_CEILING`, `hasLexicalCue` and every exact-quote rule are
+unchanged; this is a separate arm.
+
+### Why 10, and why the head set is named
+
+The floor is a floor on how widely the corpus prints the phrase:
+
+| phrase | rows | at floor 10 |
+| --- | ---: | --- |
+| `children of israel` | 390 | fires |
+| `name of the lord` | 99 | fires |
+| `people of israel` | 78 | fires |
+| `kingdom of god` | 68 | fires |
+| `angel of the lord` | 64 | fires |
+| `word of god` | 49 | fires (no plan to narrow) |
+| `son of god` | 42 | fires (no plan to narrow) |
+| `day of the lord` | 30 | fires (head refused) |
+| `fear of the lord` | 28 | fires |
+| `spirit of god` | 28 | fires |
+| `grace of god` | 22 | fires |
+| `will of god` | 19 | fires (head refused) |
+| `law of the lord` | 18 | fires |
+| `glory of god` | 17 | fires |
+| `hand of god` | 14 | fires (quote arm answers first) |
+| `love of god` | 13 | fires |
+| `power of god` | 12 | fires |
+| `wrath of god`, `children of god`, `sons of god` | 10 | falls through |
+| `righteousness of god` | 7 | falls through |
+| `son of israel`, `servant of god` | 6 | falls through |
+| `people of god`, `wisdom of god` | 5 | falls through |
+| `love of the lord`, `grace of the lord` | 4 | falls through |
+| `love of christ` | 3 | falls through |
+| `lamb of god`, `kingdom of the lord`, `grace of christ` | 2 | falls through |
+| `fruit of the spirit` | 1 | falls through |
+
+Every one of the six is 13 rows or more; every phrase measured at 6 or fewer is
+an English word order the corpus does not use (`love of christ`, `son of
+israel`) and falls through to today's plan. Ten sits inside the gap between 6
+and 13. The floor also keeps the quotation precedence by construction: a phrase
+that clears it is above the ceiling of 5, and every shorter window of the same
+question contains a superset of that phrase's rows, so no window of a
+qualifying question is rare.
+
+The floor alone was not enough. With a generic head, two heads turn the AND
+into a co-occurrence sweep dominated by another sense of the head, and the
+packet becomes a *different* wrong answer:
+
+- `the day of the Lord` (`day of the lord` 30 rows, `day`+`lord` **688**) served
+  Zephaniah 2:2, 1 Samuel 1:20, 2 Samuel 21:1 and five more "in the day that
+  the LORD" verses — one of eight about the day of the LORD;
+- `the will of God` (`will of god` 19, `will`+`god` **818**) served Judges 13:7,
+  1 Samuel 30:15, 1 Kings 18:21 — none about the will of God.
+
+A phrase's *share* of its ANDed set does not separate those from heads that
+work: `love of god` is 13/145 = 0.09 and `fear of the lord` 28/162 = 0.17 both
+serve a good packet, while `law of the lord` 18/91 = 0.20 and `day of the lord`
+30/688 = 0.04 do not. So the gate is the head's identity.
+`TOPIC_COLLOCATION_HEADS` holds thirteen heads, each admitted by the same
+measurement — the ANDed packet contains more verses *about the collocation*
+than the bare-head packet did, counted on the eight served verses, one process
+per question, before on a `7b940e3` worktree:
+
+| head | gated phrase | rows | about: before → after |
+| --- | --- | ---: | --- |
+| `kingdom` | kingdom of god | 68 | 1 → 6 |
+| `house` | house of israel | 146 | 0 → 4 |
+| `love` | love of god | 13 | 4 → 5 |
+| `grace` | grace of god | 22 | 5 → 7 |
+| `power` | power of god | 12 | 3 → 5 |
+| `children` | children of israel | 390 | 3 → 6 |
+| `people` | people of israel | 78 | 1 → 6 |
+| `angel` | angel of the lord | 64 | 5 → 8 |
+| `name` | name of the lord | 99 | 1 → 8 |
+| `law` | law of the lord | 18 | 0 → 6 |
+| `glory` | glory of god | 17 | 2 → 5 |
+| `fear` | fear of the lord | 28 | 3 → 5 |
+| `spirit` | spirit of god | 28 | 1 → 4 |
+
+`word` and `son` are absent for a different reason, and it is the documented
+outcome rather than a refusal: a question whose only content words are those
+plus a dropped three-letter name plans **no term at all** (`topicQueries` is
+`[]`), and this arm narrows a plan the reader already had rather than inventing
+one. Their ANDed sweeps (`word`+`god` 262 rows of which 49 print the phrase,
+`son`+`god` 394 of which 42 do) were measured to serve 1-of-8 and 2-of-8
+collocation verses — a different wrong answer — so both keep the last-resort
+`god` packet recorded in the section above.
+
+### The six, judged
+
+One process per question, AIV, before on a `7b940e3` worktree. Every served
+reference was read back from `cached_translations`; "prints the phrase" is
+tested against the stored text, not assumed from the term match.
+
+**`the kingdom of God`** — before 1 Kings 2:15; Deuteronomy 3:21; 2 Chronicles
+21:4; Ecclesiastes 4:14; 1 Samuel 13:14; Amos 6:2; 1 Chronicles 17:14; Matthew
+11:11 (`match for kingdom`).
+
+| reference | stored AIV text |
+| --- | --- |
+| `John 3:3` | …unless one is born from above, he cannot see the kingdom of God. |
+| `Acts 28:31` | proclaiming the kingdom of God and teaching the things concerning the Lord Jesus Christ… |
+| `Deuteronomy 3:21` | …so will the LORD do to all the kingdoms into which you are about to cross. |
+| `Luke 7:28` | …yet the one who is least in the kingdom of God is greater than he. |
+| `Mark 1:15` | …the kingdom of God has drawn near; repent and believe in the gospel. |
+| `Mark 9:1` | …until they see the kingdom of God having come with power. |
+| `1 Corinthians 15:24` | Then comes the end, when He delivers the kingdom to God the Father… |
+| `John 3:5` | …unless one is born of water and the Spirit, he cannot enter the kingdom of God. |
+
+Six of eight print the phrase and are about it; 1 Corinthians 15:24 prints
+"kingdom … God" and means the kingdom handed *to* God, and Deuteronomy 3:21
+prints "kingdoms" with "the LORD your God". Recorded residual: 2 of 8 are
+co-occurrence. 1 Kings 2:15 — "the kingdom was mine" — is gone.
+
+**`the house of Israel`** — before Joshua 8:33; 1 Chronicles 17:6; Acts 2:36;
+1 Kings 8:20; Amos 5:2; 1 Samuel 17:25; 2 Chronicles 24:16; 2 Kings 3:24
+(`match for israel`).
+
+| reference | stored AIV text |
+| --- | --- |
+| `Ezekiel 44:22` | …but only a virgin from the offspring of the house of Israel… |
+| `1 Chronicles 15:12` | …bring up the ark of Yahweh, the God of Israel… |
+| `Acts 2:36` | Therefore let all the house of Israel know assuredly… |
+| `1 Kings 8:20` | …I have built the house for the name of the LORD, the God of Israel. |
+| `Ruth 4:11` | …who together built up the house of Israel. |
+| `1 Samuel 7:3` | And Samuel said to all the house of Israel… |
+| `2 Chronicles 24:16` | …because he had done good in Israel, and with God and his house. |
+| `Ezra 8:25` | …the contribution for the house of our God … and all Israel… |
+
+Four print the phrase; the other four print "house" and "Israel" in the temple
+and national senses. Zero are battle narratives, which is what the bare
+`israel` plan served (1 Samuel 17:25, 2 Kings 3:24).
+
+**`the love of God`** — before 1 John 4:7; 1 Thessalonians 4:9; 2 Corinthians
+5:14; Jeremiah 31:3; Proverbs 17:17; Genesis 22:2; Romans 5:8; Titus 3:4
+(`match for love`).
+
+| reference | stored AIV text |
+| --- | --- |
+| `1 John 4:7` | …love is from God, and everyone who loves has been born of God… |
+| `1 Thessalonians 4:9` | …you yourselves are taught by God to love one another. |
+| `Romans 5:8` | But God demonstrates His own love toward us… |
+| `Titus 3:4` | But when the kindness and love for humanity of our Savior God appeared… |
+| `Leviticus 19:34` | You shall love him as yourself … I am the LORD your God. |
+| `Hosea 3:1` | Go again, love a woman … even as the LORD loves the children of Israel… |
+| `2 Corinthians 13:14` | …the love of God, and the fellowship of the Holy Spirit be with all of you. |
+| `1 John 5:1` | …everyone who loves the Father loves the one born of him. |
+
+Five are about God's love or love for God; Leviticus 19:34 (love the foreigner,
+with God's name at the end) and Hosea 3:1 (love a woman, with the LORD's love
+for Israel beside it) are co-occurrence, and 1 John 5:1 is about loving the
+Father rather than about his love. Genesis 22:2 and Proverbs 17:17 are gone.
+This is the weakest of the four that move, and it is recorded as such.
+
+**`the grace of God`** — before John 1:14; 2 Corinthians 12:9; 1 Peter 5:10;
+Titus 2:11; Ephesians 3:8; Acts 18:27; Acts 4:33; 1 Corinthians 15:10
+(`match for grace`).
+
+| reference | stored AIV text |
+| --- | --- |
+| `James 4:6` | But he gives greater grace … "God opposes the proud, but gives grace to the humble." |
+| `1 Peter 5:10` | And the God of all grace … will Himself restore you… |
+| `Titus 2:11` | For the grace of God has appeared, bringing salvation to all people. |
+| `Colossians 3:16` | …singing with grace in your hearts to God. |
+| `Galatians 2:21` | I do not set aside the grace of God… |
+| `1 Corinthians 15:10` | But by the grace of God I am what I am… |
+| `Romans 1:7` | …Grace to you and peace from God our Father… |
+| `Hebrews 2:9` | …that by the grace of God He might taste death for everyone. |
+
+Seven of eight are God's grace in the sense the phrase names; Colossians 3:16
+is the one co-occurrence ("grace in your hearts to God"). The before packet was
+not wrong, only less specific — John 1:14 and Acts 4:33 are about grace
+generally.
+
+**`the word of God` and `the son of God`** — left on the last-resort `god`
+packet, byte-identical in every field (1 John 3:9; 1 Chronicles 11:19; Acts
+2:36; 1 Thessalonians 4:14; Galatians 4:4; 1 Corinthians 8:5; 1 Peter 5:10;
+1 Samuel 20:12, `7d06adf4aed29736`, `match for god`). The ANDed sweeps measured
+1-of-8 (`the word of God`: only 1 Peter 5:10) and 2-of-8 (`the son of God`: 1
+John 3:9, Acts 2:36) verses about the phrase, and "sons of Belial", "Jonathan
+his son" and "ark of God + word of the LORD" are not an improvement on the
+generic packet. They stay, as this section's own rule requires, rather than
+shipping a different wrong answer.
+
+### What did not move
+
+69 questions, one process each, before on a `7b940e3` worktree and after on
+this tree, all five fields (reference, note, passage sha, cross-reference count
++ sha, lexicon sha) compared: **18 moved, 51 identical**. Every moved question
+is one whose own wording states a collocation on an admitted head:
+
+`the kingdom of God`, `the house of Israel`, `the love of God`, `the grace of
+God`, `God's love`, `Tell me about God's love`, `God's grace`, `the power of
+God`, `the children of Israel`, `the angel of the Lord`, `the glory of God`,
+`the fear of the Lord`, `the name of the Lord`, `the law of the Lord`, `the
+people of Israel`, `the spirit of God`, `the house of the Lord`, and the one
+possessive that spells a moved genitive.
+
+**The ten ranking guards are byte-identical on all five fields** (after-run;
+the before-run matched for each):
+
+| # | question | passage sha | cross-refs | lexicon sha |
+| ---: | --- | --- | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | `35e25d5acdf568b0` | 6 / `bd33f4301c887308` | `382d2ae4ae8e94cd` |
+| 2 | `I feel anxious all the time` | `c37ad3086ae95042` | 6 / `3d26b11bf2fe42b2` | `f59ebc856cd90bd2` |
+| 3 | `Tell me about Jesus` | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` |
+| 4 | `How can I find rest?` | `f6fc35524de00eb7` | 6 / `c3067b2b6c026516` | `6b6db39fdfb0ec72` |
+| 5 | `the Holy Spirit` | `5fb8c6756c7f3f20` | 6 / `d5eb610ed65aa9ec` | `ea0c20ed14094e69` |
+| 6 | `burnt offering` | `c7d0584f181bbe01` | 6 / `c54064de52810a39` | `d9b6ba9a30f9b9ba` |
+| 7 | `What does dianoia mean?` | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `a93e8751c82bfb6f` |
+| 8 | `What does reshit mean?` | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `5de384529ec9a439` |
+| 9 | `What does hesed mean?` | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `562faf08395ee091` |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | `f9b5787826f402fa` | 6 / `3e5f1e320c293199` | `3ba95c38cf26125f` |
+
+This is structural, not tuned: guards 4, 5 and 6 have no `of <name>` and no
+`<name>'s`, so `topicCollocation` returns `null` before any read. No guard
+contains the shape by construction, and none moved.
+
+**Identical, also:** `Tell me about God` (`91d64df2742f9ce2`, the semantic
+packet), `Who is God?` (`4f4469d5d3d93076`), `the son of man` (`null`), `What
+does the bread of life mean?` (`null`), `my marriage is falling apart`
+(`a4c568c0c7606f0a`), `I am sad` (`75983956b98d120d`), `money is the root of
+all evil` (`null`), `Does God love me?` (`94320f6841e28d88`), `What is God
+like?` (`8aea7588ed25727a`), `the day of the Lord` (`299a0f2293097bdf`), `the
+will of God` (`6e259e34408c95c2`), `the hand of God` (`d56b30dbc890c88a`, the
+quote arm), `the love of the Lord` (`5c6b4aa1f98be3fe`), `the kingdom of the
+Lord` (`a0cc99957421f18d`), `fruit of the Spirit` (`cf051d67d5662a40`), `the
+wisdom of God` (`0ad566b3d8143179`), `the son of israel` (`a1112f28996553d6`),
+`the word of the Lord` (`null`), `the name of Jesus` (`bdbc35c80f174a0e`),
+`the wrath of God` (`a2ce96d565b338cb`), `the love of Christ`
+(`4eeb9d85d1b061be`) and `the kingdom of heaven` (`cf2459bc284e28ab`).
+
+**All eighteen served quotations are byte-identical on all five fields:**
+
+| question | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- |
+| `I am the bread of life` | `acc9b38e0e14e3bf` | 6 / `44726a1cb885a58f` | `a502260680b2e942` |
+| `the lamb of God` | `a5708be78c5c5679` | 6 / `700bfb634db7e7c8` | `b15fc29504d961f3` |
+| `I am the light of the world` | `88c5e5cb8ef82749` | 6 / `abde32d4c4abfa4e` | `6e31acf66f13c7b3` |
+| `I am the good shepherd` | `ef59de282be38687` | 6 / `d9fae9620f173041` | `74797e184ffc442f` |
+| `I am the vine` | `654f22efb91fba88` | 6 / `26380dac4ac7c867` | `740fd79378254595` |
+| `my sheep hear my voice` | `02a14899ed4b8df6` | 6 / `d9fae9620f173041` | `487dc812738ef513` |
+| `the good shepherd` | `ef59de282be38687` | 6 / `d9fae9620f173041` | `74797e184ffc442f` |
+| `be still and know` | `26eb936aae814671` | 6 / `2eee52be9e61fa3a` | `10f41d6509699183` |
+| `I am the way and the truth and the life` | `fad72809d90aecac` | 6 / `37e37b39163a3010` | `3e587bfd0b55a6d9` |
+| `the word became flesh` | `52222c30ea1c2003` | 6 / `700bfb634db7e7c8` | `05da95f6df5c198e` |
+| `In the beginning was the Word` | `0dff7c1187b9ccaf` | 6 / `700bfb634db7e7c8` | `17b461627e06ab6d` |
+| `the Lord is my shepherd` | `d180a74a8bb9eef0` | 6 / `87271d6f44fae0d2` | `55cd9a667563bd60` |
+| `the Lord is my light` | `2b5e5ec9bd80ffcf` | 6 / `ddadad487e68de4d` | `fe0c05b990a4fb13` |
+| `faith without works is dead` | `d86bad92dfb0700c` | 6 / `98d0293ee011d87b` | `9a18360eacbfda36` |
+| `God is not unjust` | `0d52bf6350df416a` | 6 / `62a28da1688f91ef` | `9ed7139c97655f46` |
+| `I can do all things` | `0a704205934c7b56` | 6 / `8118f6a0894b4e6a` | `0063c298dc6f06b7` |
+| `love your enemies` | `c93dacd1fc6399fe` | 6 / `b72e0a60bce690ef` | `b79416041d32be11` |
+| `the root of Jesse` | `c3b0d6410c018561` | 6 / `7d764d2664553932` | `96e05efb3bbe7277` |
+
+`the lamb of God` matters most: it is 2 rows, below the floor, so it never
+reaches the arm; and even if it did, the quote arm answers first (the note is
+`The passage is John 1:29; John 1:36, which prints the words you quoted.`).
+
+### Cost
+
+One extra capped read on a question that states the shape: measured on
+2026-12-08 against the corpus, `readStoredVerses(phrase, 40)` takes **58–208
+ms** (`kingdom of god` 82–208, `house of israel` 58–77, `love of god` 129–147,
+`grace of god` 130–145). A question whose plan has a phrase, or whose plan is
+the last resort, pays nothing — the arm is not even asked. `kingdom of god`
+returns 40 of an asked-40 window, which is the truncation
+`TOPIC_COLLOCATION_GATE_ROWS` exists for.
+
+### Tests and gates
+
+- `tests/services/study-topic-passage.test.ts` grows 72 → 77: the measured
+  shapes and the refusals as data, the ANDed packet (`the kingdom of God` never
+  serves 1 Kings 2:15), the floor falling through at ten rows, the possessive
+  gated on `love of god`, and the empty plan staying the last-resort `god`
+  packet. No existing test was weakened or removed; `exact-quote.test.ts` stays
+  24.
+- On a `7b940e3` worktree the two packet assertions fail (`1 Kings 2:15` is
+  served; `Proverbs 17:17` is served for `God's love`) and the recogniser test
+  cannot import `topicCollocation` at all. The two guard tests (floor refusal,
+  empty plan) pass on both, as guards should.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,007 tests in 334 files** (baseline 5,002; +5).
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **`the word of God` and `the son of God` still answer the generic `god`
+  packet.** Their ANDed packets measured 1-of-8 and 2-of-8, so they keep the
+  packet the previous section recorded. A phrase read (not the AND) would serve
+  49 and 42 rows printing the phrase exactly, but that is the quote arm's
+  mechanism at a floor instead of a ceiling, and it is a separate decision.
+- **The `god` pool is not deterministic across processes.** During this pass
+  `the word of God` served `2 Kings 6:15` as its eighth row in one run and
+  `1 Samuel 20:12` in three re-runs, and `Tell me about God` degraded from the
+  semantic packet (`91d64df2…`) to the lexical `god` packet in one before-run.
+  Both are pre-existing: the `god` pool exceeds `TOPIC_CANDIDATE_CAP`, and the
+  semantic arm can lose the deadline. Three fresh runs on each tree agree, and
+  the three questions are reported from those re-runs. Recorded, not fixed.
+- **`the law of the Lord` serves Genesis 19:14 because `ilike '%law%'` matches
+  "sons-in-law".** The packet is otherwise about the Book of the Law (2
+  Chronicles 25:4, 2 Kings 14:6, Daniel 9:13, Jeremiah 9:13, Deuteronomy 31:26,
+  Leviticus 6:25), but the substring is the same class of lexical accident the
+  exact-quote arm's boundary rule exists for. The topic read has no boundary
+  rule.
+- **`the house of the Lord` is a weak narrowing.** It moves (`9c4ceb948c7fa687`
+  after `299a…` before) but only 2 of 8 print the phrase, because `house` and
+  `lord` co-occur in temple narrative. `house of israel` is 4 of 8; the head is
+  admitted on that measurement, and the `lord` qualifier is weaker for it.
+- **`the kingdom of heaven` is still the bare `kingdom` plan**
+  (`cf2459bc284e28ab`). `heaven` is not a qualifier, and admitting it needs its
+  own measurement (32 rows) rather than a guess.
+- **`the love of Christ` still plans `christ` and `love`.** The phrase is 3
+  rows, under the floor, so the arm refuses it and the old plan serves Romans
+  8:35; 2 Corinthians 5:14; Ephesians 3:19, which is not wrong.
