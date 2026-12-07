@@ -1924,6 +1924,78 @@ A local run without either key exercises the unarmed path, so a probe must set
 both or say which one it is testing. Do not restate "dormant in production"
 without re-reading `vercel env ls`.
 
+### What retrieval may serve, and at what cost (measured 2026-12-08)
+
+Five changes between `5f60f6d` and `b541c4d` fixed one defect class — a
+distinctive scriptural phrase answered from a word that happened to occur in it
+— and each exposed the next, because none of these contracts was written down.
+They are contracts now. The audit is
+`docs/audits/2026-12-07-exact-quote-defect.md`.
+
+- **A verbatim quotation is served by its own arm, under a rarity ceiling of
+  five.** `exactQuotePhrases`/`quoteTopicPassage` in `study-context.ts` read the
+  question's own leading run through `readStoredVerses` and serve it only when
+  at most `TOPIC_QUOTE_RARITY_CEILING = 5` stored rows print it. Measured
+  separation: every quotation is 1–3 rows, guard 4 `find rest` is 7, guard 5
+  `holy spirit` 94, guard 6 `burnt offering` 269 — so the guards cannot fire the
+  arm **by construction**, and the ceiling is pinned in
+  `tests/services/exact-quote.test.ts`. Raising it to 7 moves guard 4.
+- **Containment is by word, not by substring.** `quoteTextContains` compares
+  normalised text at word boundaries. A substring test served `son of man` out
+  of 1 Chronicles 7:17's "son of **Manasseh**" and 1 Kings 4:13's, and told the
+  reader those verses print the words they quoted. Because the plural is still
+  literal (`burnt offering` 269 rows / 191 at a word start), the shared read
+  keeps its substring predicate and the arm filters.
+- **A capped read is not evidence of rarity.** `quoteReadIsComplete` refuses a
+  read that returned its whole cap: an arbitrary 5-row window of a 204-row
+  phrase looked rare. This is why the arm is safe against a common phrase.
+- **A capped read must be ordered.** `readStoredVerses` orders by
+  `reference, created_at, id` (`3104660`). Without it the same question answered
+  differently in consecutive processes — `the word of God` alternated its eighth
+  verse — which made every "byte-identical" guard claim in these audits an
+  accident. Do not remove the order; re-measure guards across **five separate
+  processes**, never one.
+- **A term must begin a word, and a hyphen is part of a word.**
+  `termStartsAtWord` in `lib/services/word-boundary.ts` accepts an occurrence at
+  index 0 or after a character that is neither `[A-Za-z]` nor `-`. That is what
+  stops `law` matching "sons-in-**law**" (Genesis 19:14) while keeping
+  `kingdom`/`kingdoms`. Right-hand inflection is allowed by design; the accepted
+  cost is that a term printed only in a compound (`guilt-offering`) no longer
+  matches.
+- **`search_scripture` is evidence, so it is filtered and ranked.** Its hits
+  enter the turn's evidence list, which `verifyGeneralAnswer` reads, so a
+  substring match there was certified as scriptural support (measured: a
+  Genesis 19:14 citation graded `verified`; `partial` after the filter). It reads
+  candidates across the whole canon (`SEARCH_CANDIDATE_CAP = 1_000`; a 200-row
+  window ordered by `reference` stops at *James* and cannot reach Matthew, Mark,
+  Luke, John, Psalms, Romans or Revelation) and selects by term density with
+  canonical order as the tiebreak (`relevanceScore`; a prefix mention counts 0.5
+  because plain density served "restricted" for `rest` and "the Sinite" for
+  `sin`). Canonical selection served Nimrod's and Og's kingdoms for `kingdom`;
+  density serves Mark 3:24, Psalms 145:13, Daniel 7:27 and John 18:36. Density
+  cannot separate the mundane `kingdom against kingdom` formula from the divine
+  kingdom — three of the eight are still that formula, recorded not fixed.
+- **A collocation's qualifier is part of its subject.** `topicCollocation`
+  narrows the plan to `<head> AND <name>` only when the question states
+  `of God`/`of the Lord`/`of Israel`/`of Christ`/`of the Spirit` (or the
+  possessive), the plan has no phrase, and the phrase clears a floor of **10**
+  stored rows. Each admitted head was measured at 4-of-8 served verses about the
+  collocation or better; `the kingdom of heaven` reached 2-of-8 and was refused.
+  Guards 4–6 contain no such qualifier, so they are untouched by construction.
+- **A question whose only subject is a dropped short word gets one anchor.**
+  `TOPIC_LAST_RESORT_SUBJECTS = ['god']` applies only when the plan is otherwise
+  empty, which is why no guard can move. `son` was measured and refused: a `son`
+  plan served "every son that is born you shall cast into the river" for
+  `the son of man`, which is worse than the truthful `null`.
+
+Pinned by `tests/services/exact-quote.test.ts`,
+`tests/services/study-topic-passage.test.ts`,
+`tests/services/stored-verse-read.test.ts`,
+`tests/services/general-tools-search-boundary.test.ts`,
+`tests/services/general-tools-search-window.test.ts` and
+`tests/services/general-tools-search-ranking.test.ts`. A count that falls
+without a replacement is a regression.
+
 ### The voice rules (model prose and page furniture)
 
 Packet modes answer in prose. `VOICE_RULES` in `lib/services/study-chat.ts`
