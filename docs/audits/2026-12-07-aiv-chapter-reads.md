@@ -291,3 +291,23 @@ chapter branch, and none of the ten names a whole chapter.
   refused there even though the text exists, because the deduplicated list
   would silently skip verse 13. `getChapterRead` serves it with the duplicate
   named.
+
+### Where the whole-or-null contract is still reachable (measured 2026-12-07)
+
+A census of every `getChapter(` call site, so a future reader can tell whether
+a false "text is unavailable" is bounded or systemic. Production has **two**,
+and one of them is a delegation rather than a read:
+
+| call site | what it does | gap-safe? |
+| --- | --- | --- |
+| `lib/services/bible-data-service.ts:1262` | `getChapterRead` delegating to `getChapter` **for a non-AIV edition only** | yes — non-AIV providers supply their own document, and `getChapterRead` fills `missing`/`duplicates` with `[]` |
+| `lib/services/general-tools.ts` `readPassage` | the Ask surface's `read_passage` tool | was **no** — it fell through to `getVerse('Romans 16')` and told the model the chapter was unavailable; being fixed to read `getChapterRead` and name the absent verses in the model-facing payload |
+
+Everything else that renders or reasons over a chapter takes a gap-aware path
+already: the reader page calls `loadChapterPassage`/`loadChapterPassageUncached`
+directly, and the Ask packet calls `getChapterRead` through `buildStudyPacket`.
+So the contract is not a systemic trap — it has one reader-facing consumer, and
+that consumer is the one being converted. The lesson to keep is the narrow one:
+`getChapter` is the *strict* accessor for callers that can only accept a whole
+chapter, and any new caller that wants to serve a chapter should reach for
+`getChapterRead` first.
