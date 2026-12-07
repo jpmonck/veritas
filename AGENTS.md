@@ -1617,6 +1617,71 @@ re-read, the same references at both AIV and ESV). Do not move them without
 re-running each question in its own process and recording the before/after
 lists in the audit.
 
+**Dated correction, 2026-12-07, guards 7-9 moved by the fix itself (notes
+only).** `20d64cf` split the false AIV note off the no-reference case (see
+"Two names the corpus does not print" below), so the three lexical guards
+(`dianoia`, `reshit`, `hesed`) now carry `No passage text is available for this
+question.` where they carried `The AIV text is not available for this
+reference. The word entries are still available; say the AIV text is
+unavailable.` That movement **is** the fix, not a ranking change: their
+`reference` is still `null` and their passage, cross-reference and lexicon
+hashes are unchanged. Guards 1-6 and 10 are byte-identical on every compared
+field. Each question was re-run in its own process. Evidence:
+`docs/audits/2026-12-07-bare-book-and-event-names.md`. Do not "restore" the old
+sentence to make a future comparison green — it is a false claim that no
+reference was named, and it was printed to the reader because
+`readerThread` only suppresses the `These are the verses in ` prefix.
+
+### Two names the corpus does not print (measured 2026-12-07, `20d64cf`)
+
+Topic retrieval is lexical, and two classes of question name something the
+stored English never writes as a word. Both now have a curated index, in the
+same shape as `story-index.ts`, and both are **miss paths**: they run only when
+the lexical plan has nothing, so an ordinary keyword question never reaches
+them.
+
+- **A book named without a chapter.** `Tell me about Acts` planned `["acts"]`
+  and returned eight verses printing *acts* as a verb — `Numbers 15:30`,
+  `Exodus 21:14`, … of which one is from Acts at all. The word is the book's
+  own title and cannot be the subject. `lib/services/book-name-index.ts` holds
+  **17 curated titles** whose standalone word is an ordinary noun or verb
+  (`Acts` 72 standalone verses, `Kings` 304, `Judges` 66, `Numbers` 10,
+  `Romans` 6; `Leviticus`, `Deuteronomy`, `Genesis` and `Ecclesiastes` print in
+  no row at all). A curated title suppresses the lexical anchor and gives a chapter
+  pointer instead: *"Acts is long; name a chapter and this question can be
+  answered from that chapter."*, *"Romans is a whole book; …"*, *"Kings is two
+  books; name a book and a chapter …"*. Personal names are **not** curated —
+  `John` (132), `Peter` (153), `Daniel` (72), `Esther` (45), `James` (38),
+  `Mark` (31), `Timothy` (27), `Titus` (14), `Ruth` (13), `Matthew` (5),
+  `Luke` (4) and `Jude` (1) are people, and a reader who types `Tell me about
+  John` means the person, so the lexical packet stands. `Job` is curated as a
+  no-op because the selector already dropped it; `Tell me about Job` must stay
+  byte-identical. The pointer must fire at **every** chapter count, not only
+  the `> 16` the older wide-book arm required, because Romans (16), Hebrews
+  (13), Ecclesiastes (12), Song of Songs (8) and Lamentations (5) otherwise
+  fell through to the false AIV sentence. `scripts/verify-book-name-index.ts`
+  re-checks each title against the stored corpus.
+- **An event the text narrates without naming.**
+  `What does the Bible say about the crucifixion?` returned no passage because
+  `crucifixion` prints in **0** rows (`transfiguration` 0, `nativity` 0, versus
+  `flood` 29, `pentecost` 3). `lib/services/event-index.ts` holds **3** events,
+  each mapped to the one telling chosen deliberately: crucifixion → Luke
+  23:33-49, transfiguration → Matthew 17:1-9, nativity → Luke 2:1-20. These are
+  multi-account events, so recording *which* account is served is the point; do
+  not let a future change serve two accounts at once. A question that adds an
+  outside subject (`the crucifixion of Jesus`, `the transfiguration and
+  prayer`) keeps the lexical path, so the map never swallows a broader
+  question. `scripts/verify-event-index.ts` re-checks each range.
+
+The false note is also closed at its source: the `!passage && version ===
+'AIV'` arm now says the AIV sentence **only when a reference was actually
+named**; a question naming no reference gets `No passage text is available for
+this question.` A sweep for model-addressed text a reader can see found no
+other reader-reachable instance (section 7 of
+`docs/audits/2026-12-07-event-name-topic.md`), so the invariant to keep is
+narrow: a note may instruct the model, but a note that addresses the model must
+never be one `readerThread` renders.
+
 ### The pastoral arm for distress questions (measured 2026-12-03)
 
 Topic retrieval is lexical, and a distress state is not a keyword. Measured at
