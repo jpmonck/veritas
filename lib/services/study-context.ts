@@ -22,6 +22,14 @@ import {
   type PastoralVerse,
 } from '@/lib/services/pastoral-index'
 import {
+  STORY_FRAME_WORDS,
+  matchStoryEntry,
+  storyNote,
+  storyReference,
+  type StoryEntry,
+  type StoryMatch,
+} from '@/lib/services/story-index'
+import {
   CLASSIFIER_TIMEOUT_MS,
   classifierArmEnabled,
   classifyPastoralTheme,
@@ -2069,6 +2077,56 @@ export function topicQueries(question: string): string[] {
   return phrase ? [phrase, ...fallbacks] : fallbacks
 }
 
+/**
+ * True when every subject term the selector kept is one of the story name's
+ * own words, or language about reading a story. The test runs over the
+ * selector's terms, not the raw question, so `good` (a light word) and `son`
+ * (three letters) cannot make a name look narrower or wider than it is.
+ *
+ * This is what keeps the story arm from swallowing a question that names both
+ * a story and another subject: `the good Samaritan and anxiety` keeps
+ * `anxiety`, so the lexical path answers it. It also means a name yields to a
+ * word lookup (`What does prodigal mean?`), because `mean` is not a story's
+ * word and `hasLexicalCue` refuses the arm before this point.
+ */
+function storyCoversQuestion(entry: StoryEntry, question: string): boolean {
+  const nameWords = new Set(entry.words)
+  return topicRetrievalTerms(question).every(
+    (term) => nameWords.has(term) || STORY_FRAME_WORDS.has(term),
+  )
+}
+
+/**
+ * A question that names a word to look up, rather than a story to read.
+ *
+ * `hasLexicalCue` is the pipeline's existing gate, but it treats every `mean`
+ * as a word question: `What does the parable of the prodigal son mean?` is a
+ * story question that would be refused by the bare cue. This narrower test
+ * names the object a word lookup is about — a word, a number, a language, a
+ * gloss — so a strong story name survives `mean` while `What does the word
+ * prodigal mean?` still goes to the entry.
+ */
+const STORY_LEXICAL_OBJECT =
+  /\b(?:word|words|lexicon|hebrew|greek|aramaic|strong'?s|transliterat\w*|etymolog\w*|gloss|definition|root|trace|track|translate|translation|compare)\b/i
+
+/**
+ * The story a question is about, if the whole of its subject is that story.
+ *
+ * The map lookup is a whole-phrase match on the reader's own wording, so `son`
+ * alone never reaches Luke 15 and `samaritan` alone never reaches the parable.
+ * The gate above then requires that nothing else in the question names a
+ * subject. A word lookup is refused because its answer is the entry: a weak
+ * one-word name (`prodigal`) yields to any lexical cue, and any name yields
+ * when the question names a lexical object.
+ */
+function storySubject(question: string): StoryMatch | null {
+  const match = matchStoryEntry(question)
+  if (!match) return null
+  if (STORY_LEXICAL_OBJECT.test(question)) return null
+  if (match.weak && hasLexicalCue(question)) return null
+  return storyCoversQuestion(match.entry, question) ? match : null
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -2631,6 +2689,22 @@ interface TopicPassage {
   hits: BibleHit[]
   chapters: Array<{ book: string; chapter: number }>
   /**
+   * The passage reference when it is not the semicolon-joined verse list. The
+   * story arm uses its contiguous range (`Luke 15:11-32`), because that is the
+   * passage the reader asked for and the one a chip should name; the text
+   * still carries each verse's own reference. Undefined on every other path,
+   * so their packet is byte-identical.
+   */
+  reference?: string
+  /**
+   * The question the lexicon slice should rank against, when it is not the
+   * reader's wording. The story arm removes the story name: `prodigal` is not
+   * a Greek or Hebrew word to gloss, and leaving it in would let an English
+   * gloss turn the slice into an unrelated entry. Undefined on every other
+   * path, so their slice is byte-identical.
+   */
+  lexiconQuestion?: string
+  /**
    * Started as soon as the ranking has chosen the eight references, so the
    * provider round overlaps the lexicon and cross-reference work below instead
    * of running after it. `null` on an AIV packet, which makes no second read.
@@ -2794,6 +2868,75 @@ async function pastoralTopicPassage(
     // The same edition round the lexical path uses, on the same deadline
     // policy, so an ESV reader sees ESV and a verse the edition cannot supply
     // is marked per verse rather than relabelled.
+    edition:
+      version === 'AIV'
+        ? null
+        : readTopicHitsInEdition(bible, hits, version, Date.now() + TOPIC_VERSION_READ_MS),
+  }
+}
+
+/**
+ * The story arm: the curated range for a story the reader named.
+ *
+ * The range is read through the same chapter path the named-chapter packet
+ * uses (`getChapterRead`, which is the reader page's own assembler), so a
+ * story inside one chapter is one continuous passage and every verse is the
+ * stored AIV text rather than a second retrieval. A range the corpus cannot
+ * print whole — any verse missing, duplicated or blank — returns `null` and
+ * the caller keeps the lexical answer, so the arm can never show a gap as the
+ * story. The range is under the 3,500-character verse cap for every entry the
+ * verification script accepts, so `packTopicPassage` carries all of it.
+ *
+ * The edition re-read is the same round the lexical path uses: the AIV range
+ * is displayed as AIV, and an ESV or public-domain reader sees the chosen
+ * edition per verse with the AIV fallback named rather than relabelled. An
+ * AIV packet makes no second read.
+ */
+async function storyTopicPassage(
+  match: StoryMatch,
+  version: string,
+  bible: BibleDataService,
+  deadline: number,
+): Promise<TopicPassage | null> {
+  const story = match.entry
+  const load = await withBudget<ChapterLoad | null>(
+    chapterVerses(bible, story.book, story.chapter, 'AIV'),
+    deadline,
+    LOOKUP_MS,
+    null,
+  )
+  if (!load.value) return null
+
+  // `getChapterRead` names the verses it cannot print; a story is served whole
+  // or not at all, so a range that includes one of them is refused rather than
+  // shortened. `chapterVerses` already drops a missing verse from `hits`; the
+  // duplicate is present but is another verse's text, which would be a false
+  // reading of this story.
+  const blocked = new Set([
+    ...load.value.missing,
+    ...load.value.duplicates.map((item) => item.verse),
+  ])
+  const byVerse = new Map(load.value.hits.map((hit) => [hit.reference, hit]))
+  const hits: BibleHit[] = []
+  for (let verse = story.from; verse <= story.to; verse += 1) {
+    if (blocked.has(verse)) return null
+    const hit = byVerse.get(`${story.book} ${story.chapter}:${verse}`)
+    if (!hit) return null
+    hits.push(hit)
+  }
+  if (hits.length === 0) return null
+
+  const reference = storyReference(story)
+  return {
+    passage: packTopicPassage(hits, null, reference),
+    note: storyNote(story),
+    hits,
+    chapters: [{ book: story.book, chapter: story.chapter }],
+    reference,
+    // The story arm fires only when the subject is the story itself, so no
+    // word in the question is a Greek or Hebrew word to gloss. An empty
+    // ranking question leaves the slice as the chapter's own vocabulary.
+    lexiconQuestion: '',
     edition:
       version === 'AIV'
         ? null
@@ -3088,6 +3231,15 @@ async function loadTopicPassage(
     }
   }
 
+  // The story arm's subject. It is computed here but returned only after the
+  // lexical plan has been tried, so a lexical hit on a word outside the story
+  // name still wins: `the good Samaritan and anxiety` keeps `anxiety`, and
+  // only `the good Samaritan` reaches the range. A name the selector has
+  // wholly accounted for is a miss in the only sense that matters — the plan
+  // has no subject other than the name itself — so an anchor hit on `sheep`
+  // or `virgins` does not make the lexical packet the story.
+  const story = storySubject(question)
+
   // A question with no selected term has no lexical candidate. The embedding
   // arm does not run on an empty pool (measured: it would move the §12 control
   // `I am grateful`), but the classifier does: an empty pool is exactly the
@@ -3096,6 +3248,10 @@ async function loadTopicPassage(
   // cut except `I am grateful`, which returns `none`.
   const plan = topicQueryPlan(question)
   if (!plan.phrase && plan.fallbacks.length === 0) {
+    if (story) {
+      const curated = await storyTopicPassage(story, version, bible, deadline)
+      if (curated) return curated
+    }
     return classifierTopicPassage(question, version, bible, deadline, 0)
   }
 
@@ -3127,6 +3283,10 @@ async function loadTopicPassage(
     anchor = anchorOf(queries, reads.value)
   }
   if (anchor < 0) {
+    if (story) {
+      const curated = await storyTopicPassage(story, version, bible, deadline)
+      if (curated) return curated
+    }
     return classifierTopicPassage(question, version, bible, deadline, 0)
   }
 
@@ -3151,7 +3311,25 @@ async function loadTopicPassage(
     }
   }
   if (merged.size === 0) {
+    if (story) {
+      const curated = await storyTopicPassage(story, version, bible, deadline)
+      if (curated) return curated
+    }
     return classifierTopicPassage(question, version, bible, deadline, 0)
+  }
+
+  // A story whose selected terms are all the story's own words is a real
+  // lexical hit on the name, not on its subject. `lost sheep` is printed by
+  // the corpus, so the anchor read succeeds; the passage it builds is about
+  // sheep rather than about Luke 15, which is the one thing the reader asked
+  // for. The arm is reached only after the read proves it can serve the range,
+  // and only when no outside subject is present, so it cannot replace a packet
+  // that answers a different question. It sits before the classifier and
+  // semantic arms because those arms exist to guess a subject when the lexical
+  // plan has none; here the subject is known.
+  if (story) {
+    const curated = await storyTopicPassage(story, version, bible, deadline)
+    if (curated) return curated
   }
 
   // The filtered second arm. It is the one candidate the anchor read cannot
@@ -3340,9 +3518,10 @@ async function loadTopicPassage(
 function packTopicPassage(
   ranking: readonly BibleHit[],
   read: TopicEditionRead | null,
+  referenceOverride?: string,
 ): StudyPacketPassage {
   const packed = wholeVersePassage(read?.hits ?? ranking, VERSE_TEXT_CAP)
-  const reference = ranking.map((hit) => hit.reference).join('; ')
+  const reference = referenceOverride ?? ranking.map((hit) => hit.reference).join('; ')
   const shownVersion = read?.versions[0] ?? 'AIV'
   const passage: StudyPacketPassage = { reference, text: packed.text, version: shownVersion }
   if (read && read.verseVersions.length > 0) {
@@ -3439,6 +3618,12 @@ export async function buildStudyPacket(
     topicLoad = await loadTopicPassage(question, version, bible, chapterDeadline)
     if (topicLoad) passage = topicLoad.passage
   }
+  // The lexicon slice ranks against the story's own wording minus its name. A
+  // story name is a name, not a Greek or Hebrew word to gloss; leaving it in
+  // would let an English gloss turn the slice into an unrelated entry. Every
+  // path that is not the story arm leaves this undefined, so its slice is
+  // byte-identical.
+  const lexiconQuestion = topicLoad?.lexiconQuestion ?? question
 
   if (!passage && namedCount > 0) {
     namedLoad = await loadNamedChapters(bible, books, chaptersByBook, version, chapterDeadline)
@@ -3489,7 +3674,7 @@ export async function buildStudyPacket(
       : chaptersInHits(
           passage.reference.split(';').map((reference) => ({ reference: reference.trim(), text: '' })),
         )
-    lexicon = (await lexiconForChapters(contextChapters, question, Date.now() + PACKET_BUDGET_MS, {
+    lexicon = (await lexiconForChapters(contextChapters, lexiconQuestion, Date.now() + PACKET_BUDGET_MS, {
       // A topic passage is spread across books, so its slice is the ranking's
       // first chapters, not a chapter the reader named. Function words in that
       // sample are the grammar of the sample, not words the answer needs.
@@ -3498,7 +3683,7 @@ export async function buildStudyPacket(
   }
   if (lexicon.length === 0 && !namedLoad) {
     lexicon = await withTimeout(
-      searchLexicon(question, { includeGloss: options.mode === 'language' }),
+      searchLexicon(lexiconQuestion, { includeGloss: options.mode === 'language' }),
       LOOKUP_MS,
       [],
     )
@@ -3579,7 +3764,11 @@ export async function buildStudyPacket(
   // per-verse labels. An AIV packet has no promise and its provisional passage
   // is already final.
   if (topicLoad) {
-    passage = packTopicPassage(topicLoad.hits, topicLoad.edition ? await topicLoad.edition : null)
+    passage = packTopicPassage(
+      topicLoad.hits,
+      topicLoad.edition ? await topicLoad.edition : null,
+      topicLoad.reference,
+    )
   }
 
   return {
