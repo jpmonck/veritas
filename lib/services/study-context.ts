@@ -2089,6 +2089,156 @@ export function topicQueries(question: string): string[] {
 }
 
 /**
+ * The exact-quote arm's rarity ceiling: how many stored rows may print a
+ * phrase and still let it count as a quotation rather than a topic.
+ *
+ * Measured 2026-12-08 over `cached_translations` (`ui_language = 'en'`,
+ * `translation_style = 'theological'`, `generation_mode = 'auto'`,
+ * Postgres `%phrase%` containment): every self-designation a reader quotes is
+ * 1–3 rows — `bread of life` 2, `lamb of god` 2, `good shepherd` 2,
+ * `light of the world` 3, `resurrection and the life` 1, `true vine` 1,
+ * `i am the vine` 1 — while the three ranking guards this arm could collide
+ * with are 7, 94 and 269 (`find rest`, `holy spirit`, `burnt offering`), and
+ * the control `the vine` is 65. The ceiling is 5 so guards 4-6 cannot fire by
+ * construction; it must stay **at or below 6**, because at 7 `find rest` would
+ * fire and move guard 4. `tests/services/exact-quote.test.ts` pins the number
+ * against those measurements, so raising it fails a test rather than a guard.
+ */
+export const TOPIC_QUOTE_RARITY_CEILING = 5
+
+/**
+ * How many qualifying prefixes one question may read before the arm gives up.
+ * A phrase over the ceiling may fall back to a shorter run of the same
+ * question (guard 5 reads `the holy spirit` and then `holy spirit`), but never
+ * to a third+ guess: the arm is a miss path, not a search.
+ */
+const TOPIC_QUOTE_CANDIDATE_CAP = 3
+
+/**
+ * The words a quotation may carry without becoming the reader's own sentence.
+ *
+ * This is the list that lets `the`, `of`, `and`, `I` and `am` sit inside
+ * `i am the bread of life` and `the lamb of God`. A word in neither this set
+ * nor `STOP_WORDS` is a content word for the arm.
+ *
+ * `TOPIC_LIGHT_WORDS` is deliberately **not** consulted. `good`, `life` and
+ * `world` are light precisely because thousands of verses print them, and they
+ * are exactly the words the five reported quotations need; the arm's safety
+ * comes from the rarity of the *whole phrase*, not from any single word's
+ * weight. Un-lighting them instead would re-open the "eight verses that print
+ * *like*" defect that list exists to prevent.
+ */
+const QUOTE_GLUE = new Set([
+  'the', 'of', 'and', 'a', 'an', 'is', 'am', 'i', 'who', 'that', 'which', 'in',
+  'to', 'for', 'with', 'your', 'my', 'his', 'her', 'our',
+])
+
+/**
+ * Copulas that cannot open a quoted phrase.
+ *
+ * `i am the vine` is a clause and a quotation; `is the Spirit` is the
+ * predicate fragment a question leaves behind when it starts with the
+ * interrogative (`what is the Spirit`), so a one-content-word run that opens
+ * on a bare copula is rejected.
+ */
+const QUOTE_LEADING_COPULA = new Set(['is', 'am'])
+
+/**
+ * The question's words for the quote arm, lowercased and punctuation-free.
+ *
+ * Digits are kept as tokens rather than stripped, because a reference must end
+ * a run: `Tell me about Romans 8` and `John 1:14` both break at the numeral.
+ */
+function quoteTokens(question: string): string[] {
+  return question
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .replace(/[^a-z0-9' ]+/g, ' ')
+    .split(/\s+/)
+    .map((word) => word.replace(/^'+|'+$/g, ''))
+    .filter(Boolean)
+}
+
+/** Does the word carry meaning of its own (and so may sit inside a quotation)? */
+function isQuoteContentWord(word: string): boolean {
+  if (!word || /[0-9]/.test(word)) return false
+  if (QUOTE_GLUE.has(word)) return false
+  return !STOP_WORDS.has(word)
+}
+
+/** The words of a book title, for refusing a run that is only a book's name. */
+function bookTitleWords(name: string): string[] {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z ]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word && !QUOTE_GLUE.has(word))
+}
+
+/**
+ * True when the run names a book and nothing else. `Song of Songs` is the one
+ * realistic shape (`the lamb of God` and `the bread of life` are phrases), but
+ * a bare title is the book-name arm's question and must not be read as a
+ * quotation of a verse that happens to print its title.
+ */
+function isBareBookPhrase(words: readonly string[]): boolean {
+  const meaningful = words.filter((word) => !QUOTE_GLUE.has(word)).join(' ')
+  if (!meaningful) return false
+  return BIBLE_BOOKS.some((book) => bookTitleWords(book.name).join(' ') === meaningful)
+}
+
+/**
+ * The phrases a question may be quoting, longest first, or `[]` when the
+ * question cannot be one.
+ *
+ * The single most important rule is where a run may **start**: only at the
+ * question's first word. A quotation the reader introduces with their own
+ * words (`Jesus said I am the vine`) is a sentence about a quotation, and the
+ * words before it name a subject this arm does not own, so it keeps the ranked
+ * topical path. This is also why `Tell me about Jesus` and `what is the Spirit`
+ * yield nothing: their first word is not part of a phrase.
+ *
+ * A run is kept when it has at least two content words, or at least three
+ * words with one content word and no bare copula at the front (so `i am the
+ * vine` qualifies while `is the Spirit` does not), and it never contains a
+ * numeral or is only a book's name. A run over the rarity ceiling may fall back
+ * to a shorter run of the same question; that is the caller's decision, not
+ * this function's, so every qualifying run is returned.
+ */
+export function exactQuotePhrases(question: string): string[] {
+  const tokens = quoteTokens(question)
+  const run: string[] = []
+  for (const word of tokens) {
+    if (!isQuoteContentWord(word) && !QUOTE_GLUE.has(word)) break
+    run.push(word)
+  }
+  if (run.length < 2) return []
+
+  const qualifies = (slice: readonly string[]): boolean => {
+    const content = slice.filter(isQuoteContentWord)
+    if (content.length === 0) return false
+    if (content.length >= 2) return true
+    return slice.length >= 3 && !QUOTE_LEADING_COPULA.has(slice[0])
+  }
+
+  const phrases: string[] = []
+  for (let size = run.length; size >= 2; size -= 1) {
+    // Only prefixes and suffixes: a phrase a reader quotes begins at its own
+    // first word or ends at its own last, and an internal window would drop
+    // words off both ends and search a fragment nobody wrote. A trailing or
+    // leading glue word is the fallback that matters (`the holy spirit` →
+    // `holy spirit`), and it is one of these two shapes.
+    for (const slice of [run.slice(0, size), run.slice(run.length - size)]) {
+      if (!qualifies(slice)) continue
+      if (isBareBookPhrase(slice)) continue
+      const phrase = slice.join(' ')
+      if (!phrases.includes(phrase)) phrases.push(phrase)
+    }
+  }
+  return phrases
+}
+
+/**
  * True when every subject term the selector kept is one of a curated name's
  * own words, or language about reading a passage. The test runs over the
  * selector's terms, not the raw question, so `good` (a light word) and `son`
@@ -3403,6 +3553,126 @@ async function loadSemanticTopicPassage(
 }
 
 /**
+ * The exact-quote arm: the reader quoted the stored text, so serve the verse
+ * that prints it.
+ *
+ * The 2026-12-07 defect: `I am the bread of life` planned `['bread']` because
+ * `life`, `good` and `world` are light words, and the eight verses it returned
+ * printed *bread* and not one of them was John 6:35. The text was stored, the
+ * reader had quoted it, and retrieval stepped around it. A curated map cannot
+ * fix this class — there is no finite list of quoted phrases — so the arm reads
+ * the question's own wording as a phrase and serves it only when the corpus
+ * prints it rarely.
+ *
+ * Three properties keep it a miss path:
+ *
+ * - **It runs last.** `loadTopicPassage` calls it only after a named verse or
+ *   chapter (which never reach this function at all), `language` mode, the
+ *   pastoral arm and the curated story and event arms have each declined.
+ * - **It fires only on an exact match.** The phrase is read through the same
+ *   `readStoredVerses` containment the topic terms use, and only when at most
+ *   `TOPIC_QUOTE_RARITY_CEILING` stored rows contain it. A paraphrase (the
+ *   corpus's `the true vine` asked as `I am the vine`) either matches John 15:5
+ *   literally or falls through to today's ranking; no verse is substituted.
+ * - **It is fail-open.** A failed read, no candidate, a phrase the corpus does
+ *   not print, or a phrase many rows print all return `null`, and the caller
+ *   keeps the packet it would have built.
+ */
+async function quoteTopicPassage(
+  question: string,
+  version: string,
+  bible: BibleDataService,
+  deadline: number,
+): Promise<TopicPassage | null> {
+  // A word lookup's answer is the entry, not a passage: "What does the bread
+  // of life mean?" is where the phrase is the thing being asked about.
+  if (hasLexicalCue(question)) return null
+  const phrases = exactQuotePhrases(question)
+  if (phrases.length === 0) return null
+
+  // The quotation must be the whole subject. A question that adds an outside
+  // subject ("the lamb of God in Revelation") keeps the ranked topical path;
+  // its selector terms are not all words of the phrase.
+  const terms = topicRetrievalTerms(question)
+  let attempted = 0
+  for (const phrase of phrases) {
+    if (attempted >= TOPIC_QUOTE_CANDIDATE_CAP) break
+    const words = new Set(phrase.split(' '))
+    if (!terms.every((term) => words.has(term))) continue
+    attempted += 1
+    const read = await withBudget<Awaited<ReturnType<typeof readStoredVerses>> | null>(
+      // One row past the ceiling is all the test needs: a phrase with more
+      // rows than that is a topic, and the packet must not grow a 269-row
+      // sweep just to learn the number.
+      readStoredVerses(phrase, TOPIC_QUOTE_RARITY_CEILING + 1),
+      deadline,
+      LOOKUP_MS,
+      null,
+    )
+    if (!read.value) return null
+    const hits = read.value.hits
+    // A phrase no stored row prints is not a quotation this arm can serve, and
+    // no shorter run of the same question can be one either.
+    if (hits.length === 0) return null
+    // Many rows print it, so it is a topic. Only here may a shorter run of the
+    // same question take a turn (guard 5 reads `the holy spirit`, then
+    // `holy spirit`, and gives up).
+    if (hits.length > TOPIC_QUOTE_RARITY_CEILING) continue
+
+    const ordered = [...hits]
+      .sort((a, b) => compareCanonicalReferences(a.reference, b.reference))
+      .slice(0, TOPIC_VERSE_CAP)
+    if (ordered.length === 0) return null
+    return {
+      passage: packTopicPassage(ordered, null),
+      note: quoteNote(ordered.map((hit) => hit.reference)),
+      hits: ordered,
+      chapters: chaptersInHits(ordered.slice(0, TOPIC_CONTEXT_CHAPTERS)),
+      // The same edition round the lexical path uses, so `version`,
+      // `verseVersions` and the AIV fallback mean what they mean everywhere
+      // else, and an AIV packet makes no second read.
+      edition:
+        version === 'AIV'
+          ? null
+          : readTopicHitsInEdition(bible, ordered, version, Date.now() + TOPIC_VERSION_READ_MS),
+    }
+  }
+  return null
+}
+
+/** Canon order, so the quoted verses are listed as a reader expects. */
+function compareCanonicalReferences(a: string, b: string): number {
+  const left = normaliseReference(a)
+  const right = normaliseReference(b)
+  if (left && right) {
+    const books = BIBLE_BOOKS.findIndex((book) => book.name === left.book)
+    const others = BIBLE_BOOKS.findIndex((book) => book.name === right.book)
+    if (books !== others) return books - others
+    if (left.chapter !== right.chapter) return left.chapter - right.chapter
+    const verse = (left.verse ?? 0) - (right.verse ?? 0)
+    if (verse !== 0) return verse
+  }
+  return a.localeCompare(b)
+}
+
+/**
+ * The reader-facing note for a served quotation.
+ *
+ * It says what the packet found, in the reader's voice, and claims no more
+ * than that: the arm fires only on exact containment, so "prints the words you
+ * quoted" is true of every verse it names. `readerThread` prints it unchanged
+ * (it suppresses only the `These are the verses in ` family).
+ */
+function quoteNote(references: readonly string[]): string {
+  if (references.length === 0) return 'The passage is the verse that prints the words you quoted.'
+  const list =
+    references.length === 1
+      ? references[0]
+      : `${references.slice(0, -1).join(', ')} and ${references[references.length - 1]}`
+  return `The passage is ${list}, which ${references.length === 1 ? 'prints' : 'print'} the words you quoted.`
+}
+
+/**
  * Retrieve whole stored verses for a question that names only a topic.
  *
  * The read is the same `readStoredVerses` the general-mode `search_scripture`
@@ -3472,6 +3742,18 @@ async function loadTopicPassage(
     return story ? storyTopicPassage(story, version, bible, deadline) : null
   }
 
+  // The last answer tried before a synthetic one, in the one order precedence
+  // requires: the curated name arms first (a story or event the text narrates
+  // without naming is not a quotation), then the exact-quote arm. A named
+  // verse or chapter, `language` mode, the bare-book pointer and the pastoral
+  // arm have all been decided before this function or above it, so none of
+  // them can be outranked here.
+  const missPath = async (): Promise<TopicPassage | null> => {
+    const curated = await curatedSubjectPassage()
+    if (curated) return curated
+    return quoteTopicPassage(question, version, bible, deadline)
+  }
+
   // A question with no selected term has no lexical candidate. The embedding
   // arm does not run on an empty pool (measured: it would move the §12 control
   // `I am grateful`), but the classifier does: an empty pool is exactly the
@@ -3480,8 +3762,8 @@ async function loadTopicPassage(
   // cut except `I am grateful`, which returns `none`.
   const plan = topicQueryPlan(question)
   if (!plan.phrase && plan.fallbacks.length === 0) {
-    const curated = await curatedSubjectPassage()
-    if (curated) return curated
+    const miss = await missPath()
+    if (miss) return miss
     return classifierTopicPassage(question, version, bible, deadline, 0)
   }
 
@@ -3513,8 +3795,8 @@ async function loadTopicPassage(
     anchor = anchorOf(queries, reads.value)
   }
   if (anchor < 0) {
-    const curated = await curatedSubjectPassage()
-    if (curated) return curated
+    const miss = await missPath()
+    if (miss) return miss
     return classifierTopicPassage(question, version, bible, deadline, 0)
   }
 
@@ -3539,8 +3821,8 @@ async function loadTopicPassage(
     }
   }
   if (merged.size === 0) {
-    const curated = await curatedSubjectPassage()
-    if (curated) return curated
+    const miss = await missPath()
+    if (miss) return miss
     return classifierTopicPassage(question, version, bible, deadline, 0)
   }
 
@@ -3555,8 +3837,13 @@ async function loadTopicPassage(
   // a different question. It sits before the classifier and semantic arms
   // because those arms exist to guess a subject when the lexical plan has
   // none; here the subject is known.
-  const curated = await curatedSubjectPassage()
-  if (curated) return curated
+  //
+  // The exact-quote arm is the same kind of miss path and follows the same
+  // rule: a story or event name has already had its turn, so `the prodigal
+  // son` stays Luke 15 and `the transfiguration` stays Matthew 17. Only a
+  // question neither curated arm claims is read as a quotation.
+  const miss = await missPath()
+  if (miss) return miss
 
   // The filtered second arm. It is the one candidate the anchor read cannot
   // reach: Matthew 6:5-9, Luke 11:1-2 and 1 Thessalonians 5:17 print `pray` and

@@ -955,3 +955,90 @@ describe('a topic answer displays the edition the reader chose', () => {
     expect(packet.passage?.mixedVersion).toBeUndefined()
   })
 })
+
+/**
+ * The 2026-12-07 defect: a reader who quotes the stored text word-for-word got
+ * eight verses that repeat one common noun, and the quoted verse was not among
+ * them. The reason was that `life`, `good` and `world` are light words, so the
+ * plan collapsed to the bare noun. The exact-quote arm reads the question's own
+ * wording as a phrase, serves it only when the corpus prints it rarely (at most
+ * `TOPIC_QUOTE_RARITY_CEILING` rows), and is the last arm tried.
+ */
+describe('a verbatim quotation serves the verse that prints it', () => {
+  it('serves John 6:35 for “I am the bread of life” instead of the eight bread verses', async () => {
+    state.verses = [
+      VERSE(
+        'John 6:35',
+        'Jesus said to them, "I am the bread of life; whoever comes to me shall not hunger, and whoever believes in me shall never thirst."',
+      ),
+      VERSE(
+        'Leviticus 22:11',
+        'But if a priest buys a slave as his property with his money, that slave may eat of it.',
+      ),
+      VERSE(
+        'John 6:58',
+        'This is the bread that came down from heaven, not like the bread the fathers ate and died.',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('I am the bread of life', 'AIV', '', { mode: 'study' })
+
+    // The quoted verse, not the eight that print `bread`.
+    expect(packet.passage?.reference).toBe('John 6:35')
+    expect(packet.passage?.text).toContain('I am the bread of life')
+    // The note is reader-facing and claims only what an exact match supports.
+    expect(packet.note).toBe('The passage is John 6:35, which prints the words you quoted.')
+  })
+
+  it('does not force a paraphrase to fit the stored text', async () => {
+    // The corpus prints "I am the *true* vine" at John 15:1, so the literal
+    // phrase "I am the vine" matches no row here. The arm must fall through to
+    // today's ranking rather than substitute the nearby verse.
+    state.verses = [
+      VERSE('John 15:1', 'I am the true vine, and my Father is the vinedresser.'),
+      VERSE(
+        'Ezekiel 15:6',
+        'Therefore thus says the Lord GOD: Like the wood of the vine among the trees of the forest.',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('I am the vine', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for vine.')
+    expect(packet.passage?.text).toContain('John 15:1')
+  })
+
+  it('leaves a phrase the corpus prints too often to the ranked topical path', async () => {
+    // Seven stored rows print `find rest`, which is guard 4's measurement. A
+    // ceiling of 5 keeps the arm off it, and a ceiling of 7 would not.
+    state.verses = [
+      VERSE('Matthew 11:29', 'Take my yoke upon you, and you will find rest for your souls.'),
+      VERSE('Ruth 1:9', 'May the LORD grant that you may find rest, each of you in the house of her husband.'),
+      VERSE('Job 3:17', 'There the wicked cease from troubling, and there the weary find rest.'),
+      VERSE('Proverbs 21:16', 'One who wanders from the way of understanding will find rest in the assembly of the dead.'),
+      VERSE('Jeremiah 6:16', 'Ask for the ancient paths, and walk in them, and find rest for your souls.'),
+      VERSE('Psalms 55:6', 'And I say, "Oh, that I had wings like a dove, that I might fly away and find rest."'),
+      VERSE('Jeremiah 31:2', 'The people who survived the sword found grace in the wilderness; they shall find rest.'),
+    ]
+
+    const packet = await buildStudyPacket('find rest', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).not.toContain('words you quoted')
+    expect(packet.passage?.reference.split('; ')).toHaveLength(7)
+  })
+
+  it('re-reads the quoted verse in the reader’s edition, as the topic path does', async () => {
+    state.verses = [
+      VERSE('John 6:35', 'Jesus said to them, "I am the bread of life; whoever comes to me shall not hunger."'),
+    ]
+    state.editionVerses['ESV|John 6:35'] = { text: 'Jesus said to them, "I am the bread of life."' }
+
+    const packet = await buildStudyPacket('I am the bread of life', 'ESV', '', { mode: 'study' })
+
+    expect(packet.passage?.reference).toBe('John 6:35')
+    expect(packet.passage?.version).toBe('ESV')
+    expect(packet.passage?.text).toContain('I am the bread of life.')
+    expect(packet.passage?.aivFallbackVerses).toBeUndefined()
+    expect(state.getVerseCalls).toEqual([{ reference: 'John 6:35', version: 'ESV' }])
+  })
+})

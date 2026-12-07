@@ -144,3 +144,197 @@ matching and must not be forced to fit: a reader who says "I am the vine" when
 the text says "I am the true vine" is quoting loosely, and the honest answer is
 the ranked topical path, not a silently substituted verse. So the fix's scope is
 "quotes the stored text", and the residual for loose quotes belongs to ranking.
+
+## The arm as built (2026-12-08)
+
+Built in `lib/services/study-context.ts` — `exactQuotePhrases` (the pure rule),
+`quoteTopicPassage` (the read and the packet) and `TOPIC_QUOTE_RARITY_CEILING` —
+and called from `loadTopicPassage`'s miss path. No new module and **no new SQL
+surface**: the read is the existing `readStoredVerses`, so the arm asks the same
+question of `cached_translations` the topic terms do (`ui_language = 'en'`,
+`translation_style = 'theological'`, `generation_mode = 'auto'`, quarantined
+rows dropped). `TOPIC_LIGHT_WORDS` is untouched; `good`, `life` and `world` are
+content words to this arm, and the safety comes from the whole phrase's rarity.
+
+### The phrase rule as implemented
+
+- **A run may start only at the question's first word**, and it continues while
+  each word is a content word or one of the approved glue words (`the`, `of`,
+  `and`, `a`, `an`, `is`, `am`, `i`, `who`, `that`, `which`, `in`, `to`, `for`,
+  `with`, `your`, `my`, `his`, `her`, `our`). A content word is any other word
+  that is not in `STOP_WORDS` and carries no digit. This is what refuses
+  `Tell me about Jesus` (`tell` ends the run at position 0), `what is the
+  Spirit` (`what`), `the transfiguration` (one content word, two words) and
+  `Help me prepare a short sermon on the prodigal son.` (`help`), and it is why
+  a quotation the reader introduces with their own words (`Jesus said I am the
+  vine`) keeps the ranked path: the words before it name a subject this arm
+  does not own.
+- **A run qualifies with at least two content words, or with at least three
+  words around one content word** (`i am the vine` — four words, one content
+  word). A one-content-word run may not open on a bare copula, so `is the
+  Spirit` is a predicate fragment and not a phrase. A run containing a numeral
+  never qualifies (`Tell me about Romans 8`, `John 1:14`), and a run that is
+  only a book's name is refused (`Song of Songs`).
+- **The candidates are the run's prefixes and suffixes, longest first.** An
+  internal window is never tried, because a phrase nobody wrote is not a
+  quotation. The whole question is read first; a shorter run is tried **only**
+  when the longer one is over the rarity ceiling, and a phrase that matches
+  **nothing** ends the arm rather than being shortened into a phrase the reader
+  did not write. That is the "a paraphrased quote must not be forced to fit"
+  boundary in code: `I am the vine` matches John 15:5 literally; asked as
+  `the true vine` it matches 15:1; a phrasing the corpus does not print falls
+  through to today's ranking untouched.
+- **The quotation must be the whole subject.** Every term `topicRetrievalTerms`
+  kept must be a word of the phrase, so `the lamb of God in Revelation` keeps
+  its topical packet, and a word lookup is refused before any read
+  (`hasLexicalCue`).
+- **It runs last.** Inside `loadTopicPassage` the order is pastoral arm →
+  lexical plan (or its miss) → curated story and event arms → **exact-quote
+  arm** → classifier and semantic arms → ranking. A named verse or chapter, the
+  bare-book pointer and `language` mode never reach `loadTopicPassage` at all.
+
+### The ceiling
+
+`TOPIC_QUOTE_RARITY_CEILING = 5`, measured on 2026-12-08 directly against
+`cached_translations` with `count: 'exact'` and `%phrase%` containment:
+
+| phrase | rows | outcome at 5 |
+| --- | ---: | --- |
+| `bread of life` | 2 | fires |
+| `i am the bread of life` | 2 | fires |
+| `lamb of god` | 2 | fires |
+| `good shepherd` | 2 | fires |
+| `i am the good shepherd` | 2 | fires |
+| `light of the world` | 3 | fires |
+| `i am the light of the world` | 2 | fires |
+| `resurrection and the life` | 1 | fires |
+| `true vine` | 1 | fires |
+| `i am the vine` | 1 | fires |
+| `find rest` (guard 4) | 7 | falls through |
+| `holy spirit` (guard 5) | 94 | falls through |
+| `the holy spirit` | 90 | falls through |
+| `burnt offering` (guard 6) | 269 | falls through |
+| `the vine` (control) | 65 | falls through |
+
+The ceiling must stay **at or below 6**; at 7 the phrase `find rest` — asked
+bare, `find rest` — would fire and change its answer from the ranked eight to
+Matthew 11:29 alone, and `find rest` is the nearest thing to a guard this arm
+can collide with. Guard 4 as worded (`How can I find rest?`) is protected twice,
+by the leading-word rule (`how` is not part of a phrase, so the arm never reads
+it) and by the ceiling on the phrase itself;
+`tests/services/exact-quote.test.ts` pins the constant, both sides of the
+separation and both protections as data, so raising it fails a test rather than
+a guard. The
+count the arm compares is the number of rows `readStoredVerses` confirms after
+dropping quarantined rows, reading at most `ceiling + 1` rows; that one row of
+headroom is why guard 4's measurement is a live check of the window, not only of
+the SQL count. A future quarantine that removed two of `find rest`'s seven rows
+from the first six returned would make guard 4 fire, which the guard table would
+show immediately.
+
+### Before/after, one process per question
+
+`node --env-file=.env.local node_modules/tsx/dist/cli.mjs
+scripts/pastoral-retrieval-probe.ts "<question>" AIV`, one question per process,
+before and after on this tree. Every row below is also identical on the
+cross-reference and lexicon hashes unless stated.
+
+| question | before | after |
+| --- | --- | --- |
+| `I am the bread of life` | eight `bread` verses (Leviticus 22:11, 1 Kings 17:12, 1 Corinthians 11:26, Genesis 21:14, 2 Samuel 3:35, John 6:58, Judges 19:5, 1 Chronicles 23:29) | **John 6:35; John 6:48** — `The passage is John 6:35 and John 6:48, which print the words you quoted.` |
+| `the lamb of God` | eight `lamb` verses, none from John 1 | **John 1:29; John 1:36** — same note shape |
+| `I am the light of the world` | eight `light` verses, none from John 8 | **John 8:12; John 9:5** — same note shape |
+| `I am the good shepherd` | eight `shepherd` verses, none from John 10 | **John 10:11; John 10:14** — same note shape |
+| `I am the vine` | eight `vine` verses, none from John 15 | **John 15:5** — `The passage is John 15:5, which prints the words you quoted.` |
+| `the good shepherd` | the same eight `shepherd` verses | **John 10:11; John 10:14** (same arm, same measurement as the audited `good shepherd` 2 rows) |
+| `the good shepherd lays down his life` | John 10:11 | **John 10:11**, passage sha identical; only the note moved to the reader-facing quote sentence |
+| `my sheep hear my voice` | John 10:3; John 10:27 | **John 10:27** — the only row that prints the phrase |
+
+Three further quotations were probe-checked and work as designed:
+`I am the resurrection and the life` → John 11:25; `the bread of life` →
+John 6:35, 6:48; `I am the door` → John 10:7, 10:9.
+
+The four control phrases and the six precedence questions are **fully
+identical** on reference, note, passage sha, cross-reference count+sha and
+lexicon sha:
+
+| control / precedence question | fields compared | result |
+| --- | --- | --- |
+| `How can I find rest?` | all five | identical |
+| `the Holy Spirit` | all five | identical |
+| `burnt offering` | all five | identical |
+| `the vine` | all five | identical |
+| `I am sad` | all five | identical (pastoral arm still first) |
+| `Help me prepare a short sermon on the prodigal son.` | all five | identical (Luke 15:11-32) |
+| `the transfiguration` | all five | identical (Matthew 17:1-9) |
+| `Tell me about Acts` | all five | identical (chapter pointer) |
+| `Tell me about Romans 8` | all five | identical (Romans 8) |
+| `What does John 1:14 say about the Word becoming flesh?` | all five | identical (John 1:14) |
+
+### The ten ranking guards
+
+Byte-identical on every compared field. The hashes are the after-run; the
+before-run was identical for each.
+
+| # | question | reference | passage sha | cross-refs | lexicon sha |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | `35e25d5acdf568b0` | 6 / `bd33f4301c887308` | `382d2ae4ae8e94cd` |
+| 2 | `I feel anxious all the time` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 | `c37ad3086ae95042` | 6 / `3d26b11bf2fe42b2` | `f59ebc856cd90bd2` |
+| 3 | `Tell me about Jesus` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` |
+| 4 | `How can I find rest?` | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 | `f6fc35524de00eb7` | 6 / `c3067b2b6c026516` | `6b6db39fdfb0ec72` |
+| 5 | `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 | `5fb8c6756c7f3f20` | 6 / `d5eb610ed65aa9ec` | `ea0c20ed14094e69` |
+| 6 | `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 | `c7d0584f181bbe01` | 6 / `c54064de52810a39` | `d9b6ba9a30f9b9ba` |
+| 7 | `What does dianoia mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `a93e8751c82bfb6f` |
+| 8 | `What does reshit mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `5de384529ec9a439` |
+| 9 | `What does hesed mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `562faf08395ee091` |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | John 1:14 | `f9b5787826f402fa` | 6 / `3e5f1e320c293199` | `3ba95c38cf26125f` |
+
+Guards 7-9 keep the `No passage text is available for this question.` baseline
+the 2026-12-07 note fix established; the arm makes no read for them because
+`what` ends the run at position 0.
+
+### Gates
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **4,963 tests in 334 files** against the **4,951 in 333**
+  baseline: +12 tests, one new file (`tests/services/exact-quote.test.ts`, 8
+  tests) and four packet tests in `tests/services/study-topic-passage.test.ts`,
+  which goes from 45 to 49 with no test removed or weakened.
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **A quotation the stored text punctuates is not matched.** `I am the way and
+  the truth and the life` still returns the eight `truth` verses, because the
+  corpus prints `I am the way, and the truth, and the life` and the containment
+  is literal. Folding punctuation would need a second SQL surface
+  (`regexp_replace`), which this pass refused; the arm is a substring reader by
+  construction.
+- **`my sheep hear my voice` changed membership.** It served John 10:3 and
+  10:27 on the lexical plan and now serves John 10:27, the only row that prints
+  the phrase. The quoted verse is served; 10:3 ("the sheep hear his voice") was
+  a near neighbour, not the quotation. Recorded because it is a one-verse
+  packet where the before-table called the two-verse answer "correct".
+- **`the good shepherd lays down his life` is note-only.** The passage, its sha
+  and both other hashes are identical; the model-directed `These are the verses
+  in Scripture that match for shepherd lays down.` became
+  `The passage is John 10:11, which prints the words you quoted.` That is the
+  reader-facing sentence the note chain was already moving toward, and it is
+  accurate — the reader did quote the verse.
+- **`the good shepherd` was not a pinned guard and moved.** It is the audited
+  phrase (2 rows) and now serves John 10:11 and 10:14; the audit's original
+  table recorded it as "same 8, none from John 10".
+- **Guard 5 pays two extra small reads and guard 6 one.** `the Holy Spirit`
+  reads `the holy spirit` (90) and then `holy spirit` (94) before giving up;
+  `burnt offering` reads 269. Each read fetches at most six rows, and the
+  guard's packet is unchanged. Measured wall time stays in the same band
+  (guard 5 1,231–1,559 ms against a 1,347 ms single before-run; guard 6
+  1,523–1,791 against 1,900). The five quotation questions are usually
+  *faster*, 773–1,328 ms, because the arm returns before the five theme reads;
+  a 3,007 ms first run of `I am the bread of life` was a cold connection and
+  re-measured at 865 / 933 / 909 ms in three fresh processes.
+- **The arm is a literal reader, not a citation database.** It knows a phrase
+  the corpus prints and nothing about who said it: `I am the vine` cannot tell
+  the reader the words are Jesus'. The reply's own evidence rules still apply.
