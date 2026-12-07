@@ -137,3 +137,31 @@ scratch anyway.
 - `What does the Bible say about the flood?` must keep its eight verses.
 - The ten ranking guards in `AGENTS.md` must stay byte-identical, one question
   per process.
+
+## 7. Is this class wider than one line? (swept 2026-12-07)
+
+The false note is bad enough that the obvious question is whether the codebase
+holds several model-directed sentences that a reader can see. It does not, and
+the sweep is worth recording so the next reader does not re-run it.
+
+Searched every `lib/` and `components/` `.ts`/`.tsx` file (comments excluded) for
+imperative model addresses — `say the …`, `tell the reader`, `do not say`,
+`say so`, `explain that`. **Exactly one reader-reachable hit exists**, and it is
+`lib/services/study-context.ts:3746`, the line this audit is about.
+
+Every other hit is `VOICE_RULES` in `lib/services/study-chat.ts` (the prompt,
+assembled into the system message and never stored in or rendered from
+`StudyPacket.note`), or course prose in `lib/language-courses/*` that uses
+"say" as ordinary English ("Say the participle aloud", "the verse does not say
+the brother is exalted now"). Neither can reach the reader as page furniture.
+
+So the invariant is not "notes must avoid imperative mood" — several notes
+legitimately instruct the model. It is narrower and enforceable: **a note that
+addresses the model must never be one `readerThread` renders**, and
+`components/study-chat.tsx:1040` is the only gate. It suppresses one prefix
+(`These are the verses in `) and passes everything else through. That gate is
+where both this defect and the "verses matching …" defect before it were
+possible, and it is deliberately not a blocklist of imperative phrases — a
+blocklist would be a second, drifting copy of the note grammar. The fix belongs
+at the producer (say something true, reader-voice, or say nothing), not at the
+gate.
