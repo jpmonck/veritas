@@ -410,12 +410,12 @@ question. On `6f83c37`, each of these three questions was run alone through
 | `what numbers mean in Scripture` | none | `Numbers is long; name a chapter and this question can be answered from that chapter.` |
 | `why are there numbers in the Bible` | none | `Numbers is long; name a chapter and this question can be answered from that chapter.` |
 
-For all three, `topicRetrievalTerms` is a single term:
+For all three, `topicRetrievalTerms` is a single term — the title's own word:
 
 | question | selected terms | why the markers vanished |
 | --- | --- | --- |
 | `psalms for when I am sad` | `["psalms"]` | `for`, `when`, `i` and `am` are stop or light words; `sad` is three letters |
-| `what numbers mean in Scripture` | `[]` | `mean` is a `TOPIC_LIGHT_WORD` and `scripture` is too, so the plan is empty |
+| `what numbers mean in Scripture` | `["numbers"]` | `what`, `mean` and `scripture` are stop or light words; `mean` also makes `hasLexicalCue` true, which refuses the topic plan outright |
 | `why are there numbers in the Bible` | `["numbers"]` | `why`, `are`, `there` and `bible` are light or stop words |
 
 So `curatedNameCoversQuestion(entry.words, question)` sees only the title's own
@@ -547,8 +547,9 @@ section above records. The AIV packets above are exact on both trees.
 ### Tests
 
 Five tests are added to `tests/services/study-book-name-index.test.ts`, in a
-`describe('a concept question is not a bare book name')` block, 19 in that file
-and 88 across the four topic-index files:
+`describe('a concept question is not a bare book name')` block: 19 in that file
+and 93 across the four topic-index files (book 19, event 11, story 18, topic
+passage 45).
 
 - the three reported questions are refused the pointer and the absent-text
   sentence (the note may be either the lexical note or the honest no-passage
