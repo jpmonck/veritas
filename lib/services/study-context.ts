@@ -2122,6 +2122,12 @@ const STORY_LEXICAL_OBJECT =
 function storySubject(question: string): StoryMatch | null {
   const match = matchStoryEntry(question)
   if (!match) return null
+  // Two different stories named in one question is not one subject. The
+  // selector cannot see this on its own: `son` is dropped for its length, so
+  // "the lost sheep and the lost son" leaves only `lost sheep` and would
+  // otherwise answer the first story and silently ignore the second.
+  const other = matchStoryEntry(question.replace(match.matched, ' '))
+  if (other && other.entry.id !== match.entry.id) return null
   if (STORY_LEXICAL_OBJECT.test(question)) return null
   if (match.weak && hasLexicalCue(question)) return null
   return storyCoversQuestion(match.entry, question) ? match : null

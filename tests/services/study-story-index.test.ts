@@ -299,6 +299,18 @@ describe('the gate leaves a lexical hit and a word lookup alone', () => {
     expect(packet.note).toBe('These are the verses in Scripture that match for shepherd.')
   })
 
+  it('does not pick one of two stories named in the same question', async () => {
+    // `son` is three letters and the selector drops it, so the second name is
+    // invisible to the subject gate; the arm must refuse rather than answer
+    // the first story and ignore the second.
+    const packet = await buildStudyPacket(
+      'Tell me about the lost sheep and the lost son.',
+      'AIV',
+    )
+    expect(packet.passage?.reference).not.toContain('Luke 15:')
+    expect(packet.note).not.toContain('The passage is the parable')
+  })
+
   it('keeps the lexical packet when the story shares the question with a subject', async () => {
     // `anxiety` is an outside subject, so the story arm must not cover it.
     const packet = await buildStudyPacket('Tell me about the good Samaritan and anxiety.', 'AIV')

@@ -239,6 +239,14 @@ the deliberate decision the prompt asked for: the map is matched on the raw
 phrase, and the subject gate is matched on the selector's terms. Neither one
 alone is enough.
 
+### Two stories in one question
+
+`storySubject` removes the matched name and asks the map again. If a different
+entry matches what is left, the arm returns `null` and the lexical path keeps
+the question. The selector cannot make this decision: `son` is three letters
+and is dropped, so `the lost sheep and the lost son` leaves only `lost sheep`
+and would otherwise answer the first story and silently ignore the second.
+
 ### The lexical-object guard
 
 `hasLexicalCue` treats every `mean` as a word question, which would refuse
@@ -362,8 +370,8 @@ single-question process.
 
 ## Tests
 
-`tests/services/study-story-index.test.ts` has 17 tests. On `f689fe4` **six**
-fail; all 17 pass here. The six are the new behaviour:
+`tests/services/study-story-index.test.ts` has 18 tests. On `f689fe4` **six**
+fail; all 18 pass here. The six are the new behaviour:
 
     FAIL  ... > a story question reads the story range > answers the reported question with Luke 15:11-32
     FAIL  ... > a story question reads the story range > reads the story when the question says it is reading or writing about it
@@ -385,12 +393,12 @@ The exact first failure, from the pre-change run:
     ❯ tests/services/study-story-index.test.ts:226:39
         226|     expect(packet.passage?.reference).toBe('Luke 15:11-32')
 
-    Tests  6 failed | 11 passed (17)
+    Tests  6 failed | 12 passed (18)
 
 The module is new, so the test file cannot load on `f689fe4` at all; to make the
 comparison, `lib/services/story-index.ts` and the test file were copied into a
 detached `f689fe4` worktree and `lib/services/study-context.ts` was left at
-`f689fe4`. The 11 passing tests are the map's own unit checks (matching, the
+`f689fe4`. The 12 passing tests are the map's own unit checks (matching, the
 one-chapter invariant, the range table) and the precedence pins for named
 chapters, named verses, `language` mode and the pastoral arm — behaviours that
 already existed and that this change must not move.
@@ -398,8 +406,11 @@ already existed and that this change must not move.
 The suite gates on the final tree:
 
 - `npx tsc --noEmit` — clean.
-- `npx vitest run` — **4,897 passed in 329 files** (4,880 at `f689fe4`; the 17
-  new tests are the whole difference).
+- `npx vitest run` — **4,898 passed in 329 files** (4,880 at `f689fe4`; the 18
+  new tests are the whole difference). Run with
+  `--exclude tests/services/general-tools-gaps.test.ts`, because a concurrent
+  worker's uncommitted test file adds 9 tests and one file to the shared
+  checkout (4,907 in 330 files); it is not part of this commit.
 - `npm run lint` — **57 errors, 247 warnings (304 problems)**, the same as
   `f689fe4`; no new problem in a changed file.
 - `npx vitest run tests/seo/` — **154 passed in 16 files**. The prompt's 168 is
@@ -417,6 +428,8 @@ negative controls) passes unchanged.
   range is not a substitute for answering the reader's actual question.
 - A story that spans chapters is out of scope; the unit is a range inside one
   chapter.
+- A question naming two different stories gets the lexical packet, not one of
+  the two ranges.
 - The map is English-only. A reader asking in another language gets the
   lexical path.
 - A range the corpus cannot print whole yields no passage. That is the fail-safe
