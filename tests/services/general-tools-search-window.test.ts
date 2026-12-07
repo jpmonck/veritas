@@ -14,8 +14,8 @@
  * run. The pool below is deliberately constructed so the two caps serve
  * different verses: the first 200 rows are from books that sort after
  * `Matthew` canonically, so a 200-row window serves eight of them and never
- * reaches the Matthew row that sits at index 200. The 1,000-row window serves
- * `Matthew 4:17` first, because the tool's selection is canonical order.
+ * reaches the Matthew row that sits at index 200. The 1,000-row window makes
+ * `Matthew 4:17` a candidate, and its eleven-word density puts it first.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -81,7 +81,14 @@ function lateCanonRows(): MockRow[] {
   ]
   for (const [book, chapter, verses] of chapters) {
     for (let verse = 1; verse <= verses && pool.length < 200; verse += 1) {
-      pool.push(VERSE(`${book} ${chapter}:${verse}`, 'The kingdom of this world is described in this verse.'))
+      // One mention in a long verse: a candidate that the ranking should not
+      // lift over a short verse that is built on the term.
+      pool.push(
+        VERSE(
+          `${book} ${chapter}:${verse}`,
+          'The kingdom of this world is described in this verse, which runs long enough that a single mention of the term is a small part of it and the ranking does not lift it above a shorter verse.',
+        ),
+      )
     }
   }
   return pool
@@ -110,8 +117,8 @@ describe('a broad search reads the whole canon, not an alphabetical window', () 
     const references = ((await searchScripture('kingdom', 8, 'AIV')).payload as SearchPayload)
       .results?.map((row) => row.reference)
 
-    // Canonical order serves Matthew before Romans and Revelation, so the row
-    // that the 200-row window could never see is now the first result.
+    // The 200-row window could never see this row; the 1,000-row window makes
+    // it a candidate and its density serves it first.
     expect(references?.[0]).toBe('Matthew 4:17')
     expect(references).toContain('Matthew 4:17')
   })

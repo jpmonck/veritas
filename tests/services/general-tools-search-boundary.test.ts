@@ -97,7 +97,10 @@ describe('general-mode verse search refuses a term inside a hyphenated word', ()
 
     const references = ((await searchScripture('grace', 8, 'AIV')).payload as SearchPayload)
       .results?.map((row) => row.reference)
-    expect(references).toEqual(['Romans 11:6', 'Hebrews 10:29'])
+    // Both real mentions stay; `disgrace` does not become a hit. The order is
+    // relevance, so the shorter verse leads (it is equally about grace), not
+    // canonical order.
+    expect(references).toEqual(['Hebrews 10:29', 'Romans 11:6'])
   })
 
   it('keeps a plural hit, because the term still begins at a word start', async () => {
@@ -108,7 +111,8 @@ describe('general-mode verse search refuses a term inside a hyphenated word', ()
 
     const references = ((await searchScripture('kingdom', 8, 'AIV')).payload as SearchPayload)
       .results?.map((row) => row.reference)
-    expect(references).toEqual(['1 Chronicles 16:20', 'Psalms 46:6'])
+    // The plural counts as the same word; the shorter verse is denser and leads.
+    expect(references).toEqual(['Psalms 46:6', '1 Chronicles 16:20'])
   })
 
   it('keeps `burnt offerings` for the term `offering`', async () => {

@@ -2556,13 +2556,15 @@ and that matters to what the cap can achieve.
 | 7 | `Deuteronomy 3:21` | … so will the LORD do to all the kingdoms into which you are about to cross. | the nations' realms — mundane |
 | 8 | `Deuteronomy 17:18` | And it shall be, when he sits upon the throne of his kingdom … | a king's throne — mundane |
 
-**After** (cap 1,000): rows 1–3 identical; `Numbers 24:7` ("his king shall be
-higher than Agag, and his kingdom shall be exalted") and `Numbers 32:33` ("the
-kingdom of Sihon … and the kingdom of Og") enter at 4 and 5; `Deuteronomy 3:4`,
-`3:10`, `3:13` stay at 6–8; `Deuteronomy 3:21` and `17:18` leave. Every one of
-the eight is still a king's realm or territory, except `Exodus 19:6`'s "kingdom
-of priests". **The judgement is that the served set did not get better, and no
-Gospel verse is served.**
+**After** (cap 1,000, canonical selection): rows 1–3 identical; `Numbers 24:7`
+("his king shall be higher than Agag, and his kingdom shall be exalted") and
+`Numbers 32:33` ("the kingdom of Sihon … and the kingdom of Og") enter at 4 and
+5; `Deuteronomy 3:4`, `3:10`, `3:13` stay at 6–8; `Deuteronomy 3:21` and
+`17:18` leave. Every one of the eight is still a king's realm or territory,
+except `Exodus 19:6`'s "kingdom of priests". **The judgement was that the served
+set did not get better, and no Gospel verse was served.** This table describes
+the cap-only tree on 2026-12-08; the selection was replaced the same day and the
+live eight is in "A search serves relevance, not the start of the canon" below.
 
 The Gospel rows are now *candidates* — `Matthew 10:7`, `Matthew 11:11`,
 `Matthew 11:12`, `Matthew 12:25`, `Mark 1:15`, `Luke 10:9`, `John 3:3`,
@@ -2691,24 +2693,326 @@ anything `searchScripture` can reach.
 
 ### Found, not fixed
 
-- **The served eight is canonical order, not relevance, so the cap alone does
-  not put a Gospel kingdom verse in front of the model.** Measured above: with
-  54 Matthew and 44 Luke kingdom candidates, `search_scripture('kingdom')`
-  still serves the canonically first eight matches, all Torah. The window is
-  fixed; the selection is not. A relevance-ranked `searchOutcome` is a real
-  change with its own measurement obligation (and it would move every broad
-  search's payload), so it is recorded rather than attempted inside a
-  candidates-only pass.
+- **The served eight was canonical order, not relevance — fixed 2026-12-08.** At
+  the time of that pass the window was fixed and the selection was not: with 54
+  Matthew and 44 Luke kingdom candidates, `search_scripture('kingdom')` still
+  served the canonically first eight matches, all Torah. A relevance-ranked
+  `searchOutcome` was recorded rather than attempted inside a candidates-only
+  pass, because it moves every broad search's payload. The selection now ranks
+  by term density with canonical order as the tiebreak; the measurement and the
+  before/after tables are in "A search serves relevance, not the start of the
+  canon (fixed 2026-12-08)" below.
 - **`god` (4,077 rows) and `lord` (6,696) remain windows at the read's 1,000-row
   maximum.** Completeness for those needs a paged read. The topic-anchor
   measurement above shows why paging is not obviously a gain: a complete `god`
   window does not improve the packet it was meant to improve, and it costs
   ~1.7 s.
-- **The read selects `metadata` on every row for one quarantine test.** That is
-  ~2.9 KB per row, so the 1,000-row cap costs 0.45–0.73 MB more than the
-  200-row cap, and `god` at 1,000 moves 2.8 MB. A select that names the
-  quarantine key (or a generated column) would cut the payload without changing
-  any row decision; not attempted here because it is a different read's shape.
+- **The read selected `metadata` on every row for one quarantine test — fixed
+  2026-12-08.** That was ~2.9 KB per row, so the 1,000-row cap cost 0.45–0.73 MB
+  more than the 200-row cap, and `god` at 1,000 moved 2.8 MB. The read now
+  selects `unservable:metadata->unservable`, the one key it decides on:
+  measured 943,375 → 84,177 bytes on `kingdom`, 1,195,344 → 102,755 on `law`,
+  1,137,868 → 102,062 on `prophet`, with the same row decisions and the same
+  packet hashes (17 questions × 5 processes, see the new section).
 - **`readStoredVersesByReference` still has no `id` tiebreaker** and
   `readCachedChapter` is still unordered over the seven duplicate references;
   both are recorded in the determinism section above and untouched here.
+
+## A search serves relevance, not the start of the canon (fixed 2026-12-08)
+
+The candidate-window fix in the section above completed the pool and left the
+selection as the only truncation. `searchOutcome` sorted every candidate by
+canonical order and sliced eight, so with 371 `kingdom` candidates over 45 books
+the served eight were the canonically first eight — `Genesis 10:10;
+Genesis 20:9; Exodus 19:6; Numbers 24:7; Numbers 32:33; Deuteronomy 3:4;
+3:10; 3:13` — and every one is a mundane realm, a territory or a king's throne.
+A model asking about the kingdom was handed Torah only, and the verifier then
+certified a reply built on that evidence.
+
+The fix is a relevance score with canonical order as the tiebreak. It is a
+selection change only: the read, the 1,000-row cap, the word-start filter, the
+400-character clip, the edition re-read, the fallback tracking, the evidence
+shape and the `payload.note` contract are unchanged (the note's wording now
+says "most relevant first (canonical order for ties)").
+
+### The score
+
+`relevanceScore(text, term)` in `lib/services/general-tools.ts` is:
+
+```
+score = (whole + 0.5 × prefix) / words
+      + 0.02 × min(max(whole − 1, 0), 3)
+```
+
+- **`whole`** — the term as the whole token, its `s` plural (`kingdoms`), or its
+  `'s` possessive (`kingdom's`). Counted 1 each.
+- **`prefix`** — a word-start mention of a longer word: `restricted` and
+  `restore` for `rest`, `Sinite` for `sin`, `lawsuit` for `law`. Counted 0.5
+  each.
+- **`words`** — the verse's word count. Density is the score's whole first
+  term, which is what makes a short verse *about* the term outrank a long
+  narrative that mentions it once: `Matthew 3:2` is eleven words built on the
+  kingdom of heaven; `Genesis 20:9` is forty-five words mentioning Abimelech's
+  kingdom once.
+- **The repetition term** — 0.02 for each whole-word mention after the first,
+  capped at three extra. It is a tie-break, not a second ranker: the largest
+  bonus (0.06) is smaller than the gap between the served rows and the next
+  eight for both measured terms (`kingdom` 0.091 vs 0.077, `law` 0.091 vs
+  0.083), so it can reorder near-ties but cannot lift a once-mentioned long
+  verse over a term-dense one. It is what puts `John 18:36` (three mentions) in
+  the eight.
+- **Canonical order** breaks equal scores, so the sort is total and the same
+  list comes back on every process.
+
+Two candidate signals were measured and **not** adopted:
+
+- **The term as a phrase.** This tool issues one `ilike '%term%'`, so a
+  multi-word query is already a contiguous phrase match; `kingdom of heaven`
+  scores identically under every variant. A phrase bonus has nothing to add.
+- **Position in the clause.** A +0.01 bonus when the first mention falls in the
+  first ten words swapped `Isaiah 19:2` for `Daniel 2:39` in `kingdom`'s eight
+  — one `kingdom against kingdom` verse for another — and only reordered `law`
+  and `Melchizedek`. No measured gain.
+
+There is also **no boost from another ranking system**. The packets have a topic
+ranker, but it is a different read over a different question shape; importing
+it would make `search_scripture` answer a curated passage order the model has
+no reason to trust as "most relevant", and nothing measured supports it.
+
+### The prefix half-weight, measured
+
+Without the prefix half-weight, density lifts short verses that merely begin
+with the term:
+
+| query | served eight without the prefix half-weight | non-matches |
+| --- | --- | --- |
+| `rest` | `2 Corinthians 6:12` ("restricted" twice), `Lamentations 5:21` ("Restore"), `Exodus 16:30`, `Exodus 34:21`, `Isaiah 28:12`, `Leviticus 26:35`, `Psalms 126:4`, `Hebrews 4:9` | **3** (`restricted`, `Restore`, `Restore`) |
+| `sin` | `1 John 3:4`, `1 John 5:17`, `Hosea 8:11`, `1 Corinthians 15:56`, `1 Peter 4:8`, `Job 13:23`, `Genesis 10:17`, `1 Chronicles 1:15` | **2** (the `Sinite`) |
+
+With `prefix` at 0.5 both families leave the eight (`rest` → `Exodus 34:21;
+Isaiah 28:12; Leviticus 26:35; Hebrews 4:9; Job 37:22; Matthew 22:6;
+2 Chronicles 14:6; Ezra 4:10`; `sin` → `1 John 3:4; 1 John 5:17;
+1 Corinthians 15:56; Job 13:23; John 8:34; 1 Kings 16:19; 1 Kings 16:13;
+John 20:23`), and `kingdom` and `law` are unchanged in sense.
+
+### `kingdom`, before and after
+
+Before (canonical), the served eight and each verse's stored AIV text — the
+table is the previous section's, re-measured through the tool:
+
+| # | reference | stored text (AIV) | judgement |
+| ---: | --- | --- | --- |
+| 1 | `Genesis 10:10` | And the beginning of his kingdom was Babel, and Erech, and Accad, and Calneh, in the land of Shinar. | Nimrod's realm — mundane |
+| 2 | `Genesis 20:9` | Then Abimelech summoned Abraham and said, 'What have you done to us? And how have I sinned against you, that you have brought upon me and upon my kingdom a great sin? …' | Abimelech's realm — mundane |
+| 3 | `Exodus 19:6` | And you shall be to Me a kingdom of priests and a holy nation … | Israel's vocation — figurative |
+| 4 | `Numbers 24:7` | … his king shall be higher than Agag, and his kingdom shall be exalted. | Balaam's oracle — a king's realm |
+| 5 | `Numbers 32:33` | … the kingdom of Sihon king of the Amorites and the kingdom of Og king of Bashan … | territory — mundane |
+| 6 | `Deuteronomy 3:4` | … the kingdom of Og in Bashan. | territory — mundane |
+| 7 | `Deuteronomy 3:10` | … cities of the kingdom of Og in Bashan. | territory — mundane |
+| 8 | `Deuteronomy 3:13` | … the kingdom of Og, I gave to the half-tribe of Manasseh … | territory — mundane |
+
+After (relevance):
+
+| # | reference | stored text (AIV) | judgement |
+| ---: | --- | --- | --- |
+| 1 | `Mark 3:24` | And if a kingdom is divided against itself, that kingdom cannot stand. | Jesus' teaching on a divided kingdom — Gospel, the term is the subject |
+| 2 | `Psalms 145:13` | Your kingdom is an everlasting kingdom, and your dominion endures throughout all generations. | God's everlasting kingdom — divine |
+| 3 | `Daniel 7:27` | And the kingdom, dominion, and greatness of the kingdoms under the whole heaven shall be given to the people of the saints of the Most High. His kingdom is an everlasting kingdom … | the saints' everlasting kingdom — divine |
+| 4 | `Luke 21:10` | Then he was saying to them, "Nation will rise against nation, and kingdom against kingdom." | mundane war — not the kingdom of God |
+| 5 | `Daniel 7:18` | But the holy ones of the Most High shall receive the kingdom and possess the kingdom forever … | the saints' kingdom — divine |
+| 6 | `Matthew 24:7` | For nation will rise against nation, and kingdom against kingdom … | mundane war — not the kingdom of God |
+| 7 | `John 18:36` | Jesus answered, "My kingdom is not of this world. If my kingdom were of this world, my servants would have been fighting … my kingdom is not from here." | Jesus' own kingdom — Gospel, named by the previous pass as unread |
+| 8 | `Isaiah 19:2` | I will stir up Egyptian against Egyptian … city against city, kingdom against kingdom. | mundane war — not the kingdom of God |
+
+**Judgement.** The set now carries the Gospel sense: `John 18:36` is the
+kingdom Jesus claims, and `Mark 3:24` is his teaching about one; four of the
+eight (`Psalms 145:13`, `Daniel 7:27`, `Daniel 7:18`, `John 18:36`) are the
+divine kingdom, where before none was. The bar — at least one Gospel kingdom
+verse — is met by name, not by a Torah verse re-read as typology. Three slots
+are the same mundane formula (`kingdom against kingdom` in Matthew 24:7, Luke
+21:10 and Isaiah 19:2); that is the honest limit of a lexical score. It is a
+large improvement, not a perfect set, and the audit does not claim otherwise.
+
+The reachable-by-name rows the previous pass listed but the tool still does not
+serve are `Matthew 10:7`, `11:11`, `11:12`, `12:25`, `Mark 1:15`,
+`Luke 10:9`, `John 3:3` and `Romans 14:17`; several are longer verses with one
+mention, so density ranks them below the short ones above. `Matthew 3:2`
+("the kingdom of heaven has drawn near", eleven words) ranks ninth and is the
+first row outside the eight.
+
+### `law`, before and after
+
+Before (canonical):
+
+| # | reference | stored text (AIV) | judgement |
+| ---: | --- | --- | --- |
+| 1 | `Genesis 26:5` | Because Abraham obeyed my voice and kept my charge—my commandments, my statutes, and my laws. | the Law — good |
+| 2 | `Exodus 12:49` | There shall be one law for the native-born and for the stranger who sojourns among you. | the Law — good |
+| 3 | `Exodus 16:4` | … that I may test them, whether they will walk in my law or not. | the Law — good |
+| 4 | `Exodus 16:28` | … How long will you refuse to keep my commandments and my laws? | the Law — good |
+| 5 | `Exodus 18:16` | … I make known the statutes of God and His laws. | the Law — good |
+| 6 | `Exodus 23:3` | Do not show partiality to a poor person in their lawsuit. | **a lawsuit** — not the Law |
+| 7 | `Exodus 23:6` | You shall not pervert the justice due to your poor in his lawsuit. | **a lawsuit** — not the Law |
+| 8 | `Exodus 24:12` | … the tablets of stone, and the law, and the commandment which I have written … | the Law — good |
+
+After (relevance):
+
+| # | reference | stored text (AIV) | judgement |
+| ---: | --- | --- | --- |
+| 1 | `Romans 2:12` | For all who have sinned without the law will also perish without the law, and all who have sinned under the law will be judged through the law. | the Law — good |
+| 2 | `Romans 2:14` | … Gentiles, who do not have the law, do by nature the things of the law … are a law to themselves. | the Law — good |
+| 3 | `1 Corinthians 9:21` | … not without the law of God but under the law of Christ … | the Law — good |
+| 4 | `Romans 2:23` | You who boast in the law, do you dishonor God through breaking the law? | the Law — good |
+| 5 | `Romans 3:31` | Do we then abolish the law through faith? Absolutely not! Rather, we establish the law. | the Law — good |
+| 6 | `Romans 4:15` | For the law produces wrath, but where there is no law, neither is there transgression. | the Law — good |
+| 7 | `Romans 9:31` | But Israel, pursuing a law of righteousness, did not attain to that law of righteousness. | the Law — good |
+| 8 | `1 Corinthians 9:20` | … to those under the law, as under the law—though I myself am not under the law … | the Law — good |
+
+**Judgement.** No regression: all eight are about the Law, and the two
+`lawsuit` rows are gone. The cost is breadth — the eight are now entirely
+New Testament and mostly Romans, because the OT Law verses mention the term
+once inside a long narrative while Paul's argument repeats it. That is a change
+in where the evidence comes from, not in whether it is about the term; recorded
+below rather than corrected with a book quota this pass did not measure.
+
+### The narrow case
+
+| query | before (canonical) | after (relevance) |
+| --- | --- | --- |
+| `Melchizedek` (10 candidates, 8 served) | Genesis 14:18; Psalms 110:4; Hebrews 5:6; 5:10; 6:20; 7:1; 7:10; 7:11 | Hebrews 5:10; 7:10; 7:15; 7:17; Genesis 14:18; Hebrews 5:6; Psalms 110:4; 6:20 |
+| `dianoia` | — (0 stored rows; honest miss) | — (0 stored rows; honest miss) |
+
+`Melchizedek` still returns eight rows, all about the name; the order changes
+(Hebrews 5:10's "according to the order of Melchizedek" leads; Genesis 14:18,
+the narrative, is fifth) and `Hebrews 7:1`/`7:11` give way to `7:15`/`7:17`.
+Nothing is empty or dropped. `dianoia` has **no** stored AIV row before or
+after — the tool's miss `No stored English verse contains "dianoia"` is the
+correct answer, not a regression. `Melchizedek` is the narrow case the change
+actually reorders.
+
+### Determinism
+
+Five separate processes per query, one query per process, after the change:
+
+| query | process 1–5 |
+| --- | --- |
+| `kingdom` | Mark 3:24; Psalms 145:13; Daniel 7:27; Luke 21:10; Daniel 7:18; Matthew 24:7; John 18:36; Isaiah 19:2 — **5/5 identical** |
+| `law` | Romans 2:12; 2:14; 1 Corinthians 9:21; Romans 2:23; 3:31; 4:15; 9:31; 1 Corinthians 9:20 — **5/5 identical** |
+| `Melchizedek` | Hebrews 5:10; 7:10; 7:15; 7:17; Genesis 14:18; Hebrews 5:6; Psalms 110:4; 6:20 — **5/5 identical** |
+
+Equal scores tie to canonical order, and canonical order is total over the
+corpus's unique references, so the sort cannot depend on the read's order or
+on a process's memory. `tests/services/general-tools-search-ranking.test.ts`
+pins the tie case with the hits passed in both orders.
+
+### Cost
+
+One process per run, alternating the two trees so server drift hits both.
+`before` is `c97f6cb` (wide `metadata` select, canonical sort); `after` is this
+change (narrow select, relevance sort). Seven rounds, not three, because one
+`law` run hit a 2.6 s edge outlier and three samples cannot separate it.
+
+| query | before ms | before p50 / p95 | after ms | after p50 / p95 | Δp50 |
+| --- | --- | ---: | --- | ---: | ---: |
+| `kingdom` | 371 / 373 / 379 / 450 / 451 / 726 / 808 | **450 / 808** | 242 / 258 / 300 / 328 / 341 / 501 / 617 | **328 / 617** | **−122** |
+| `law` | 441 / 450 / 463 / 485 / 486 / 530 / 799 | **485 / 799** | 261 / 284 / 298 / 306 / 308 / 347 / 2595 | **306 / 2595** | **−179** |
+| `prophet` | 408 / 428 / 431 / 446 / 452 / 456 / 469 | **446 / 469** | 295 / 309 / 314 / 316 / 317 / 324 / 335 | **316 / 335** | **−130** |
+| `dianoia` | 176 / 182 / 184 / 187 / 269 / 292 / 318 | **187 / 318** | 191 / 192 / 204 / 206 / 221 / 246 / 263 | **206 / 263** | +19 |
+
+The `law` p95 is one 2,595 ms edge outlier; its other six runs are 261–347 ms.
+`dianoia` returns 2 bytes, so its +19 ms is the noise floor and not the score.
+The after tree is *faster* on every broad term despite the added JS, because the
+select now carries 90 % less body:
+
+| query | rows | `metadata` select | `unservable` select |
+| --- | ---: | ---: | ---: |
+| `kingdom` | 372 | 943,375 B | **84,177 B** |
+| `law` | 471 | 1,195,344 B | **102,755 B** |
+| `prophet` | 453 | 1,137,868 B | **102,062 B** |
+| `dianoia` | 0 | 2 B | 2 B |
+
+The scoring pass itself was not isolated from the read; it is smaller than the
+payload saving, which is what the net numbers show. The score is computed over
+at most 1,000 rows in JavaScript (two regex scans and a sort per call), not in
+SQL, so it adds no request and needs no index.
+
+### Guard exposure: 17 questions × 5 processes
+
+`buildStudyPacket` reads through `readTopicVerses` and never calls
+`searchScripture`, so the ranking should not reach the packet path; the
+narrowed `readStoredVerses` select is shared with it, so the guards are the
+measurement that the select change decides the same rows. Run with
+`scripts/pastoral-retrieval-probe.ts`, one question per process, **17 questions
+× 5 processes = 85 runs**, comparing `reference`, `note`, `passageSha`,
+`crossRefSha` and `lexiconSha` against the pinned values:
+
+- **The ten ranking guards** — `Why does God allow suffering in the world?`,
+  `I feel anxious all the time`, `Tell me about Jesus`, `How can I find rest?`,
+  `the Holy Spirit`, `burnt offering`, `What does dianoia mean?`,
+  `What does reshit mean?`, `What does hesed mean?`,
+  `What does John 1:14 say about the Word becoming flesh?` — **5/5 on all five
+  fields**, identical to the pinned table.
+- **`Tell me about God`** — **4/5 the semantic variant**
+  (`91d64df2742f9ce2`, `6/a53cd9a9d4fd3110`, `e26d5e029e309810`) and **1/5 the
+  lexical fallback** (`7d06adf4aed29736`, `6/eebe86c9df44708d`,
+  `34070bba1acc4483`), the documented by-design split; each variant's five
+  fields are its pinned ones and the reference lists are internally identical.
+- **The six collocations** — `the kingdom of God`, `the house of Israel`,
+  `the love of God`, `the grace of God`, `the word of God`, `the son of God` —
+  **5/5 on all five fields**, identical to the pinned values
+  (`the word of God` and `the son of God` both `7d06adf4aed29736`).
+
+No transient failed read occurred in this run. A second 85-run sweep on the
+same tree reproduced every row above **5/5 per variant** (the `Tell me about
+God` split again 4 semantic / 1 lexical) and logged one background
+`Hot passage warming` `fetch failed` for `Psalm 23:1` during each of the five
+`John 1:14` runs; that guard's five fields stayed `5/5` (`f9b5787826f402fa` /
+`3e5f1e320c293199` / `3ba95c38cf26125f`), so the failure was in a warm-up
+prefetch, not in the packet read. The one `kingdom`-of-God
+`reference` list is `John 3:3; Acts 28:31; Deuteronomy 3:21; Luke 7:28;
+Mark 1:15; Mark 9:1; 1 Corinthians 15:24; John 3:5`, the pinned packet.
+
+### Tests and gates
+
+- `tests/services/general-tools-search-ranking.test.ts` is new: **3 tests**.
+  The first serves a Gospel kingdom verse from a nine-row pool where canonical
+  order excludes it; the second refuses to let `Sinite` outrank `sin`; the
+  third pins canonical order for an equal score with the input passed both
+  ways. **2 of the 3 fail on `c97f6cb`** (the first and the second), verified
+  by copying the file into a `c97f6cb` worktree: 2 failed, 1 passed.
+- Two existing order assertions were updated, not weakened:
+  `tests/services/general-tools-search-boundary.test.ts` still asserts the same
+  two rows for `grace` and the same two for `kingdom`/plural, in the new
+  relevance order; `tests/services/general-tools-search-window.test.ts` keeps
+  its 200-row-window defect and lengthens the late-canon mock text so the
+  beyond-the-window row still wins, now by density rather than by canonical
+  order. No test was deleted.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,022 tests in 337 files** (baseline 5,019 / 336; +3
+  tests, +1 file). `general-tools-search-boundary` **6**,
+  `stored-verse-read` **6**, `study-topic-passage` **79**,
+  `exact-quote` **24**, `general-tools-gaps` **9**,
+  `general-tools-edition` **4**, `general-chat` **38**,
+  `general-tools-search-window` **2** — all pass.
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **`kingdom`'s eight spend three slots on `kingdom against kingdom`.** The
+  phrase is mundane in `Matthew 24:7`, `Luke 21:10` and `Isaiah 19:2`; density
+  cannot tell it from the divine kingdom, so the same formula is served from
+  three books. A per-book or per-phrase diversity rule would be a second
+  selection rule with its own measurement obligation; not added here.
+- **`law` is now entirely New Testament.** All eight are Pauline (Romans and
+  1 Corinthians) because the OT Law verses mention the term once in a long
+  narrative. The sense is right; the breadth is narrower. Recorded, not fixed.
+- **A prefix mention can still be served when the whole-word pool is small.**
+  Half weight demotes `restricted`/`Sinite`/`lawsuit` but does not bar them; a
+  query with fewer than eight whole-word rows can still reach one. The
+  left-hand-only word-start rule is the exact-quote arm's documented rule, and
+  changing it is a different pass.
+- **`dianoia` has no stored English row.** The tool answers its documented
+  miss; this change neither creates nor hides that. `god`/`lord` remain
+  windows at the read's 1,000-row maximum, as recorded above.

@@ -57,11 +57,18 @@ export const SEARCH_RESULT_TEXT_CAP = 400
  * the read's contract, and the topic path has the same limit — but the alphabet
  * tail of every ordinary broad term is now seen by the ranking.
  *
- * Cost, measured on 2026-12-08 (three runs each at 200, seven at both caps, one
- * process per run): p50 +126 ms for `kingdom`, +173 ms for `law`, +278 ms for
- * `prophet`, and up to ~0.7 MB more response bytes, because the read selects
- * `metadata` for the quarantine test. The served eight is unchanged in shape:
- * this widens candidates, not output.
+ * Cost, measured on 2026-12-08 before the read's select was narrowed (three
+ * runs each at 200, seven at both caps, one process per run): p50 +126 ms for
+ * `kingdom`, +173 ms for `law`, +278 ms for `prophet`, and 0.45–0.73 MB more
+ * response body — almost all of it the whole `metadata` object, which the read
+ * selected only for the quarantine test. The read now selects the one key it
+ * uses, so the 1,000-row read is cheaper than the 200-row read it replaced in
+ * payload and close to it in time: against the same cap on this change's
+ * parent tree, `kingdom`/`law`/`prophet` p50 fell 450→328, 485→306 and
+ * 446→316 ms and the body fell 943,375→84,177, 1,195,344→102,755 and
+ * 1,137,868→102,062 bytes (seven alternating rounds, one process per run).
+ * The served eight is a relevance selection: this widens candidates, not
+ * output shape.
  */
 export const SEARCH_CANDIDATE_CAP = 1_000
 export const READ_CHAPTER_TEXT_CAP = 10_000
@@ -172,6 +179,115 @@ function verseOrder(reference: string): [number, number, number] {
   return [bookOrder(reference), parsed.chapter, parsed.verse ?? 0]
 }
 
+/** Canonical order (book, chapter, verse) — the tiebreak, never the rank. */
+function compareVerseOrder(left: string, right: string): number {
+  const a = verseOrder(left)
+  const b = verseOrder(right)
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
+}
+
+/**
+ * How one verse uses the searched term: whole-word mentions and word-start
+ * mentions of a longer word.
+ *
+ * Both kinds pass `termStartsAtWord` (the read's evidence filter), and both are
+ * counted, but they are not the same evidence. `kingdoms` is a whole-word
+ * plural of `kingdom`; `restricted` and `restore` merely begin with `rest`, and
+ * `Sinite` with `sin`. Before this split the density score served
+ * `2 Corinthians 6:12` ("restricted") and `Lamentations 5:21` ("Restore") for
+ * `rest`, and `Genesis 10:17`/`1 Chronicles 1:15` ("the Sinite") for `sin` —
+ * measured 2026-12-08. Half-weight on a prefix mention removes both families
+ * from those served eights without moving `kingdom`'s Gospel verse or `law`'s
+ * Law rows.
+ *
+ * A whole-word mention is the term as the whole token, its `s` plural or its
+ * `'s` possessive. The one-word forms matter because the read searches
+ * `%term%`, so a plural is the same word; the possessive is a spelling of the
+ * same noun.
+ */
+interface TermMentions {
+  whole: number
+  prefix: number
+}
+
+const MENTION_TOKEN = /^[a-z0-9']+/
+const LETTER = /[a-z]/
+
+function termMentions(text: string, term: string): TermMentions {
+  const haystack = text.toLowerCase()
+  const needle = term.toLowerCase()
+  const mentions: TermMentions = { whole: 0, prefix: 0 }
+  if (!needle) return mentions
+  let from = 0
+  for (;;) {
+    const at = haystack.indexOf(needle, from)
+    if (at < 0) return mentions
+    const before = at === 0 ? '' : haystack[at - 1] ?? ''
+    // The same left-hand rule the evidence filter uses, so this counts every
+    // mention that can be evidence and nothing else.
+    if (at === 0 || (!LETTER.test(before) && before !== '-')) {
+      if (isWholeTermMention(haystack, at, needle)) mentions.whole += 1
+      else mentions.prefix += 1
+    }
+    from = at + 1
+  }
+}
+
+function isWholeTermMention(haystack: string, at: number, needle: string): boolean {
+  if (!needle.includes(' ')) {
+    const token = haystack.slice(at).match(MENTION_TOKEN)?.[0] ?? ''
+    return token === needle || token === `${needle}s` || token === `${needle}'s`
+  }
+  const after = haystack[at + needle.length]
+  return after === undefined || !LETTER.test(after)
+}
+
+/** A verse's word count, the denominator that turns mentions into density. */
+function verseWordCount(text: string): number {
+  return text.toLowerCase().match(/[a-z0-9']+/g)?.length ?? 0
+}
+
+/** A prefix mention counts half a whole-word mention. See `TermMentions`. */
+const PREFIX_MENTION_WEIGHT = 0.5
+/**
+ * A second whole-word mention adds 0.02, up to three extra mentions.
+ *
+ * That is a tie-break, not a second ranking: the largest repetition bonus
+ * (0.06) is smaller than the density gap between the served rows and the next
+ * eight for both measured terms (`kingdom` 0.091 vs 0.077, `law` 0.091 vs
+ * 0.083), so repetition may reorder near-ties but cannot lift a once-mentioned
+ * long verse over a term-dense one. It is what puts `John 18:36` (three
+ * mentions of `kingdom`) inside the eight, and it leaves `law`'s eight free of
+ * the two `lawsuit` rows.
+ */
+const REPEAT_MENTION_WEIGHT = 0.02
+const REPEAT_MENTION_CAP = 4
+
+/**
+ * How strongly a verse is *about* the searched term, for the served eight.
+ *
+ * Density is the whole score: mentions divided by words. It is what makes a
+ * short verse built on the term outrank a long narrative that mentions it once
+ * (`Matthew 3:2`, eleven words about the kingdom of heaven, over
+ * `Genesis 20:9`, forty-five words mentioning Abimelech's kingdom once), and it
+ * is why a broad term no longer serves the canon's first eight matches.
+ *
+ * There is deliberately no position term and no import of another ranker.
+ * Measured 2026-12-08: an opening-clause bonus (first mention in the first ten
+ * words, +0.01) swapped `Isaiah 19:2` for `Daniel 2:39` in `kingdom`'s eight —
+ * one mundane `kingdom against kingdom` verse for another — and only reordered
+ * `law` and `Melchizedek`, so it earned nothing. The topic path's ranker is a
+ * different system over a different read, and importing it would make one
+ * search answer differently from the other with no measurement to justify it.
+ */
+function relevanceScore(text: string, term: string): number {
+  const mentions = termMentions(text, term)
+  const words = Math.max(verseWordCount(text), 1)
+  const weighted = mentions.whole + PREFIX_MENTION_WEIGHT * mentions.prefix
+  const repeated = Math.max(0, Math.min(mentions.whole, REPEAT_MENTION_CAP) - 1)
+  return weighted / words + REPEAT_MENTION_WEIGHT * repeated
+}
+
 /**
  * The form a term is searched as: the characters that would change the `ilike`
  * pattern are dropped, runs of whitespace collapse, and the term is trimmed.
@@ -240,7 +356,16 @@ export async function readStoredVerses(
 
   let request = client
     .from('cached_translations')
-    .select('reference, translation, source_language, metadata')
+    // `unservable` is the only `metadata` key this read decides on, so select
+    // that key rather than the whole object. The object is ~2.9 KB of every
+    // row (mostly the stored verification report) and it is discarded after
+    // `isQuarantinedRow`. Measured 2026-12-08 on the 372-row `kingdom`
+    // response: 943,375 bytes selecting `metadata` against 84,177 selecting
+    // `unservable:metadata->unservable`; `law` 1,195,344 → 102,755 and
+    // `prophet` 1,137,868 → 102,062. The row decision is identical:
+    // `metadata.unservable === true` and a top-level `unservable === true` are
+    // the same jsonb boolean.
+    .select('reference, translation, unservable:metadata->unservable')
     .eq('ui_language', 'en')
     .eq('translation_style', 'theological')
     .eq('generation_mode', 'auto')
@@ -284,7 +409,9 @@ export async function readStoredVerses(
 
   const seen = new Set<string>()
   const hits = (data as Array<Record<string, unknown>>)
-    .filter((row) => !isQuarantinedRow(row.metadata))
+    // The narrowed select returns `metadata.unservable` as a top-level column,
+    // so the quarantine test reads it directly instead of the whole object.
+    .filter((row) => row.unservable !== true)
     .map((row) => ({
       reference: String(row.reference || '').trim(),
       text: String(row.translation || '').replace(/\s+/g, ' ').trim(),
@@ -405,8 +532,9 @@ async function displaySearchHits(
 /**
  * Keyword or phrase search over the stored AIV English verses. The read is
  * bounded at `SEARCH_CANDIDATE_CAP` candidate rows before ranking (the read's
- * own maximum, so an ordinary broad term's set is complete), and eight verses
- * are served from those candidates.
+ * own maximum, so an ordinary broad term's set is complete), and the eight
+ * most relevant verses are served from those candidates — `relevanceScore`,
+ * not canonical order. Canonical order is the tiebreak only.
  *
  * Every hit must print its term at a word start, so a row whose only match is
  * inside a hyphenated word (`sons-in-law` for `law`) is not served and never
@@ -453,6 +581,14 @@ export async function searchScripture(
  * read so the display rule — AIV for the search index, the reader's edition
  * for display, and a labelled AIV fallback for a verse the edition cannot
  * serve — is testable without a database.
+ *
+ * The eight served are the **most relevant** candidates, not the canonically
+ * first ones: the score is `relevanceScore`, and canonical order only breaks
+ * equal scores, so the selection is a total order and identical on every
+ * process. Canonical order alone served `kingdom`'s first eight matches —
+ * `Genesis 10:10`, `Genesis 20:9`, `Exodus 19:6`, `Numbers 24:7` … — every
+ * one a mundane realm, while the Gospel rows sat unread in the candidate set
+ * (measured 2026-12-08; `docs/audits/2026-12-07-exact-quote-defect.md`).
  */
 export async function searchOutcome(
   hits: readonly StoredVerseHit[],
@@ -462,12 +598,12 @@ export async function searchOutcome(
 ): Promise<GeneralToolOutcome> {
   const query = safeLikeTerm(rawQuery)
   const selected = hits
-    .map((hit) => ({ reference: hit.reference, text: clip(hit.text, SEARCH_RESULT_TEXT_CAP) }))
-    .sort((a, b) => {
-      const left = verseOrder(a.reference)
-      const right = verseOrder(b.reference)
-      return left[0] - right[0] || left[1] - right[1] || left[2] - right[2]
-    })
+    .map((hit) => ({
+      reference: hit.reference,
+      text: clip(hit.text, SEARCH_RESULT_TEXT_CAP),
+      score: relevanceScore(hit.text, query),
+    }))
+    .sort((a, b) => b.score - a.score || compareVerseOrder(a.reference, b.reference))
     .slice(0, Math.min(Math.max(limit, 1), SEARCH_RESULT_LIMIT))
 
   if (selected.length === 0) {
@@ -499,8 +635,8 @@ export async function searchOutcome(
       ...(fallbacks.length > 0 ? { aivFallbackVerses: fallbacks } : {}),
       ...(mixed ? { mixedVersion: true } : {}),
       note: atAiv
-        ? `Showing ${displayed.length} stored verses matching "${query}", in canonical order. Quote them as AIV.`
-        : `Showing ${displayed.length} stored verses matching "${query}", in canonical order. Each result names the version that actually served it; quote each verse with that version. A verse in the AIV list is AIV, not ${version}.`,
+        ? `Showing ${displayed.length} stored verses matching "${query}", most relevant first (canonical order for ties). Quote them as AIV.`
+        : `Showing ${displayed.length} stored verses matching "${query}", most relevant first (canonical order for ties). Each result names the version that actually served it; quote each verse with that version. A verse in the AIV list is AIV, not ${version}.`,
     },
     evidence: displayed.map((item) => ({
       kind: 'verse-search' as const,
