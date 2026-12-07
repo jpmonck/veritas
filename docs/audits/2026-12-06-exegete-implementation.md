@@ -147,7 +147,8 @@ three calls (propose, gap-fill, compose) and was not exercised end to end.
 - **No live Exegete turn was observed.** This session has no SQL channel, so
   whether a reader has used the live mode since the deploy is **not known**
   rather than known to be zero. Do not read the absence of evidence here as an
-  empty table.
+  empty table. *(Measured later the same day — see the second addendum below;
+  this paragraph is superseded.)*
 
 ## Addendum, 2026-12-06: the mode is live in production
 
@@ -184,3 +185,68 @@ The claim it supports is narrow and checkable — the *code* serving
 free of generated rows written before the deploy. What still cannot be claimed
 is that an Exegete turn has ever succeeded for a signed-in reader: that needs
 the migration applied and a live session, and neither happened here.
+
+## Second addendum, 2026-12-07: the live corpus can be read after all
+
+The paragraphs above twice say the session has no SQL channel. It does not have
+a DDL channel, and `POSTGRES_URL` is stale, but `SUPABASE_SERVICE_ROLE_KEY` with
+`SUPABASE_URL` in `.env.local` answers PostgREST reads, which is how the
+fulfillment reclassification was applied and re-measured. So the open question —
+has a reader ever used the live mode — is answerable, and the answer is **no**:
+
+| read | count |
+| --- | ---: |
+| `study_conversations` total | 492 |
+| … `mode = 'general'` | 204 |
+| … `mode = 'study'` | 158 |
+| … `mode = 'prepare'` | 114 |
+| … `mode = 'language'` | 16 |
+| … **`mode = 'exegete'`** | **0** |
+| `study_messages` total | 1,040 |
+| … with `metadata->exegesis` non-null | **0** |
+
+The zero on `metadata.exegesis` is the stronger of the two, because the storage
+fallback writes that key on every Exegete turn whether or not the migration is
+applied: a stored turn that fell back to `mode = 'general'` would still carry
+`metadata.exegesis` and appear in that count. No turn has completed, so the
+mode is *live and unexercised*, not *live and working*. That is a different
+claim from "the feature works in production", and it is the one the numbers
+support.
+
+Two consequences worth stating plainly:
+
+- **The migration is still worth applying** (see the operator row in
+  `docs/OPEN_TASKS.md`), but nothing is failing in the meantime — there is no
+  live turn whose stored mode is wrong, because there is no live turn.
+- **A browser session is still the only remaining end-to-end check.** Neither
+  this addendum nor the first closes the authenticated UI path; they close the
+  question of whether it has been used, which is a prerequisite for wondering
+  whether it works.
+
+Read on 2026-12-07 at `bf4a854` (production `2754da4` plus docs). The read used
+`{ count: 'exact', head: true }` for the totals and `not('metadata->exegesis',
+'is', null)` for the last row; no row was written, and no DDL was attempted.
+
+## Branch disposition, 2026-12-07
+
+The implementation reported as committed on `exegete-mode` at `8a7d8b8` and
+"not merged, not pushed" is **fully merged**. Proof, not inference: every
+Exegete file present on that branch is byte-identical on `main` —
+`git diff --stat main 8a7d8b8 --` over the eleven code and test files prints
+nothing (997 lines of `exegesis.ts` on both sides), and the only differing path
+is this document, where `main` carries the later corrections. `git branch -d`
+accepted it, which it refuses for unmerged work.
+
+Three branches were deleted as absorbed (each had **zero** commits not on
+`main`): `exegete-mode`, `fix/crossref-read-no-write` (`8a45e5e`) and
+`fix/fulfillment-connection-type` (`18cb173`). They were not merely redundant:
+leaving `exegete-mode` around is what produced the earlier add/add conflict,
+because it holds an older copy of this document that still says "No live row
+has `mode = 'exegete'`" — a claim superseded twice over below.
+
+`exegete/ask-mode` is **kept**, deliberately. Its two commits (`219b687`,
+`367f117`) are a stale research variant: 144 lines shorter in
+`docs/research/2026-12-06-exegete-mode.md`, and its `scripts/exegete-checklist-probe.ts`
+is the 200-line single-verse `sameReference` version that `9de60bd` replaced
+with the `verseKeys` range matcher (244 lines on `main`). Do not merge it; the
+only correct action if its numbers are wanted is to re-measure on `main`.
