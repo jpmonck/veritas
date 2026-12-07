@@ -87,17 +87,15 @@ be for a distress frame to outrank a book-title subject without letting the
 book pointer fire, which is a precedence question for the pastoral arm rather
 than another exception in the book gate.
 
-**Correction, 2026-12-07, after the fix shipped.** The paragraph above is
-right about `I am sad` and wrong to attribute what `psalms for when I am sad`
-gets once the book gate is removed. Measured on the shipped gate fix
+**Correction, 2026-12-07, to the arm named above.** The comfort set is not what
+the cued pastoral arm gives `when I am sad`. Measured on the shipped gate fix
 (`541c85b`, one process per question): `isComfortDisclosure` is **false** and
 `matchPastoralThemes` returns `[]` for `I am sad`, `when I am sad` and
-`I feel sad all the time`; the arm they reach is `classifierTopicPassage`, the
-bounded model call that runs only when the lexical plan has **no** candidate.
-`psalms for when I am sad` selects `psalms`, its anchor read succeeds, and the
-plan returns before the classifier, so the shipped answer is the lexical packet
-(`These are the verses in Scripture that match for psalms.`) — the brief's
-allowed fall-through, not the comfort set. Evidence:
+`I feel sad all the time`; those three reach the comfort set through
+`classifierTopicPassage`, the bounded model call that runs only when the
+lexical plan has **no** candidate. `psalms for when I am sad` selects `psalms`,
+its anchor read succeeds, and the plan returns before the classifier — which is
+the mechanism behind the lexical answer recorded above. Evidence:
 `docs/audits/2026-12-07-bare-book-and-event-names.md` §"The gate over-fires on
 concept questions".
 
