@@ -1692,11 +1692,13 @@ eight verses that print *like* (`2 Peter 2:12`, `1 Kings 13:18`, …);
 `Romans 7:9`, …; `I am addicted` matched **one** stored row (`1 Timothy 3:8`);
 `I lost my job and cannot pay rent` anchored on `cannot`. So
 `loadTopicPassage` now runs a curated arm before the lexical plan.
-`lib/services/pastoral-index.ts` holds **15 themes / 120 verses**
+`lib/services/pastoral-index.ts` holds **17 themes / 136 verses**
 (`abandonment`, `grief`, `despair`, `fear-of-death`, `guilt`, `addiction`,
 `loneliness`, `marriage`, `collapse`, `panic`, `anger`, `unforgiveness`,
-`illness`, `poverty`, `doubt`), each theme a first-person reader-language cue
-list and eight references in pastoral order, each with a `quote` that is a
+`illness`, `poverty`, `doubt`, `sadness`, and the general `comfort` theme
+that `matchPastoralThemes` appends only after every cued theme misses), each
+theme a first-person reader-language cue list and eight references in pastoral
+order, each with a `quote` that is a
 substring of the stored AIV text. A matched theme reads its references in one
 `readStoredVersesByReference` request (`cached_translations`, the same
 `en`/`theological`/`auto` filters, quarantined rows dropped) and those eight are
@@ -1723,6 +1725,33 @@ the 14 distress questions move to their curated lists. Warm AIV packets are
 **775–1381 ms** (median 1034) against 1204–3289 ms before, because one batched
 read replaces the anchor read, two fallback reads, five theme AND reads and the
 arm read; ESV is 1754–2101 ms with no fallbacks on three measured packets.
+
+**Dated correction, 2026-12-08, the theme count and the `sadness` theme.** The
+paragraph above said **15 themes / 120 verses**, which was stale before this
+change: the general `comfort` theme (`appended only after every cued theme
+misses`) had already taken the file to 16 / 128, as the 2026-12-03 audits
+record. The live figure is **17 themes / 136 verses, 0 themes failed**, measured
+with `scripts/verify-pastoral-index.ts` on `5c665a2`. The 17th cued theme is
+`sadness` (`sadness and discouragement`), added because plain sadness was the
+one obvious distress state with no entry: `matchPastoralThemes('I am sad')`
+returned `[]`, so `I am sad`, `when I am sad` and `I feel sad all the time`
+fell through to `classifierTopicPassage`, a **bounded model call**, and the most
+common distress word in the language cost a non-deterministic model round
+instead of curated verses. Its cues are deliberately narrow — `\bsad\b`,
+`\bsadness\b`, `\bunhappy\b`, `\b(?:feeling|feel|am) (?:so |very |really )?(?:down|low|blue)\b`,
+`\bheavy ?hearted\b`, `\bheartbroken\b`, `\bdiscouraged\b`,
+`\b(?:a )?broken heart\b`, `\bcast down\b` — never a bare `down`/`low`/`blue`,
+which would match `down to Egypt` and `low in the ground`; both were measured
+and still take the lexical path. All eight `quote`s were re-verified as verbatim
+substrings of the stored verse, and guard #2 (`I feel anxious all the time`) is
+byte-identical, because `1 Peter 5:7` sitting in the sadness verse set does not
+make an anxiety question match. Measured after: `I am sad` and
+`psalms for when I am sad` both serve Psalms 42:11, 43:5, 34:18, 55:22, 23:4,
+46:1, Matthew 11:28, 2 Corinthians 4:8 under `chosen for sadness and
+discouragement` — six of the eight from Psalms — which also closes the residual
+recorded in `docs/audits/2026-12-07-curated-arm-overfire-census.md`, where a
+distress frame now outranks a book-title subject. Evidence: the census doc's
+section `## The missing sadness theme (added 2026-12-08)`.
 
 ```bash
 node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/verify-pastoral-index.ts

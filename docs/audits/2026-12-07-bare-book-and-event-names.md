@@ -616,3 +616,30 @@ the spelling rather than the outcome.
   `throughout the Bible` and `in the biblical text` are not enumerated, so a
   question using one falls through to the pointer. Measured as not reported,
   left out rather than guessed at.
+
+### Two "impossible" coordinates reported during this pass were not real (checked 2026-12-08)
+
+The probe report for this change listed two stored coordinates as impossible —
+`John 9:43` (John 9 holds 41 verses) and `Habakkuk 11:2` (Habakkuk holds 3
+chapters) — and recorded them as "worth a corpus check, not chased". Checked,
+and both are refuted:
+
+- `cached_translations` holds **no row** at either reference, under any
+  `translation_style` or `generation_mode`. `John 9:41` and `Habakkuk 3:2` are
+  present and correct, so the two impossible spellings are not mis-keyed real
+  rows; they simply do not exist.
+- Re-running `buildStudyPacket('why are there numbers in the Bible', 'AIV', '',
+  { mode: 'study' })` on `5c665a2` returns
+  `1 Chronicles 11:11; Luke 11:29; Numbers 2:32; 2 Chronicles 15:9;
+  Leviticus 26:22; 1 Chronicles 12:23; Numbers 4:40; 2 Chronicles 30:24` with
+  cross-references `Luke 6:47-48; Luke 8:21; Matthew 7:11; 1 Chronicles 2:10;
+  1 Chronicles 27:4; 1 Corinthians 14:40` — no `John 9:43` and no
+  `Habakkuk 11:2` anywhere in the packet.
+
+So the report was a transcription or stubbing artifact, not a corpus defect, and
+there is nothing to repair. Recorded here only so a future reader does not chase
+it. The packet that question *does* get is the residual worth knowing about
+instead: it is Numbers-weighted (`match for numbers`), because
+`topicRetrievalTerms` treats the word `numbers` as the book in any casing, so a
+question about numerology reads as book-of-Numbers verses. That is pre-existing
+and unchanged by this pass.
