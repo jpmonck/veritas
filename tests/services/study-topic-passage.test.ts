@@ -1044,6 +1044,88 @@ describe('a verbatim quotation serves the verse that prints it', () => {
 })
 
 /**
+ * A cue word inside a quotation is not a word lookup.
+ *
+ * `quoteTopicPassage` used to refuse before it read whenever `hasLexicalCue`
+ * matched, because a lookup's answer is the entry. That is a question-shape
+ * test, not a claim about the text: `the word became flesh` prints John 1:14
+ * and was refused, while `What does the bread of life mean?` prints a rare
+ * phrase and must stay a lookup. The refusal now runs after the reads and only
+ * for a question that asks what a word or phrase means.
+ */
+describe('a cue word does not refuse a quotation', () => {
+  it('serves John 1:14 for “the word became flesh”', async () => {
+    state.verses = [
+      VERSE(
+        'John 1:14',
+        'And the Word became flesh and dwelt among us, and we have seen his glory, glory as of the only Son from the Father, full of grace and truth.',
+      ),
+      VERSE(
+        '1 John 4:2',
+        'By this you know the Spirit of God: every spirit that confesses that Jesus Christ has come in the flesh is from God.',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('the word became flesh', 'AIV', '', { mode: 'study' })
+
+    expect(packet.passage?.reference).toBe('John 1:14')
+    expect(packet.passage?.text).toContain('the Word became flesh')
+    expect(packet.note).toBe('The passage is John 1:14, which prints the words you quoted.')
+  })
+
+  it('serves John 1:14 for the capitalised spelling, because case is folded', async () => {
+    state.verses = [
+      VERSE(
+        'John 1:14',
+        'And the Word became flesh and dwelt among us, and we have seen his glory.',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('the Word became flesh', 'AIV', '', { mode: 'study' })
+
+    expect(packet.passage?.reference).toBe('John 1:14')
+    expect(packet.note).toBe('The passage is John 1:14, which prints the words you quoted.')
+  })
+
+  it('reads the whole opening clause, not only its first words', async () => {
+    state.verses = [
+      VERSE(
+        'John 1:1',
+        'In the beginning was the Word, and the Word was with God, and the Word was God.',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('In the beginning was the Word', 'AIV', '', {
+      mode: 'study',
+    })
+
+    expect(packet.passage?.reference).toBe('John 1:1')
+    expect(packet.note).toBe('The passage is John 1:1, which prints the words you quoted.')
+  })
+
+  it('keeps a meaning question a lookup even when the phrase is rare', async () => {
+    // `bread of life` is 2 stored rows, so the reads below confirm a genuine
+    // quotation. The question asks what the phrase means, so the entry is the
+    // answer and no passage may be served. This is the regression a careless
+    // fix makes: without the lookup-shape discriminator this packet is
+    // John 6:35.
+    state.verses = [
+      VERSE(
+        'John 6:35',
+        'Jesus said to them, "I am the bread of life; whoever comes to me shall not hunger."',
+      ),
+      VERSE('John 6:48', 'I am the bread of life.'),
+    ]
+
+    for (const question of ['What does the bread of life mean?', 'bread of life meaning']) {
+      const packet = await buildStudyPacket(question, 'AIV', '', { mode: 'study' })
+      expect(packet.passage, question).toBeNull()
+      expect(packet.note ?? '', question).not.toContain('words you quoted')
+    }
+  })
+})
+
+/**
  * The 2026-12-07 audit recorded two quotations the arm still missed, both
  * because the stored text punctuates them: `Be still, and know that I am God`
  * and `I am the way, and the truth, and the life`. The read is literal, so the

@@ -602,3 +602,198 @@ carelessly, so the change is not made unattended. The shape to try is: run the
 literal and pre-filter reads first, and let a ceiling-clearing exact match return
 before the cue refusal is applied -- never the reverse, and never by loosening
 `hasLexicalCue` itself.
+
+## The cue refusal yields to an exact quotation (fixed 2026-12-08)
+
+The section above recorded this as found-not-fixed. It is now fixed, and the
+change is local to `quoteTopicPassage`: `hasLexicalCue` itself does not move, so
+every other lexicon path in the app keeps the gate it had.
+
+### The defect, re-measured on `02e27ce`
+
+One process per question, `scripts/pastoral-retrieval-probe.ts "<question>" AIV`,
+before any change:
+
+| question | `hasLexicalCue` | before |
+| --- | --- | --- |
+| `the word became flesh` | true (`word`) | `null`, `No passage text or word entry is available for this question.` |
+| `the Word became flesh` | true (`word`) | same |
+| `In the beginning was the Word` | true (`word`) | same |
+| `What does the bread of life mean?` | true (`mean`) | `null`, same note |
+| `the root of Jesse` | true (`root`) | `null`, same note |
+
+### The fix: reads first, the refusal only for a lookup shape
+
+`quoteTopicPassage` no longer returns on the cue. It reads the literal phrase
+and, on a literal miss, the pre-filter exactly as before; a phrase that clears
+the ceiling is a quotation. The refusal is reached **after** that read and only
+when the question asks what a word or phrase *means*:
+
+```
+const lexicalCue = hasLexicalCue(question)
+const lookup = lexicalCue && asksWhatAWordMeans(question)
+...
+if (hits.length > TOPIC_QUOTE_RARITY_CEILING) continue
+if (lookup) return null   // the entry is the answer, not the verse
+```
+
+`asksWhatAWordMeans` (`study-context.ts`, exported for the test) is the whole
+safety margin and is a closed list of the meaning-asking frames:
+
+| pattern | covers |
+| --- | --- |
+| `\bmean(?:s|ing|ings)?\b` | `what does X mean`, `which word means …`, `the meaning of …` |
+| `\bdefin(?:e|es|ed|ing|ition|itions)\b` | `define X`, `the definition of X` |
+| `\btranslat(?:e|es|ed|ing|ion|ions)\b` | `translate X`, `the translation of X` |
+| `\bin\s+(?:hebrew|greek|aramaic|latin)\b` | `the word for love in Hebrew` |
+
+The interrogative `what/which does|do|is|are … mean` frame named in the brief is
+subsumed by the bare `mean` pattern, so it is not a second regex: the phrase
+`mean` is what makes the frame a lookup, and `hasLexicalCue` already treats it
+that way. Deliberately absent: a bare cue word (`word`, `root`, `trace`,
+`gloss`, `strong's`), which is what a quotation carries, and the generic
+question frames (`what is`, `tell me about`), which every question uses.
+
+The gate is `lexicalCue && asksWhatAWordMeans`, not `asksWhatAWordMeans` alone,
+because the refusal it replaces was only ever a lexical-cue refusal and
+`hasLexicalCue` must keep deciding what counts as a cue. A meaning question with
+no cue was already not refused and is not refused now.
+
+**The read runs first, so the discriminator has to be real, and it is.**
+`What does the bread of life mean?` cannot reach the read at all — `what` is not
+a phrase word, so `exactQuotePhrases` returns `[]` — which means the question
+seen in the brief proves nothing about the discriminator on its own. The case
+that does is `bread of life meaning`: its run starts at `bread`, builds the rare
+phrase `bread of life` (2 stored rows), and clears the ceiling. Measured after:
+`bread of life meaning` → `null`, because the lookup gate refuses the match the
+read had already confirmed. That is the regression a careless fix makes, and it
+is pinned in `tests/services/study-topic-passage.test.ts`.
+
+### The run rule had to admit one stop word
+
+The brief's "same `exactQuotePhrases` run rules" is not quite achievable: `word`
+is in `STOP_WORDS` (it is not a lexicon term), so `the word became flesh` built
+**no phrase at all** — the run broke at its second word and the arm returned
+before any read. `exactQuotePhrases` therefore gained one narrow exception,
+`QUOTE_STOP_PASS = new Set(['word'])`: a listed stop word may sit *inside* a run
+but may not qualify one, so `the word became flesh` is a phrase while `word` and
+`the word` still return `[]`, and `word` stays out of the pre-filter's content
+words (`exactQuotePreFilter('the word became flesh')` is `became flesh`). The
+list is one word because one is measured; the next addition must be justified by
+a quotation that requires it.
+
+### The verification set
+
+Before on `02e27ce`, after on the changed tree, one process per question. Every
+row compares all five fields: reference, note, passage sha, cross-reference
+count + sha, lexicon sha.
+
+**Must fix — quotation wins:**
+
+| question | before | after |
+| --- | --- | --- |
+| `the word became flesh` | `null` | **John 1:14** — `The passage is John 1:14, which prints the words you quoted.` |
+| `the Word became flesh` | `null` | **John 1:14** — identical to the row above |
+| `In the beginning was the Word` | `null` | **John 1:1** — same note shape |
+
+**Must not move — lookup still wins (all five fields identical):**
+
+| question | before and after |
+| --- | --- |
+| `What does the bread of life mean?` | `null` — the lookup shape, not the phrase rule, is what refuses it |
+| `What does the word Romans mean?` | `null` (the bare-book note the pointer path gives), unchanged |
+| `What does dianoia mean?` | guard 7, H/G1271 entry, no passage |
+| `What does reshit mean?` | guard 8 |
+| `What does hesed mean?` | guard 9 |
+| `word` / `the word` | no phrase, no arm fire, no passage |
+| `the word prodigal mean` | `null`, falls through |
+
+**Byte-identical on all five fields:** the ten ranking guards (hashes below),
+`the Lord is my shepherd` → Psalms 23:1, `love your enemies` → Matthew 5:44;
+Luke 6:27; Luke 6:35, `I can do all things` → Philippians 4:13, `God is not
+unjust` → Hebrews 6:10, `money is the root of all evil` → `null`, `my marriage is
+falling apart` → the curated marriage set, and the eight already-served
+quotations (`bread of life`, `lamb of God`, `light of the world`, `good
+shepherd`, `vine`, `my sheep hear my voice`, `be still and know`, `I am the way
+and the truth and the life`).
+
+The two intended moves, field by field:
+
+| question | reference | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- | --- |
+| `the word became flesh` before | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `e3b0c44298fc1c14` |
+| `the word became flesh` after | John 1:14 | `52222c30ea1c2003` | 6 / `700bfb634db7e7c8` | `05da95f6df5c198e` |
+| `the Word became flesh` after | John 1:14 | `52222c30ea1c2003` | 6 / `700bfb634db7e7c8` | `05da95f6df5c198e` |
+| `In the beginning was the Word` before | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `e3b0c44298fc1c14` |
+| `In the beginning was the Word` after | John 1:1 | `0dff7c1187b9ccaf` | 6 / `700bfb634db7e7c8` | `17b461627e06ab6d` |
+
+The lexicon slice becomes chapter vocabulary once a passage exists (John 1 for
+both John rows), which is the shape every served quotation packet already has.
+
+### The ten ranking guards
+
+Byte-identical on every compared field, one process per question. The hashes are
+the after-run and are the numbers the two sections above recorded.
+
+| # | question | reference | passage sha | cross-refs | lexicon sha |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | `35e25d5acdf568b0` | 6 / `bd33f4301c887308` | `382d2ae4ae8e94cd` |
+| 2 | `I feel anxious all the time` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 | `c37ad3086ae95042` | 6 / `3d26b11bf2fe42b2` | `f59ebc856cd90bd2` |
+| 3 | `Tell me about Jesus` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` |
+| 4 | `How can I find rest?` | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 | `f6fc35524de00eb7` | 6 / `c3067b2b6c026516` | `6b6db39fdfb0ec72` |
+| 5 | `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 | `5fb8c6756c7f3f20` | 6 / `d5eb610ed65aa9ec` | `ea0c20ed14094e69` |
+| 6 | `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 | `c7d0584f181bbe01` | 6 / `c54064de52810a39` | `d9b6ba9a30f9b9ba` |
+| 7 | `What does dianoia mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `a93e8751c82bfb6f` |
+| 8 | `What does reshit mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `5de384529ec9a439` |
+| 9 | `What does hesed mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `562faf08395ee091` |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | John 1:14 | `f9b5787826f402fa` | 6 / `3e5f1e320c293199` | `3ba95c38cf26125f` |
+
+### Cost
+
+A cue-bearing question that is not a lookup now pays the arm's reads before
+falling through: at most three candidate phrases, each one literal read of
+`ceiling + 1` rows, plus a 40-row pre-filter on a literal miss. `the word of God`
+is the measured worst case in the set — `%the word of god%` is far over the
+ceiling, two shorter candidates are tried, and it still returns `null` — and it
+costs **171–177 ms** against 8 ms before (single process, warm). `the word`,
+`word` and every `what does … mean` lookup pay nothing, because their run never
+starts or their phrase is one word. The fix rows measure 678–826 ms warm
+(`the word became flesh` → John 1:14 in three runs), in the same band as the
+ranked packets they sit beside; one first run measured 4,858 ms on a cold
+connection and is not a comparable number.
+
+### Tests and gates
+
+- `tests/services/exact-quote.test.ts` grows 15 → 19: the stop-word pass-through
+  (`the word became flesh` is a phrase, `word` and `the word` are not, the
+  pre-filter is `became flesh`), and the lookup-shape list pinned as data on
+  both sides (nine meaning questions true, eight cue-bearing quotations false,
+  and `bread of life meaning` building a rare phrase that the gate then refuses).
+- `tests/services/study-topic-passage.test.ts` grows 57 → 61: John 1:14 for
+  `the word became flesh`, John 1:14 for the capitalised spelling, John 1:1 for
+  the longer clause, and `What does the bread of life mean?` plus
+  `bread of life meaning` staying a lookup with no passage.
+- No existing test was changed or removed.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **4,986 tests in 334 files** (baseline 4,978 in 334; +8).
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **`the root of Jesse` moved, and should have.** `root` is a lexical cue and
+  the question asks no meaning, so the arm now reads `the root of Jesse` and
+  serves **Isaiah 11:10; Romans 15:12** (both print it). It is outside the
+  verification set, it is a genuine exact quotation, and it is recorded because
+  it is the first measured example of the class the fix intends: any cue word
+  (`word`, `root`, `trace`) can now sit in a quotation.
+- **`the word of God` is still `null`.** The phrase is far over the rarity
+  ceiling (hundreds of rows), so it remains a topic with no passage rather than a
+  quotation. That is the ceiling doing its job, not a miss.
+- **`define hesed` is still a topical packet.** `define` is a meaning shape but
+  not a `hasLexicalCue` word (the cue list has `definition`, not `define`), and
+  the gate is `lexicalCue && asksWhatAWordMeans`, so the arm still runs and the
+  ranked path answers. Widening it would mean editing `hasLexicalCue`, which
+  this pass was told not to do; the class is `Laudem`/`G4514` and deserves its
+  own measurement.

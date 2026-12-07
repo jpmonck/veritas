@@ -2155,6 +2155,24 @@ const QUOTE_GLUE = new Set([
 ])
 
 /**
+ * Stop words that are nevertheless part of a quotation.
+ *
+ * `STOP_WORDS` is the lexicon selector's list: `word`, `mean`, `hebrew` are not
+ * terms to look up, so they must not survive term selection. A quotation still
+ * prints them — `the word became flesh` is John 1:14 — and a run that broke on
+ * `word` could never reach the verse that carries the reader's own sentence.
+ *
+ * These words may sit *inside* a run; they cannot qualify a run by themselves,
+ * so `the word` and `word` still produce no phrase. They stay out of the
+ * pre-filter's content words for the same reason (`exactQuotePreFilter('the
+ * word became flesh')` is `became flesh`), which is what a stop word means
+ * everywhere else. The list is one word because one is measured: `word` is the
+ * only stop word the reported quotations need, and adding another must be
+ * justified by a quotation that requires it.
+ */
+const QUOTE_STOP_PASS = new Set(['word'])
+
+/**
  * Copulas that cannot open a quoted phrase.
  *
  * `i am the vine` is a clause and a quotation; `is the Spirit` is the
@@ -2222,15 +2240,18 @@ function isBareBookPhrase(words: readonly string[]): boolean {
  * A run is kept when it has at least two content words, or at least three
  * words with one content word and no bare copula at the front (so `i am the
  * vine` qualifies while `is the Spirit` does not), and it never contains a
- * numeral or is only a book's name. A run over the rarity ceiling may fall back
- * to a shorter run of the same question; that is the caller's decision, not
- * this function's, so every qualifying run is returned.
+ * numeral or is only a book's name. A stop word that a quotation still prints
+ * (`word`) may sit inside the run without counting as content, so
+ * `the word became flesh` is a phrase while `the word` is not. A run over the
+ * rarity ceiling may fall back to a shorter run of the same question; that is
+ * the caller's decision, not this function's, so every qualifying run is
+ * returned.
  */
 export function exactQuotePhrases(question: string): string[] {
   const tokens = quoteTokens(question)
   const run: string[] = []
   for (const word of tokens) {
-    if (!isQuoteContentWord(word) && !QUOTE_GLUE.has(word)) break
+    if (!isQuoteContentWord(word) && !QUOTE_GLUE.has(word) && !QUOTE_STOP_PASS.has(word)) break
     run.push(word)
   }
   if (run.length < 2) return []
@@ -3677,6 +3698,44 @@ async function readQuoteCandidates(
 }
 
 /**
+ * The closed shapes that ask what a word or phrase *means*.
+ *
+ * A lexical cue is a fact about the question's wording (`word`, `root`,
+ * `greek`), not a claim about the sentence: `the word became flesh` contains a
+ * cue and is a verbatim quotation of John 1:14, while `What does the bread of
+ * life mean?` contains a rare phrase and is a word-entry question. This test is
+ * what separates them, and it is the whole safety margin, so it is a closed
+ * list of the meaning-asking frames rather than a heuristic:
+ *
+ * - `mean`/`means`/`meaning` — every interrogative form (`what does … mean`,
+ *   `which word means …`) and the noun form (`the meaning of …`);
+ * - `define`/`definition` — including the forms `hasLexicalCue` does not list
+ *   (`define` itself is not a cue word);
+ * - `translate`/`translation` — asking for a rendering, not a verse;
+ * - `in Hebrew|Greek|Aramaic|Latin` — a language a word is asked to be given
+ *   in. `in the Hebrew Scriptures` is a quotation's setting, not a lookup, so
+ *   the language must be the object of `in`, not a modifier of `scriptures`.
+ *
+ * Deliberately absent: a bare cue word (`word`, `root`, `trace`, `gloss`,
+ * `strong's`), which is what the quotation `the word became flesh` carries, and
+ * the generic question frames (`what is`, `tell me about`), which every
+ * question uses. A paraphrase or a topic that reaches the arm with one of these
+ * frames still has to clear the rarity ceiling to be served, so the list can
+ * only refuse; it cannot serve a word entry as a passage.
+ */
+const WORD_MEANING_QUESTION: readonly RegExp[] = [
+  /\bmean(?:s|ing|ings)?\b/i,
+  /\bdefin(?:e|es|ed|ing|ition|itions)\b/i,
+  /\btranslat(?:e|es|ed|ing|ion|ions)\b/i,
+  /\bin\s+(?:hebrew|greek|aramaic|latin)\b/i,
+]
+
+/** True when the question asks what a word or phrase means, not what it says. */
+export function asksWhatAWordMeans(question: string): boolean {
+  return WORD_MEANING_QUESTION.some((pattern) => pattern.test(question))
+}
+
+/**
  * The exact-quote arm: the reader quoted the stored text, so serve the verse
  * that prints it.
  *
@@ -3712,8 +3771,18 @@ async function quoteTopicPassage(
   deadline: number,
 ): Promise<TopicPassage | null> {
   // A word lookup's answer is the entry, not a passage: "What does the bread
-  // of life mean?" is where the phrase is the thing being asked about.
-  if (hasLexicalCue(question)) return null
+  // of life mean?" is where the phrase is the thing being asked about. But the
+  // cue is a question-shape test, not a claim about the sentence, and a
+  // quotation can carry a cue word (`the word became flesh` is John 1:14), so
+  // the refusal must not outrank a match the reads below actually confirm.
+  //
+  // The reads therefore run first for every question. The refusal is reached
+  // only after a phrase clears the ceiling, and only for a question that asks
+  // what a word or phrase *means*: a topic or paraphrase that merely contains a
+  // cue still falls through to the ranked path because it does not clear the
+  // ceiling, and a meaning question is never served a verse it did not ask for.
+  const lexicalCue = hasLexicalCue(question)
+  const lookup = lexicalCue && asksWhatAWordMeans(question)
   const phrases = exactQuotePhrases(question)
   if (phrases.length === 0) return null
 
@@ -3761,6 +3830,12 @@ async function quoteTopicPassage(
     // same question take a turn (guard 5 reads `the holy spirit`, then
     // `holy spirit`, and gives up).
     if (hits.length > TOPIC_QUOTE_RARITY_CEILING) continue
+
+    // A meaning question is a lookup even when it quotes a rare phrase: the
+    // entry is the answer, and the passage is a different question. This is
+    // the one place the cue refusal still applies, and it applies after the
+    // read so the quotation it refuses must have been a genuine match.
+    if (lookup) return null
 
     const ordered = [...hits]
       .sort((a, b) => compareCanonicalReferences(a.reference, b.reference))

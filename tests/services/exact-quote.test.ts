@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 import {
   TOPIC_QUOTE_PRE_FILTER_CAP,
   TOPIC_QUOTE_RARITY_CEILING,
+  asksWhatAWordMeans,
   exactQuotePhrases,
   exactQuotePreFilter,
   normaliseQuoteText,
@@ -63,6 +64,79 @@ describe('a question is read as a quoted phrase', () => {
     // length and content rule; it is still the book-name arm's question.
     expect(exactQuotePhrases('Song of Songs')).toEqual([])
     expect(exactQuotePhrases('the lamb of God')).not.toEqual([])
+  })
+
+  it('lets a stop word a quotation prints sit inside the run', () => {
+    // `word` is in `STOP_WORDS` because it is not a lexicon term, but John 1:14
+    // prints "the Word became flesh", so a run that broke on it could never
+    // reach the verse the reader quoted. It may sit inside the run and may not
+    // qualify one alone.
+    expect(exactQuotePhrases('the word became flesh')[0]).toBe('the word became flesh')
+    // Case is folded before the rule runs, so the capitalised spelling is the
+    // same phrase.
+    expect(exactQuotePhrases('the Word became flesh')[0]).toBe('the word became flesh')
+    expect(exactQuotePhrases('In the beginning was the Word')[0]).toBe(
+      'in the beginning was the word',
+    )
+    // `word` is not glue: it stays out of the pre-filter, which reads the
+    // content words on either side of the comma-shaped words instead.
+    expect(exactQuotePreFilter('the word became flesh')).toBe('became flesh')
+    // A bare stop word is not a quotation, and `the word` has no content word.
+    expect(exactQuotePhrases('word')).toEqual([])
+    expect(exactQuotePhrases('the word')).toEqual([])
+  })
+})
+
+/**
+ * The lookup-shape test is the safety margin the cue refusal now rests on.
+ *
+ * A cue word (`word`, `root`, `greek`) is a fact about the wording, not a claim
+ * about the sentence: `the word became flesh` quotes John 1:14, while
+ * `What does the bread of life mean?` asks what a phrase means and is a
+ * word-entry question even though it names a rare phrase. The closed list is
+ * what separates them, so both sides are pinned as data.
+ */
+describe('a cue word is not a lookup shape', () => {
+  const lookups = [
+    'What does the bread of life mean?',
+    'What does the word Romans mean?',
+    'What does dianoia mean?',
+    'bread of life meaning',
+    'define hesed',
+    'the definition of grace',
+    'translate the word logos',
+    'the word for love in Hebrew',
+    'which word means covenant',
+  ]
+  const quotations = [
+    'the word became flesh',
+    'the Word became flesh',
+    'In the beginning was the Word',
+    'the Lord is my light',
+    'faith without works is dead',
+    'the root of Jesse',
+    'the good shepherd',
+    'I am the light of the world',
+  ]
+
+  it('names every meaning question as a lookup', () => {
+    for (const question of lookups) {
+      expect(asksWhatAWordMeans(question), question).toBe(true)
+    }
+  })
+
+  it('leaves a quotation that merely contains a cue word alone', () => {
+    for (const question of quotations) {
+      expect(asksWhatAWordMeans(question), question).toBe(false)
+    }
+  })
+
+  it('can read a rare phrase a meaning question prints', () => {
+    // The lookup refusal has to be reached by the arm's own read, not by the
+    // run rule: `bread of life meaning` builds the rare phrase `bread of life`
+    // (2 stored rows) and must still be refused as a lookup.
+    expect(exactQuotePhrases('bread of life meaning')[0]).toBe('bread of life')
+    expect(asksWhatAWordMeans('bread of life meaning')).toBe(true)
   })
 })
 
