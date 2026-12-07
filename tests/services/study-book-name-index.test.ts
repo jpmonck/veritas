@@ -306,3 +306,79 @@ describe('the gate leaves a second subject, a lookup and a chapter alone', () =>
     )
   })
 })
+
+describe('a concept question is not a bare book name', () => {
+  // Measured on `6f83c37`: the selector drops the words that mark a concept
+  // question (`mean` is a light word, `scripture`/`bible` are light words,
+  // `sad` is under the length cut), so these three questions selected one term
+  // and the gate saw a bare title. The pointer is a non-sequitur there: the
+  // reader asked about a concept and used the book's word to name it.
+  it('refuses the pointer for the reported concept questions', async () => {
+    for (const question of [
+      'psalms for when I am sad',
+      'what numbers mean in Scripture',
+      'why are there numbers in the Bible',
+    ]) {
+      const packet = await buildStudyPacket(question, 'AIV')
+      expect(packet.note ?? '', question).not.toContain('name a chapter')
+      expect(packet.note ?? '', question).not.toContain('is a whole book')
+      expect(packet.note ?? '', question).not.toContain('text is not included in this reply')
+    }
+  })
+
+  it('leaves the concept question on the lexical path when its word is printed', async () => {
+    // The gate refuses the pointer; it must not also refuse the topic plan.
+    // The mocked corpus prints `psalms` here, as the stored corpus does, so the
+    // packet is the lexical one the pre-`20d64cf` tree produced.
+    state.verses = [
+      ...state.verses,
+      VERSE('Psalms 95:2', 'Let us come before his presence with thanksgiving; let us shout for joy to him with psalms.'),
+    ]
+    const packet = await buildStudyPacket('psalms for when I am sad', 'AIV')
+    expect(packet.passage?.reference).toBe('Psalms 95:2')
+    expect(packet.note).toBe('These are the verses in Scripture that match for psalms.')
+  })
+
+  it('keeps the reported no-passage note when the plan has no candidate', async () => {
+    // `mean` is a lexical cue, so this question has no topic plan at all. It
+    // must not fall through to a book-scoped note: no reference and no read of
+    // Numbers is what happened here, and the note says only that.
+    const packet = await buildStudyPacket('what numbers mean in Scripture', 'AIV')
+    expect(packet.passage).toBeNull()
+    expect(packet.note).toBe('No passage text or word entry is available for this question.')
+  })
+
+  it('keeps `What does Romans mean?` on the pointer and the lookup on the entry', async () => {
+    // The frame is the collection (`in Scripture`/`in the Bible`), not a bare
+    // `mean`: `mean` alone is the book question, and the lexical object is the
+    // lookup. Both keep the behaviour they had.
+    const romans = await buildStudyPacket('What does Romans mean?', 'AIV')
+    expect(romans.passage).toBeNull()
+    expect(romans.note).toBe(
+      'Romans is a whole book; name a chapter and this question can be answered from that chapter.',
+    )
+    const lookup = await buildStudyPacket('What does the word Romans mean?', 'AIV')
+    expect(lookup.note ?? '').not.toContain('Romans is a whole book')
+  })
+
+  it('keeps the pointer for every title question without a concept frame', async () => {
+    for (const [question, note] of [
+      [
+        'Tell me about Genesis',
+        'Genesis is long; name a chapter and this question can be answered from that chapter.',
+      ],
+      [
+        'Tell me about Hebrews',
+        'Hebrews is a whole book; name a chapter and this question can be answered from that chapter.',
+      ],
+      [
+        'Tell me about Job',
+        'Job is long; name a chapter and this question can be answered from that chapter.',
+      ],
+    ] as const) {
+      const packet = await buildStudyPacket(question, 'AIV')
+      expect(packet.passage).toBeNull()
+      expect(packet.note).toBe(note)
+    }
+  })
+})

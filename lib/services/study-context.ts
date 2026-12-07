@@ -2136,6 +2136,57 @@ const LEXICAL_OBJECT =
   /\b(?:word|words|lexicon|hebrew|greek|aramaic|strong'?s|transliterat\w*|etymolog\w*|gloss|definition|root|trace|track|translate|translation|compare)\b/i
 
 /**
+ * A question that asks about a concept, not about the book whose name it
+ * happens to print.
+ *
+ * Measured on `6f83c37`: `psalms for when I am sad`, `what numbers mean in
+ * Scripture` and `why are there numbers in the Bible` each selected one term
+ * (`psalms`, `numbers`), because the selector drops exactly the words that
+ * mark a concept question — `mean` is a light word, `scripture` and `bible`
+ * are `TOPIC_LIGHT_WORDS`, and `sad` is under the length cut. The curated-name
+ * gate therefore saw a bare title and answered with a chapter pointer, which
+ * is a non-sequitur to a question about lament or about numbers as a concept.
+ *
+ * The frames are enumerated rather than expressed as one broad pattern,
+ * because every broader shape has a measured counter-example:
+ *
+ * - The collection frame (`in Scripture`, `in the Bible`) says the question is
+ *   about the canon, so a pointer at one book answers a different question. It
+ *   is also the frame `mean`/`meaning` has to sit in: a bare `mean` is the book
+ *   question (`What does Romans mean?`), which must stay the pointer, while
+ *   `what numbers mean in Scripture` is about the concept. Both word orders are
+ *   listed, so `in Scripture, what do the numbers mean` reads the same as the
+ *   reported question.
+ * - `why are there` asks why a thing exists in the canon at all, so the title
+ *   is the word the reader used, not the subject they want read.
+ * - `for when I am` and `when I feel` are the reader's own state, the pastoral
+ *   arm's territory; the book name is the shelf they reached for, not a request
+ *   to be pointed at a chapter.
+ *
+ * Deliberately absent: a bare `mean` (covered above), a bare `when I am`
+ * (`when I am reading Acts` is still about the book), and the generic
+ * question frames (`what is`, `tell me about`), which every title question
+ * uses. In `bareBookSubject` the list is consulted only after a curated title
+ * has matched, so it cannot change a question that names no title. The note
+ * chain consults it too (see `conceptQuestion` in `buildStudyPacket`), because
+ * a concept question can still have a book detected by its spelling and would
+ * otherwise be handed the wide-book pointer or the absent-text sentence.
+ */
+const CONCEPT_FRAMES: readonly RegExp[] = [
+  /\bin\s+(?:the\s+)?(?:scriptures?|bible)\b/i,
+  /\bmean(?:s|ing|ings)?\b[^.!?]{0,40}\bin\s+(?:the\s+)?(?:scriptures?|bible)\b/i,
+  /\bin\s+(?:the\s+)?(?:scriptures?|bible)\b[^.!?]{0,40}\bmean(?:s|ing|ings)?\b/i,
+  /\bwhy\s+(?:are|were)\s+there\b/i,
+  /\bfor\s+when\s+i\s+(?:am|'m)\b/i,
+  /\bwhen\s+i\s+feel\b/i,
+]
+
+/** True when the question asks about a concept the title's word names. */
+function asksAboutConcept(question: string): boolean {
+  return CONCEPT_FRAMES.some((frame) => frame.test(question))
+}
+
+/**
  * The story a question is about, if the whole of its subject is that story.
  *
  * The map lookup is a whole-phrase match on the reader's own wording, so `son`
@@ -2210,6 +2261,11 @@ interface BareBookMatch {
  * question spells out is found even when the selector would drop one of its
  * words (three-letter `job`), and a second subject anywhere in the question
  * keeps the lexical packet.
+ *
+ * Two frames say the title is not the subject: a word lookup (`LEXICAL_OBJECT`)
+ * and a concept question (`asksAboutConcept`, e.g. `psalms for when I am sad`).
+ * Both refuse the pointer, because in both the reader used the word and asked
+ * about something else.
  */
 function bareBookSubject(question: string, context: string): BareBookMatch | null {
   const match = matchBareBookEntry(question) ?? matchBareBookEntry(context)
@@ -2218,6 +2274,10 @@ function bareBookSubject(question: string, context: string): BareBookMatch | nul
   const other = matchBareBookEntry(question.replace(match.matched, ' '))
   if (other && other.entry.id !== match.entry.id) return null
   if (LEXICAL_OBJECT.test(question)) return null
+  // A concept frame is not a book question: `psalms for when I am sad` and
+  // `what numbers mean in Scripture` print a curated title, but the pointer
+  // would answer a question the reader did not ask. See `CONCEPT_FRAMES`.
+  if (asksAboutConcept(question)) return null
   if (!curatedNameCoversQuestion(match.entry.words, question)) return null
   // A chapter named after a single-book title is the named-chapter question.
   if (match.entry.books.length === 1) {
@@ -3908,6 +3968,12 @@ export async function buildStudyPacket(
   // without one it would claim a text is missing for a reference that was
   // never named — the false note `Tell me about the crucifixion` used to show.
   const referenceNamed = Boolean(verseRef) || namedCount > 0
+  // A concept question prints a curated title (`psalms for when I am sad`,
+  // `what numbers mean in Scripture`) but does not ask about the book, so no
+  // book-scoped note below describes it: not the wide-book pointer, which the
+  // gate already refuses, and not the absent-text sentence, which would claim
+  // this reply tried to read a book the reader never asked to open.
+  const conceptQuestion = asksAboutConcept(question)
   if (topicLoad) {
     note = topicLoad.note
   } else if (namedLoad) {
@@ -3931,7 +3997,7 @@ export async function buildStudyPacket(
       })
       .join('; ')
     note = verseSearchNote(scope, phrases, verseSearchHits, verseSearchDropped)
-  } else if (!passage && books.some((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)) {
+  } else if (!passage && !conceptQuestion && books.some((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)) {
     const wide = books.filter((book) => book.chapters > 16 && (chaptersByBook.get(book.name) || []).length === 0)
     note = `${wide.map((book) => book.name).join(' and ')} is long; name a chapter and this question can be answered from that chapter.`
   } else if (!passage && (version === 'NLT' || version === 'NIV' || version === 'NRSVue')) {
@@ -3942,10 +4008,13 @@ export async function buildStudyPacket(
     // is true. The second sentence is model guidance; the first is what the
     // reader sees, so keep the sentence only for this case.
     note = 'The AIV text is not available for this reference. The word entries are still available; say the AIV text is unavailable.'
-  } else if (!passage && version === 'AIV' && books.length > 0) {
+  } else if (!passage && version === 'AIV' && books.length > 0 && !conceptQuestion) {
     // A named book whose chapter the reader did not give. The text is not
     // missing from the corpus; this packet simply is not about it, so the
-    // reader is told that in the same words the other editions use.
+    // reader is told that in the same words the other editions use. A concept
+    // question is excluded: it reached here only because its title is a word
+    // (`what numbers mean in Scripture`), and naming the book would claim a
+    // read the reader never asked for.
     note = bookAbsentNote(books, lexicon.length > 0)
   } else if (!passage && version === 'AIV') {
     // No reference was named and no book was resolved: the miss is a word
@@ -3955,7 +4024,7 @@ export async function buildStudyPacket(
       lexicon.length === 0
         ? 'No passage text or word entry is available for this question.'
         : 'No passage text is available for this question.'
-  } else if (!passage && books.length > 0) {
+  } else if (!passage && books.length > 0 && !conceptQuestion) {
     // The reader named a book whose chapter could not be read (for example a
     // chapter the book does not have). Say so plainly so the reply does not
     // have to infer the absence from a missing passage.

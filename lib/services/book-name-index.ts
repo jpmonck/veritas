@@ -39,6 +39,10 @@
  * The gate that uses this list lives beside the selector it reuses
  * (`bareBookSubject` in `study-context.ts`), because the question "is the book
  * name the whole subject?" is asked with the same terms that build the query.
+ * That gate also refuses a **concept** frame (`psalms for when I am sad`,
+ * `what numbers mean in Scripture`), where the title is the word the reader
+ * used rather than the subject: the list below is a curatorial judgement and
+ * cannot decide that, so no entry is added or removed for it.
  * This module is only the curatorial judgement, the chapter count that chooses
  * the sentence, and the sentence.
  *
