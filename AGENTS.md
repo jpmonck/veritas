@@ -1476,6 +1476,24 @@ takes the topic branch. Retrieval and ranking stay AIV over
   anchor candidate ceiling is 1,000 rows (`TOPIC_CANDIDATE_CAP`); the packet is
   capped at eight verses (`TOPIC_VERSE_CAP`), packed by `wholeVersePassage` to
   3,500 characters (`VERSE_TEXT_CAP`).
+- **The read is ordered, because a cap needs a total order.** `readStoredVerses`
+  (`lib/services/general-tools.ts`) ends in `order by reference, created_at, id`
+  before its `limit`; without it the capped window was whatever the plan
+  returned, so a broad term answered a different packet per process
+  (`the word of God` alternated its eighth verse between `1 Samuel 20:12` and
+  `2 Kings 6:15`). `reference` is always present, groups a referenced
+  duplicate, and is the leading column of the live unique index
+  `(reference, source_language, ui_language, translation_style,
+  generation_mode)`; `created_at` makes the duplicate pick
+  `(reference, created_at)`, the same row `readStoredVersesByReference` and the
+  reader page keep; `id` makes the order total. **`reference` sorts textually,
+  so a match set above the 1,000-row cap windows the canon's early-alphabet
+  books** — measured, not accidental, and the ranking re-ranks the window
+  afterwards (`The LORD our God` at a 40-row cap no longer reaches
+  Deuteronomy 6:4). Do not replace the order with `id` alone: it measures ~127
+  ms slower on the same read and moves every broad packet. Cost is otherwise
+  inside the connection's noise (median paired delta −99 ms over 23 interleaved
+  rounds).
 - **Word lists.** `TOPIC_LIGHT_WORDS` keeps auxiliary and light verbs
   (`happen*`, `feel*`, `deal*`, `allow*`, `should`, `do/does/did`, `know*`,
   `fall*` — `falling` anchored "my marriage is falling apart" on eight verses

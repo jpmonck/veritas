@@ -219,7 +219,36 @@ export async function readStoredVerses(
   } else {
     for (const term of terms) request = request.ilike('translation', `%${term}%`)
   }
-  const { data, error } = await request.limit(Math.min(Math.max(limit, 1), 1000))
+  // A capped read is a window over the match set, so it must be ordered or the
+  // window is whatever the plan happened to return. That is not cosmetic: the
+  // caller ranks what survives, so an unordered cap made the packet for a broad
+  // term a different packet on different processes (measured 2026-12-08: the
+  // `god` sweep alternated its eighth verse between `2 Kings 6:15` and
+  // `1 Samuel 20:12` while seven of eight stayed put).
+  //
+  // `reference` groups a reference's duplicate rows (`cached_translations`
+  // holds 7 under this read's filters, e.g. Daniel 7:13 as Aramaic and Hebrew
+  // text) and is the leading column of the live unique index
+  // `(reference, source_language, ui_language, translation_style,
+  // generation_mode)`, so the order starts on an indexed prefix. `created_at`
+  // then makes the duplicate pick the same one `readStoredVersesByReference`
+  // documents — `(reference, created_at)`, oldest kept — so a verse served by
+  // a search and the same verse re-read by reference cannot disagree about
+  // which duplicate they mean. `id` (the primary key) makes the order **total**
+  // even when `created_at` ties, which a bulk import can produce.
+  //
+  // Cost, measured 2026-12-08 over the 1,000-row `god` read, 24 interleaved
+  // rounds, one process: the median difference from the unordered read was
+  // **−99 ms** for this order (`reference`+`created_at`+`id`) and **+6 ms** for
+  // `reference`+`source_language`, both inside a run-to-run spread of
+  // 338–2,231 ms; ordering by `id` alone cost **+127 ms** because the primary
+  // key's uuid order is not the match set's physical order. Textual reference
+  // order is not canonical order and is not meant to be — the caller re-ranks.
+  const { data, error } = await request
+    .order('reference')
+    .order('created_at')
+    .order('id')
+    .limit(Math.min(Math.max(limit, 1), 1000))
 
   if (error || !data) return null
 

@@ -503,6 +503,10 @@ Scripture that match for shall.`). Its packet oscillates between two eight-verse
 sets on **both** trees across repeated runs (before: `33930c65…`, `67a4cf73…`,
 `67a4cf73…`; after: `33930c65…`, `67a4cf73…`, `33930c65…`), which is
 pre-existing nondeterminism in a broad unordered `shall` read, not this change.
+**Corrected 2026-12-08:** `readStoredVerses` now carries a total order
+(`reference`, `created_at`, `id`), so the window is fixed; re-measured, the
+question is **3/3 `33930c65cda27921`**. See "A capped read is deterministic
+(fixed 2026-12-08)" below.
 
 ### The ten ranking guards
 
@@ -567,6 +571,11 @@ the same `burnt offering` query. No guard pays a new read.
   missed. It can only fall through to ranking; it cannot fire on a verse the
   comparison did not confirm. `way`/`truth`/`life` is 1 row and `lord`/
   `shepherd` is 35, so the measured cases are comfortably inside the window.
+  **Corrected 2026-12-08:** the read is no longer unordered — it is ordered by
+  `reference, created_at, id` — so this window is now the same on every
+  process. The cap can still under-read a crowded AND, and the
+  `quoteReadIsComplete` refusal is what keeps a read at its cap from being
+  rarity evidence.
   **Corrected 2026-12-08:** the last sentence of that paragraph was false. A
   window at its cap *can* fire, because containment was a plain substring and
   the rarity test was applied to whatever page came back; `the son of man`
@@ -584,6 +593,9 @@ the same `burnt offering` query. No guard pays a new read.
   both trees, because a broad `shall` read has no `order` and the candidate cap
   truncates an arbitrary row set. Pre-existing, recorded here because it was
   measured during this pass.
+  **Corrected 2026-12-08:** the broad read is now ordered, and the question is
+  **3/3 `33930c65cda27921`** in fresh processes. See "A capped read is
+  deterministic (fixed 2026-12-08)" at the end of this file.
 ## A lexical cue can refuse a quotation (found 2026-12-08, not fixed)
 
 `quoteTopicPassage` refuses before it reads when `hasLexicalCue(question)`
@@ -854,6 +866,11 @@ scripts/pastoral-retrieval-probe.ts "<question>" AIV`:
 processes on a `21c0aa9` worktree, and the same 37-question before-run answered
 it `null` in another process sequence: the window is unordered, so the same
 question has more than one answer. That is the second cause.
+**Corrected 2026-12-08:** the window is no longer unordered. The substring
+defect below is closed by word-boundary containment and the read-at-cap
+refusal, and with the read ordered `son of man` is **3/3 `null`** in three
+fresh processes, i.e. one answer rather than two. See "A capped read is
+deterministic (fixed 2026-12-08)".
 
 Counts, measured 2026-12-08 on `cached_translations` (`ui_language = 'en'`,
 `translation_style = 'theological'`, `generation_mode = 'auto'`), literal
@@ -1616,6 +1633,17 @@ returns 40 of an asked-40 window, which is the truncation
   Both are pre-existing: the `god` pool exceeds `TOPIC_CANDIDATE_CAP`, and the
   semantic arm can lose the deadline. Three fresh runs on each tree agree, and
   the three questions are reported from those re-runs. Recorded, not fixed.
+  **Corrected 2026-12-08 — fixed, the conclusion above was wrong to accept it.**
+  The `god` window was arbitrary because `readStoredVerses` had no order; the
+  read now orders by `reference, created_at, id` before its cap, so
+  `the word of God` is **5/5** at `1 Samuel 20:12` / `7d06adf4aed29736` and
+  `Tell me about God`'s lexical fallback is the same packet every time. The
+  audit's own recorded after-values are what the ordered read now always serves.
+  The second half of the sentence was also wrong: the `Tell me about God`
+  degradation measured on 2026-12-08 is a failed provider read (all three
+  semantic steps answer 8/8 in isolation; the run spent 6.1 s of a 12 s
+  budget), not an expired deadline, so it is recorded separately in "A capped
+  read is deterministic (fixed 2026-12-08)"'s `Found, not fixed`.
 - **`the law of the Lord` serves Genesis 19:14 because `ilike '%law%'` matches
   "sons-in-law".** The packet is otherwise about the Book of the Law (2
   Chronicles 25:4, 2 Kings 14:6, Daniel 9:13, Jeremiah 9:13, Deuteronomy 31:26,
@@ -1632,3 +1660,240 @@ returns 40 of an asked-40 window, which is the truncation
 - **`the love of Christ` still plans `christ` and `love`.** The phrase is 3
   rows, under the floor, so the arm refuses it and the old plan serves Romans
   8:35; 2 Corinthians 5:14; Ephesians 3:19, which is not wrong.
+
+## A capped read is deterministic (fixed 2026-12-08)
+
+The passes above recorded the `god` pool's instability as accepted (the last
+`Found, not fixed` before this one: *"The `god` pool is not deterministic across
+processes … Recorded, not fixed."*). That was the wrong call: it is a property of
+`readStoredVerses`, so every "byte-identical on all five fields" measurement in
+six passes rested on a read that happened to answer the same way twice. The read
+is now ordered, and this section is the before/after.
+
+### The order
+
+`readStoredVerses` (`lib/services/general-tools.ts`) now ends in
+
+```
+order by reference, created_at, id
+```
+
+before its `limit`. Each key is load-bearing:
+
+- **`reference`** is always present, groups a reference's duplicate rows, and is
+  the leading column of the live unique index
+  `(reference, source_language, ui_language, translation_style, generation_mode)`,
+  so the order starts on an indexed prefix. It sorts textually, not
+  canonically; that is deliberate, because the caller re-ranks afterwards.
+- **`created_at`** makes the duplicate pick the one the by-reference read
+  already documents: `readStoredVersesByReference` orders by
+  `(reference, created_at)` and keeps the first, so both reads now choose the
+  same row for a duplicated reference. `(reference, source_language)` would also
+  be total — the corpus has **0** duplicate `(reference, source_language)` pairs
+  under this read's filters — but it picks a *different* row than the
+  by-reference read on the two duplicates whose texts differ
+  (`John 1:1` would take the 2026 `auto` row over the 2025 `greek` one, and
+  `Mark 9:31` the `auto` "telling" over the `greek` "saying"), which would make
+  the search read and the by-reference read disagree.
+- **`id`** (the primary key) makes the order **total** even when `created_at`
+  ties, which a bulk import can produce.
+
+Measured on the live corpus, under this read's filters (`ui_language = 'en'`,
+`translation_style = 'theological'`, `generation_mode = 'auto'`): **31,236**
+rows, **31,228** distinct references, **7** duplicate references — Daniel 7:13
+(Aramaic + Hebrew), Psalms 23:1 (Greek + Hebrew), Deuteronomy 6:4, Mark 9:31,
+John 1:1 and two more — and **0** duplicate `(reference, source_language)`
+pairs. `reference` alone is therefore not total and the `id` tiebreaker is not
+decorative.
+
+No other change: the filters, the `ilike`/`or` predicate, the cap, the
+quarantine drop, the in-memory containment re-check, the dedupe and the return
+shape are untouched.
+
+### Cost
+
+Two measurements, because they answer different questions.
+
+**The read itself.** The same 1,000-row `god` read under each ordering, one
+process, every variant once per round so server drift is shared. Rows below are
+the median of 23 rounds after a discarded warm-up:
+
+| ordering | median | min–max | median paired delta vs unordered |
+| --- | ---: | ---: | ---: |
+| unordered | 1,141.9 ms | 338–2,231 | — |
+| `reference, source_language` | 1,083.3 ms | 541–2,777 | **+5.6 ms** |
+| `reference, created_at, id` (chosen) | 1,017.6 ms | 338–2,231 | **−99.4 ms** |
+| `id` | 1,166.0 ms | 453–3,423 | **+126.5 ms** |
+
+An earlier 10-round run put the same variants at 673.2 / 752.7 / 944.3 / 912.5
+ms, i.e. it disagreed with the sign of the chosen order's delta. **The ordering's
+cost is not resolvable above the connection's noise** on this machine; what does
+repeat is that ordering by `id` alone is the slower option in both runs, because
+the primary key's uuid order is not the match set's physical order. Choosing
+`created_at` over `source_language` is therefore a coherence decision, not a
+cost one, and it costs nothing measurable.
+
+**The packet.** `scripts/pastoral-retrieval-probe.ts`, one process per run,
+three runs each, p50:
+
+| question | before (3 runs) | after (3 runs) | p50 delta |
+| --- | ---: | ---: | ---: |
+| `Tell me about God` | 5,212 / 7,720 / 11,720 → **7,720** | 5,034 / 7,440 / 8,405 → **7,440** | −280 ms |
+| `the word of God` | 2,601 / 2,768 / 3,092 → **2,768** | 1,946 / 2,123 / 2,254 → **2,123** | −645 ms |
+| `the kingdom of God` | 1,956 / 1,982 / 2,911 → **1,982** | 2,230 / 2,306 / 2,456 → **2,306** | +324 ms |
+| `Why does God allow suffering in the world?` | 1,438 / 1,480 / 1,509 → **1,480** | 1,541 / 1,542 / 10,572 → **1,542** | +62 ms |
+| `I feel anxious all the time` | 2,333 / 2,571 / 3,729 → **2,571** | 2,377 / 2,668 / 2,834 → **2,668** | +97 ms |
+| `John 1:14` (narrow) | 572 / 581 / 659 → **581** | 575 / 577 / 687 → **577** | −4 ms |
+
+The only p50 rise above 150 ms is `the kingdom of God` at +324 ms, and its whole
+after range (2,230–2,456) sits inside its before range (1,956–2,911). The 10,572
+ms `suffering` run is a transient stall of the same class as the 34.5 s
+cross-reference read recorded below; its packet hash was the unchanged one. **No
+material cost, and determinism was not traded for speed.**
+
+### Five processes, before and after
+
+`node --env-file=.env.local node_modules/tsx/dist/cli.mjs
+scripts/pastoral-retrieval-probe.ts "<question>" AIV`, one question per process,
+five processes per tree. A field is stable when all five runs agree.
+
+| question | before | after |
+| --- | --- | --- |
+| `the word of God` | **unstable** — `reference` and `passageSha` took 2 values: seven of eight verses fixed, the eighth `1 Samuel 20:12` (`7d06adf4aed29736`) or `2 Kings 6:15` (`f6e386bd56882920`) | **stable 5/5** — `1 Samuel 20:12`, `7d06adf4aed29736`, `eebe86c9df44708d`, `34070bba1acc4483` |
+| `Tell me about God` | stable 5/5 — semantic packet `91d64df2742f9ce2`, `a53cd9a9d4fd3110`, `e26d5e029e309810` | **stable 5/5** — identical to before |
+| `the kingdom of God` | stable 5/5 — `51ab871541fc9e1a`, `9bf5c8c0556fca0d`, `7253fb27b2e08bc8` | **stable 5/5** — identical |
+| `Tell me about Jesus` | stable 5/5 — `457561d6d217321b`, `ef4498b22efe93b6`, `3d5688e9d9fb31f7` | **stable 5/5** — identical |
+
+The before table is five runs, not four: the fourth and fifth runs of
+`the word of God` split 2–3 across the two variants, which is the defect at a
+rate of roughly one run in three. The audit's recorded after-value for
+`the word of God` is exactly the packet the ordered read now always serves.
+
+Two questions the earlier notes cite also settle: `the truth shall set you free`
+oscillated (`33930c65…` / `67a4cf73…` on both trees, per the punctuation
+section) and is now **3/3 `33930c65cda27921`**; `son of man` took two answers
+depending on which page the read returned and is now **3/3 `null`**.
+
+### The ten ranking guards
+
+Five processes each, all five fields (`reference`, `note`, `passageSha`,
+`crossRefSha`, `lexiconSha`). Hashes are the after-run; every before-run that was
+stable has the same hashes.
+
+| # | question | reference | passage sha | cross-refs | lexicon sha | before | after |
+| ---: | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | `35e25d5acdf568b0` | 6 / `bd33f4301c887308` | `382d2ae4ae8e94cd` | 1 of 5 degraded (cross-refs 0, lexicon different — a 34.5 s transient) | 5/5 |
+| 2 | `I feel anxious all the time` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 | `c37ad3086ae95042` | 6 / `3d26b11bf2fe42b2` | `f59ebc856cd90bd2` | 5/5 | 5/5 |
+| 3 | `Tell me about Jesus` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` | 5/5 | 5/5 |
+| 4 | `How can I find rest?` | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 | `f6fc35524de00eb7` | 6 / `c3067b2b6c026516` | `6b6db39fdfb0ec72` | 5/5 | 5/5 |
+| 5 | `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 | `5fb8c6756c7f3f20` | 6 / `d5eb610ed65aa9ec` | `ea0c20ed14094e69` | 5/5 | 5/5 |
+| 6 | `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 | `c7d0584f181bbe01` | 6 / `c54064de52810a39` | `d9b6ba9a30f9b9ba` | 5/5 | 5/5 |
+| 7 | `What does dianoia mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `a93e8751c82bfb6f` | 5/5 | 5/5 |
+| 8 | `What does reshit mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `5de384529ec9a439` | 5/5 | 5/5 |
+| 9 | `What does hesed mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `562faf08395ee091` | 5/5 | 5/5 |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | John 1:14 | `f9b5787826f402fa` | 6 / `3e5f1e320c293199` | `3ba95c38cf26125f` | 5/5 | 5/5 |
+
+Guard 1 is the same transient the earlier passes recorded (0 cross-references on
+one cold process); it is a failed read, not a packet change. The before-run's
+other four processes match the after-run exactly.
+
+### The eighteen served quotations
+
+Five processes each, all five fields. **All eighteen are 5/5 stable after the
+change and 5/5 stable before it**; the hashes below are both runs (identical
+except where stated).
+
+| question | reference | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- | --- |
+| `I am the bread of life` | John 6:35; John 6:48 | `acc9b38e0e14e3bf` | 6 / `44726a1cb885a58f` | `a502260680b2e942` |
+| `the lamb of God` | John 1:29; John 1:36 | `a5708be78c5c5679` | 6 / `700bfb634db7e7c8` | `b15fc29504d961f3` |
+| `I am the light of the world` | John 8:12; John 9:5 | `88c5e5cb8ef82749` | 6 / `abde32d4c4abfa4e` | `6e31acf66f13c7b3` |
+| `I am the good shepherd` | John 10:11; John 10:14 | `ef59de282be38687` | 6 / `d9fae9620f173041` | `74797e184ffc442f` |
+| `I am the vine` | John 15:5 | `654f22efb91fba88` | 6 / `26380dac4ac7c867` | `740fd79378254595` |
+| `my sheep hear my voice` | John 10:27 | `02a14899ed4b8df6` | 6 / `d9fae9620f173041` | `487dc812738ef513` |
+| `the good shepherd` | John 10:11; John 10:14 | `ef59de282be38687` | 6 / `d9fae9620f173041` | `74797e184ffc442f` |
+| `be still and know` | Psalms 46:10 | `26eb936aae814671` | 6 / `2eee52be9e61fa3a` | `10f41d6509699183` |
+| `I am the way and the truth and the life` | John 14:6 | `fad72809d90aecac` | 6 / `37e37b39163a3010` | `3e587bfd0b55a6d9` |
+| `the word became flesh` | John 1:14 | `52222c30ea1c2003` | 6 / `700bfb634db7e7c8` | `05da95f6df5c198e` |
+| `In the beginning was the Word` | John 1:1 | `0dff7c1187b9ccaf` | 6 / `700bfb634db7e7c8` | `17b461627e06ab6d` |
+| `the Lord is my shepherd` | Psalms 23:1 | **`4335d18fb4493843`** (was `d180a74a8bb9eef0`) | 6 / `87271d6f44fae0d2` | `55cd9a667563bd60` |
+| `the Lord is my light` | Psalms 27:1 | `2b5e5ec9bd80ffcf` | 6 / `ddadad487e68de4d` | `fe0c05b990a4fb13` |
+| `faith without works is dead` | James 2:26 | `d86bad92dfb0700c` | 6 / `98d0293ee011d87b` | `9a18360eacbfda36` |
+| `God is not unjust` | Hebrews 6:10 | `0d52bf6350df416a` | 6 / `62a28da1688f91ef` | `9ed7139c97655f46` |
+| `I can do all things` | Philippians 4:13 | `0a704205934c7b56` | 6 / `8118f6a0894b4e6a` | `0063c298dc6f06b7` |
+| `love your enemies` | Matthew 5:44; Luke 6:27; Luke 6:35 | `c93dacd1fc6399fe` | 6 / `b72e0a60bce690ef` | `b79416041d32be11` |
+| `the root of Jesse` | Isaiah 11:10; Romans 15:12 | `c3b0d6410c018561` | 6 / `7d764d2664553932` | `96e05efb3bbe7277` |
+
+### The one packet that moved
+
+`the Lord is my shepherd` serves the same reference and the same quotation, and
+the passage sha is the only field that moved:
+
+| | served text | sha |
+| --- | --- | --- |
+| before | `Psalms 23:1 A Psalm of David. The LORD is my shepherd; I shall not lack.` | `d180a74a8bb9eef0` |
+| after | `Psalms 23:1 A psalm of David. The LORD is my shepherd; I shall not lack.` | `4335d18fb4493843` |
+
+Psalms 23:1 is one of the seven duplicated references: the 2025-11-07
+Hebrew-source row prints `A psalm`, and the 2026-12-02 Greek-source row that the
+Psalm 23 book-alias fix created prints `A Psalm`. The unordered read could serve
+either. The ordered read serves the older row, which is **exactly** what
+`readStoredVersesByReference` and `/read/psalms/23` already serve — measured
+directly: all three now return `A psalm of David.`. So the packet did not get
+worse; it stopped disagreeing with the reader page by one capital letter. The
+quotation the guard exists for ("The LORD is my shepherd; I shall not lack") is
+unchanged in both.
+
+### Tests and gates
+
+- `tests/services/stored-verse-read.test.ts` gains two tests: the order chain is
+  `reference`/`created_at`/`id`, and a capped read of a six-row pool with a
+  duplicate reference returns the same four hits whatever physical order the
+  server answers in. The mock now honours `order` and `limit` and can answer
+  forward or reversed. Both tests **fail on `5d468a6`** (verified by copying the
+  test into a `5d468a6` worktree: 2 failed, 4 passed) and pass after.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,009 tests in 334 files** (baseline 5,007; +2).
+  `tests/services/study-topic-passage.test.ts` **77** and
+  `tests/services/exact-quote.test.ts` **24**, both unchanged.
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **A failed provider read still degrades `Tell me about God`.** The packet is
+  deterministic *given that the arms answer*, and it is not if one does not. In
+  43 post-change runs of `Tell me about God`, two served the lexical `god`
+  packet instead of the semantic one (one at 11.8 s in the first five-run
+  batch, one at 6.1 s in a ten-run batch). The instrumented one's debug line was
+  identical to a successful run (`merged: 1038`, classifier `none`, theme batch
+  not degraded), and `embedQuestion` → `searchSimilarReferences` →
+  `readStoredVersesByReference` answered 8/8 in isolation. So this is the
+  semantic arm's by-design fail-open on a transient provider read, not the
+  expired deadline the earlier note blamed, and not the capped read. The
+  fallback it serves is now itself deterministic. Recorded, not fixed: removing
+  it would mean either retrying a provider call inside the packet budget or
+  un-failing-open the arm.
+- **The reader's chapter read is still unordered over the same duplicates.**
+  `readCachedChapter` (`lib/services/aiv-cache.ts`) selects `.in('reference', …)`
+  with no order. For Daniel 7:13 it currently serves `…was coming, and he
+  came…` while the search read and `readStoredVersesByReference` serve
+  `…was coming; and he came…`. Seven references are affected. The user's edit
+  set for this pass excluded `chapter-passage.ts` and `bible-data-service.ts`,
+  and this is a different read; recorded so the next pass can close it the same
+  way.
+- **A match set above the cap now windows the canon's early-alphabet books.**
+  `reference` sorts textually, so `readStoredVerses('god', 1000)` takes the first
+  1,000 references (roughly `1 Chronicles` through the middle of the canon)
+  rather than a content-neutral sample. Measured consequence: with a 40-row cap,
+  `The LORD our God` no longer reaches Deuteronomy 6:4. The recorded packets
+  above are exactly this window — the audit's own `the word of God` answer is
+  what the ordered read now always returns — and the ranking re-ranks after the
+  window. A content-neutral `id` order would remove the bias and cost ~127 ms
+  on every broad read; it is not chosen, because it would move every broad
+  packet and is the one ordering that measured slower in both trials.
+- **`readStoredVersesByReference` orders by `(reference, created_at)` without an
+  `id` tiebreaker.** Two rows with the same `created_at` would still be an
+  arbitrary pick there. It is out of this pass's path (it is a different read and
+  its duplicates are 7), and it is recorded rather than changed.
