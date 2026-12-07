@@ -6,7 +6,7 @@
 > Hebrew corpus, cross-references read 341,057 stored rows plus live generation,
 > and the fallback lexicon holds 74 entries rather than 5. The study surface now
 > has eight tabs, not six. Evidence:
-> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+> [`docs/audits/2026-12-07-status-document-audit.md`](../audits/2026-12-07-status-document-audit.md).
 
 ## ✅ Changes recorded at the time
 

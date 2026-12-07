@@ -8,7 +8,7 @@
 > `enhance_biblical_texts` are all callable, and the tables they fill hold data.
 > It also listed two Aramaic import functions that have **never** existed.
 > Evidence:
-> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+> [`docs/audits/2026-12-07-status-document-audit.md`](../audits/2026-12-07-status-document-audit.md).
 
 ## Original issue (resolved)
 

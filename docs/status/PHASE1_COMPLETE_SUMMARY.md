@@ -5,7 +5,7 @@
 > not. The five `data/phase1/*.json` files this note lists were deleted in
 > `7ef6949` (2025-11-15), so they are not in the working tree. The migration and
 > the import script do exist. Evidence:
-> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+> [`docs/audits/2026-12-07-status-document-audit.md`](../audits/2026-12-07-status-document-audit.md).
 
 ## 📊 **Final Data Status**
 

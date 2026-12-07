@@ -5,7 +5,7 @@
 > tabs to eight, the fallback lexicon from five words to 74, and most of the
 > "next features" list was built. The per-call cost figures were never a
 > measured bill and are unverified. Evidence:
-> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+> [`docs/audits/2026-12-07-status-document-audit.md`](../audits/2026-12-07-status-document-audit.md).
 
 ## ✅ Completed Features
 
