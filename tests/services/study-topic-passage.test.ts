@@ -129,7 +129,9 @@ import {
   isAssuranceQuestion,
   isNormativeQuestion,
   isPracticeQuestion,
+  lastResortSubject,
   requestFurnitureMask,
+  TOPIC_LAST_RESORT_SUBJECTS,
   topicQueries,
   topicScore,
 } from '@/lib/services/study-context'
@@ -1414,5 +1416,164 @@ describe('a pre-filter read at its cap refuses to fire', () => {
 
     expect(packet.passage).toBeNull()
     expect(packet.note ?? '').not.toContain('words you quoted')
+  })
+})
+
+/**
+ * The 2026-12-08 defect: `Tell me about God`, `the son of God` and `the word of
+ * God` returned `null`. Term selection was the whole cause — `god` is three
+ * letters, so `isTopicTerm` drops it; `word` is a stop word; `of`, `the`,
+ * `about`, `tell` and `me` are glue, function or light words — so the plan was
+ * empty and the packet had nothing to pack. The fix is a last resort, not a
+ * word-list entry: `lastResortSubject` names a dropped divine title only when
+ * `loadTopicPassage` has an empty plan **and** every existing arm has missed,
+ * so a question with a term keeps its exact plan by construction.
+ *
+ * `son` is measured and refused. A `son` plan for `the son of man` served
+ * `Exodus 1:22; 1 Chronicles 15:15; 1 Samuel 14:1; Genesis 21:3; Mark 2:14; …`
+ * — genealogies and narrative mentions — and that packet must not be handed to
+ * a reader asking about the Son of Man. `TOPIC_LAST_RESORT_SUBJECTS` and the
+ * `son` refusals below pin that decision as data, so adding `son` fails here
+ * rather than in production.
+ */
+describe('a question whose only subject is a dropped divine name', () => {
+  // `God` at a word boundary, twice, with nothing else that could be a term.
+  const godRows = () => [
+    VERSE(
+      'Deuteronomy 10:17',
+      'For the LORD your God is God of gods and Lord of lords, the great, the mighty, and the awesome God.',
+    ),
+    VERSE('Job 36:26', 'Behold, God is great beyond our knowing, and the number of his years is unsearchable.'),
+  ]
+  // A genealogy and a birth narrative: the rows a `son` packet returns and a
+  // `god` packet must never return.
+  const sonRows = () => [
+    VERSE('Mark 2:14', 'And as he passed by, he saw Levi the son of Alphaeus sitting at the tax booth.'),
+    VERSE('Genesis 21:3', 'And Abraham called the name of his son who was born to him, whom Sarah bore him, Isaac.'),
+  ]
+
+  it('holds the names as data, with son measured and refused', () => {
+    expect(TOPIC_LAST_RESORT_SUBJECTS).toEqual(['god'])
+    expect(lastResortSubject('Tell me about God')).toBe('god')
+    // `the son of God` prints both dropped names; god is the safer anchor.
+    expect(lastResortSubject('the son of God')).toBe('god')
+    expect(lastResortSubject('the word of God')).toBe('god')
+    expect(lastResortSubject('Tell me about God’s faithfulness')).toBe('god')
+    // `son` alone is a genealogy sweep, so these stay a truthful miss.
+    expect(lastResortSubject('the son of man')).toBeNull()
+    expect(lastResortSubject('Tell me about the son')).toBeNull()
+    // A name the selector already admits is not a last resort.
+    expect(lastResortSubject('Tell me about Jesus')).toBeNull()
+    expect(lastResortSubject('Tell me about the Lord')).toBeNull()
+    // The fallback is a last resort, not a plan: the plan builder is untouched.
+    expect(topicQueries('Tell me about God')).toEqual([])
+    expect(topicQueries('the son of God')).toEqual([])
+    expect(topicQueries('Who is God?')).toEqual([])
+  })
+
+  it('refuses a last-resort name when the question asks what a word means', () => {
+    // A meaning question's answer is the entry, not a passage; this is the
+    // same discriminator the exact-quote arm applies after its reads.
+    expect(lastResortSubject('What does the word god mean?')).toBeNull()
+    expect(lastResortSubject('the definition of god')).toBeNull()
+    expect(lastResortSubject('the word for god in Hebrew')).toBeNull()
+  })
+
+  it('serves the god packet for “Tell me about God”', async () => {
+    state.verses = [...godRows(), ...sonRows()]
+
+    const packet = await buildStudyPacket('Tell me about God', 'AIV', '', { mode: 'study' })
+
+    expect((packet.passage?.reference || '').split('; ').sort()).toEqual(['Deuteronomy 10:17', 'Job 36:26'])
+    // The note is the ranked path's own reader-facing sentence, and it names
+    // the anchor the packet was actually built from.
+    expect(packet.note).toBe('These are the verses in Scripture that match for god.')
+  })
+
+  it('anchors “the son of God” on god, not on the son rows', async () => {
+    state.verses = [...godRows(), ...sonRows()]
+
+    const packet = await buildStudyPacket('the son of God', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for god.')
+    expect(packet.passage?.reference).toContain('Deuteronomy 10:17')
+    expect(packet.passage?.reference).not.toContain('Mark 2:14')
+    expect(packet.passage?.reference).not.toContain('Genesis 21:3')
+  })
+
+  it('serves “the word of God” although word is a lexical cue', async () => {
+    // `topicQueryPlan` refuses a cue question before the plan exists, which is
+    // right for `What does the word god mean?` and wrong for this subject
+    // phrase. The last resort is reached after the cue refusal's own arms, so
+    // the cue gate itself is not widened.
+    state.verses = [...godRows(), ...sonRows()]
+
+    const packet = await buildStudyPacket('the word of God', 'AIV', '', { mode: 'study' })
+
+    expect((packet.passage?.reference || '').split('; ').sort()).toEqual(['Deuteronomy 10:17', 'Job 36:26'])
+    expect(packet.note).toBe('These are the verses in Scripture that match for god.')
+  })
+
+  it('leaves “the son of man” a truthful miss', async () => {
+    state.verses = [
+      ...sonRows(),
+      VERSE(
+        'Exodus 1:22',
+        'Then Pharaoh commanded all his people, "Every son that is born to the Hebrews you shall cast into the Nile."',
+      ),
+    ]
+
+    for (const question of ['the son of man', 'son of man', 'Tell me about the son']) {
+      const packet = await buildStudyPacket(question, 'AIV', '', { mode: 'study' })
+      expect(packet.passage, question).toBeNull()
+      expect(packet.note ?? '', question).not.toContain('match for son')
+    }
+  })
+
+  it('does not replace a plan the selector already has', async () => {
+    // `Does God love me?` plans `love`; the fallback is only for an empty plan,
+    // so the packet is the love packet even though the corpus prints `god`.
+    state.verses = [
+      ...godRows(),
+      VERSE(
+        '1 John 4:7',
+        'Beloved, let us love one another, for love is from God, and whoever loves has been born of God and knows God.',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('Does God love me?', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for love.')
+    expect(packet.passage?.reference).toBe('1 John 4:7')
+  })
+
+  it('leaves the exact-quote arm first for “Who is God?”', async () => {
+    // The fallback runs after the quote arm, so a verse that prints the
+    // question's own rare phrase is still served as the quotation and the
+    // `god` mentions sweep never replaces it.
+    state.verses = [
+      ...godRows(),
+      ...sonRows(),
+      VERSE('2 Samuel 22:32', 'For who is God, but the LORD? And who is a rock, except our God?'),
+    ]
+
+    const packet = await buildStudyPacket('Who is God?', 'AIV', '', { mode: 'study' })
+
+    expect(packet.passage?.reference).toBe('2 Samuel 22:32')
+    expect(packet.note).toBe('The passage is 2 Samuel 22:32, which prints the words you quoted.')
+  })
+
+  it('leaves a named-subject plan untouched even when god is present', async () => {
+    // Guard 3's shape: `jesus` is a term, so the fallback code is never
+    // reached and the god rows are not candidates.
+    state.verses = [
+      ...godRows(),
+      VERSE('Mark 10:21', 'And Jesus, looking at him, loved him, and said to him, "You lack one thing."'),
+    ]
+
+    const packet = await buildStudyPacket('Tell me about Jesus', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for jesus.')
+    expect(packet.passage?.reference).toBe('Mark 10:21')
   })
 })

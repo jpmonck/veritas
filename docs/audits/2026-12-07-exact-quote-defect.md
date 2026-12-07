@@ -1013,22 +1013,247 @@ capped read rather than building a packet.
 
 ### Found, not fixed
 
-- **`the word of God` and `the son of God` are still `null`, and now for a
-  second reason as well.** `topicRetrievalTerms` drops `word` (a stop word),
-  `of` and `the`, and three-letter words are dropped unless in
-  `TOPIC_SHORT_WORDS`, so `son`, `god` and `man` are dropped too: `topicQueries`
-  returns `[]` for both phrases and the packet has nothing to pack. That is a
-  silent miss for two very common phrases. It is **not** the rarity ceiling —
-  `the word of god` is 44 rows and `the son of god` 39, both over 5, so even
-  with terms the arm would refuse and the ranked path would answer. Fixing it
-  means changing the global selector (`god`/`son` into a word list), which was
-  refused here because it would move the guards; the counts and the empty term
-  lists are recorded so the next pass can measure the guards before and after.
-- **`son of man` and `the son of man` now return no passage at all.** The
-  truthful "No passage text or word entry is available" note is the accepted
-  outcome for a phrase the arm must not certify and the selector keeps no terms
-  for. A future pass that gives `son`/`man` a lexical path would answer these
-  from ranking, and this section is the record that the arm must not be the
-  thing that answers them.
+- **`the word of God` and `the son of God` were `null` (fixed 2026-12-08).**
+  The reason recorded here was right and the conclusion drawn from it was wrong:
+  `topicRetrievalTerms` drops `word` (a stop word), `of` and `the`, and
+  three-letter words are dropped unless in `TOPIC_SHORT_WORDS`, so `son`, `god`
+  and `man` are dropped too and `topicQueries` returns `[]` for both phrases.
+  The fix does **not** widen the global selector — that is what this bullet
+  correctly refused — it adds an empty-plan fallback carrying one curated
+  last-resort subject, so every question that already had a term keeps its
+  exact plan. See "A question whose only subject is a dropped short word
+  (fixed 2026-12-08)" below.
+- **`son of man` and `the son of man` return no passage at all.** The truthful
+  "No passage text or word entry is available" note is the accepted outcome for
+  a phrase the arm must not certify and the selector keeps no terms for. The
+  empty-plan fallback measured `son` as a candidate anchor and **refused it**:
+  an eight-verse packet of genealogies and narrative mentions (`Exodus 1:22`,
+  `1 Chronicles 15:15`, `1 Samuel 14:1`, `Luke 24:7`), which is worse than
+  `null` for a phrase whose reader means the title. This section stays the
+  record that the arm must not be the thing that answers them.
 - **The arm is still a literal reader for an apostrophe.** Unchanged from the
   punctuation pass: `God's love` reads `god s love` and finds no row.
+
+## A question whose only subject is a dropped short word (fixed 2026-12-08)
+
+`Found, not fixed` above recorded that `the word of God` and `the son of God`
+answer with nothing, that the cause is term selection and not the rarity
+ceiling, and that fixing it "means changing the global selector, which was
+refused here because it would move the guards". The refusal of a *word-list*
+edit was right. The conclusion that no other fix existed was wrong, and this
+section closes the defect without touching a list `isTopicTerm` reads.
+
+### The defect, re-measured on `eda1b4a`
+
+Probe: `node --env-file=.env.local node_modules/tsx/dist/cli.mjs
+scripts/pastoral-retrieval-probe.ts "<question>" AIV`, one process per question.
+The five fields are reference, note, passage sha, cross-reference count + sha
+and lexicon sha.
+
+| question | before | note |
+| --- | --- | --- |
+| `Tell me about God` | — | `No passage text or word entry is available for this question.` |
+| `the son of God` | — | the same |
+| `the word of God` | — | the same |
+| `Who is God?` | 2 Samuel 22:32 | `The passage is 2 Samuel 22:32, which prints the words you quoted.` |
+| `Does God love me?` | eight `love` verses | `These are the verses in Scripture that match for love.` |
+| `Tell me about Jesus` | eight `jesus` verses | guard 3 |
+
+The cause is entirely in `topicRetrievalTerms`, and no retrieval is involved:
+
+- `word` is a `STOP_WORDS` member;
+- `the`, `of` and `about` are function words and `tell`/`me` are
+  `TOPIC_LIGHT_WORDS`;
+- `god`, `son` and `man` are three letters, and `isTopicTerm` requires four
+  unless the word is in `TOPIC_SHORT_WORDS`, which is exactly
+  `{die, sin, joy}`.
+
+So `topicQueries('Tell me about God')` is `[]`, the plan is
+`{ phrase: null, fallbacks: [] }`, no query is built and nothing packs. The
+same three questions are the plainest in the product, and the reader is told no
+passage or word entry exists for any of them.
+
+### Why the fix is not a word-list entry
+
+Putting `god` into `TOPIC_SHORT_WORDS` (or any list `isTopicTerm` reads) is
+wrong for the reason the earlier pass gave: those lists apply to **every** plan,
+so the change would add a term to questions that already have one and the ten
+ranking guards would then have to be re-measured question by question. The
+safety property should be structural instead. The fix fires only when the plan
+is **empty**, so every question with a term keeps its exact plan — and therefore
+its exact packet — by construction rather than by re-tuning.
+
+Two more conditions are part of the rule, not the caller's housekeeping:
+
+- it runs only after every existing arm for an empty plan has missed
+  (`missPath()` — the curated story/event subject and the exact-quote arm —
+  then `classifierTopicPassage`), so a question any arm already answers cannot
+  change;
+- a question that asks what a word or phrase *means* is refused before a name
+  is chosen (`asksWhatAWordMeans`, the same discriminator the exact-quote arm
+  applies). `What does the word god mean?` and `the definition of god` stay
+  lookups.
+
+### The constant and the preference order
+
+```ts
+export const TOPIC_LAST_RESORT_SUBJECTS = ['god'] as const
+```
+
+consulted by exactly one function, `lastResortSubject(question)`, which returns
+the first listed name the question prints or `null`. The order was decided by
+measurement, in this order:
+
+- **`lord`, `father`, `christ`, `jesus` need no entry.** They are four letters
+  or more and not light words, so the selector already admits them: `Tell me
+  about Jesus` plans `jesus` (guard 3) and `Tell me about the Lord` plans
+  `lord`. An entry for any of them would be dead code.
+- **`god` is dropped and is admitted.** It is the only three-letter divine name
+  whose packet was a reading rather than a mention sweep.
+- **`son` was measured and refused.** A `son` plan was built and probed before
+  the constant was written. Measured 2026-12-08 on this tree, `the son of man`
+  served:
+
+  | reference | stored text, opening |
+  | --- | --- |
+  | `Exodus 1:22` | `Every son that is born you shall cast into the river, but every daughter you shall keep alive.` |
+  | `1 Chronicles 15:15` | `the sons of Levi lifted up the ark of God, just as Moses had commanded … carrying it upon their shoulders with the poles` |
+  | `1 Samuel 14:1` | `Jonathan, the son of Saul, said to the young man who carried his armor` |
+  | `Luke 24:7` | `the Son of Man must be delivered into the hands of sinful men and be crucified` |
+  | `Genesis 21:3` | `Abraham called the name of his son who was born to him, whom Sarah bore, Isaac` |
+  | `1 Kings 1:36` | `Benaiah son of Jehoiada answered the king` |
+  | `2 Kings 14:6` | `the sons of the assassins he did not put to death` |
+  | `Mark 2:14` | `he saw Levi the son of Alphaeus sitting at the tax booth` |
+
+  under `These are the verses in Scripture that match for son.` That is a
+  genealogy-and-mention sweep, and it is the packet a reader asking about the
+  Son of Man must never receive. It is worse than the truthful `null` the phrase
+  answers after `21c0aa9`, so `son` is not admitted and the test pins the
+  refusal as data (`TOPIC_LAST_RESORT_SUBJECTS` equals `['god']`, and
+  `lastResortSubject` is `null` for `the son of man`, `son of man` and
+  `Tell me about the son`).
+- **The preference order is therefore `god` first and only.** `the son of God`
+  and `the word of God` both print `god`, so the anchor is `god` — not `son` —
+  and their packet is the same reading a `god` question gets.
+
+`What is God like?` was checked as a near neighbour and is **not** answered by
+this path: its plan keeps the word `like`, so the plan is not empty and the
+fallback never runs. It is recorded under `Found, not fixed` below.
+
+### Before/after, one process per question
+
+| question | reference | note | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- | --- | --- |
+| `Tell me about God` before | — | `No passage text or word entry is available for this question.` | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `e3b0c44298fc1c14` |
+| `Tell me about God` after | Romans 1:19; 2 Chronicles 34:23; Deuteronomy 10:17; Job 27:11; Isaiah 45:15; Job 36:26; Psalms 25:5; Jeremiah 23:23 | `These are the verses in Scripture chosen for your situation.` | `91d64df2742f9ce2` | 6 / `a53cd9a9d4fd3110` | `e26d5e029e309810` |
+| `the son of God` before | — | `No passage text or word entry is available for this question.` | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `e3b0c44298fc1c14` |
+| `the son of God` after | 1 John 3:9; 1 Chronicles 11:19; Acts 2:36; 1 Thessalonians 4:14; Galatians 4:4; 1 Corinthians 8:5; 1 Peter 5:10; 1 Samuel 20:12 | `These are the verses in Scripture that match for god.` | `7d06adf4aed29736` | 6 / `eebe86c9df44708d` | `34070bba1acc4483` |
+| `the word of God` before | — | `No passage text or word entry is available for this question.` | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `e3b0c44298fc1c14` |
+| `the word of God` after | the same eight references as `the son of God` | `These are the verses in Scripture that match for god.` | `7d06adf4aed29736` | 6 / `eebe86c9df44708d` | `34070bba1acc4483` |
+
+Both after-rows were reproduced twice in fresh processes with identical
+hashes. `Tell me about God` costs **4.9–7.4 s** and the other two **1.6–2.4 s**
+(against 0.4–0.7 s for the previous `null`), because `god` is a common word: its
+candidate pool exceeds the sweep cut, so the semantic arm chooses the packet and
+`Tell me about God` also pays one classifier round. Recorded, not tuned — the
+scope of this pass is the empty answer, not the cost of the commonest question.
+
+### Every verse served, checked against the stored text
+
+`the son of God` / `the word of God` (`god` anchor, eight rows):
+
+| reference | stored AIV text |
+| --- | --- |
+| `1 John 3:9` | Everyone who has been born of God does not practice sin, because His seed remains in him; and he is not able to keep on sinning, because he has been born of God. |
+| `1 Chronicles 11:19` | And he said, 'Far be it from me, my God, that I should do this! Shall I drink the blood of these men who risked their lives? …' |
+| `Acts 2:36` | Therefore let all the house of Israel know assuredly that God has made this Jesus, whom you crucified, both Lord and Christ. |
+| `1 Thessalonians 4:14` | For if we believe that Jesus died and rose again, so also God will bring with him those who have fallen asleep through Jesus. |
+| `Galatians 4:4` | But when the fullness of time had come, God sent forth his Son, born of a woman, born under the law, |
+| `1 Corinthians 8:5` | For even if there are so-called gods, whether in heaven or on earth (as indeed there are many gods and many lords), |
+| `1 Peter 5:10` | And the God of all grace, who called you into His eternal glory in Christ Jesus, after you have suffered a little while, will Himself restore you… |
+| `1 Samuel 20:12` | And Jonathan said to David, 'By the LORD, the God of Israel, when I have sounded out my father about this time tomorrow…' |
+
+Every row prints `God`/`gods` as a word, and none is a genealogy. The weakest
+row is `1 Corinthians 8:5`, which is about "so-called gods" rather than the God
+of Israel; it is a real occurrence of the anchor and a reader is not misled by
+it, but it is recorded as the packet's weakest member.
+
+`Tell me about God` (semantic arm, eight rows):
+
+| reference | stored AIV text |
+| --- | --- |
+| `Romans 1:19` | Because what is known about God is plain to them, for God has made it clear to them. |
+| `2 Chronicles 34:23` | And she said to them, "Thus says the LORD, the God of Israel: Tell the man who sent you to me, |
+| `Deuteronomy 10:17` | For the LORD your God, He is God of gods and Lord of lords, the great, mighty, and awesome God who shows no partiality and accepts no bribe. |
+| `Job 27:11` | I will teach you by the hand of God; what is with the Almighty I will not conceal. |
+| `Isaiah 45:15` | Truly, You are a God who hides Himself, O God of Israel, the Savior. |
+| `Job 36:26` | Behold, God is great beyond our knowing; the number of His years is unsearchable. |
+| `Psalms 25:5` | Guide me in Your truth and teach me, for You are the God of my salvation; for You I wait all the day long. |
+| `Jeremiah 23:23` | "Am I a God who is near," declares the LORD, "and not a God who is far off?" |
+
+### What did not move
+
+42 questions, one process each, before on a `eda1b4a` worktree and after on the
+changed tree, comparing all five fields: **38 of 42 identical**, and the four
+that moved are the three questions above plus one measurement artefact.
+
+- **Identical:** the ten ranking guards, `Tell me about Jesus`, `Does God love
+  me?`, `Who is God?`, `burnt offering`, `the Holy Spirit`, `How can I find
+  rest?`, `my marriage is falling apart`, `I am sad`, `What does the bread of
+  life mean?`, `bread of life meaning`, `money is the root of all evil`, `the
+  word prodigal mean`, `the son of man`, `son of man`, `Tell me about the son`,
+  and all eighteen served quotations from the table above.
+- **Moved, intended:** `Tell me about God`, `the son of God`, `the word of God`.
+- **Moved, not a packet change:** the before-run of `Tell me about Jesus`
+  reported **0 cross-references at 6,251 ms** (its other four fields matched).
+  Three re-runs of that question on the same `eda1b4a` worktree answered
+  `6 / ef4498b22efe93b6` — the after value and the hash already recorded for
+  guard 3 — at 2,708 / 1,719 / 1,615 ms. The first process's cross-reference
+  read degraded under a cold start; the packet did not change. This is the same
+  class of transient the 2026-12-05 lexicon note records, and the reason every
+  statement above is a re-run rather than a single observation.
+
+The empty-plan branch keeps its arms in the same order, and the later
+`missPath()` calls are skipped for a last-resort plan: the curated arms, the
+exact-quote arm and the classifier have already been asked in that branch, so
+asking again would only re-read an unchanged answer. The three `if (lastResort)`
+returns do exactly that and nothing else.
+
+### Gates
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,002 tests in 334 files** (baseline 4,993; +9).
+  `tests/services/study-topic-passage.test.ts` is 63 → 72 and
+  `tests/services/exact-quote.test.ts` is unchanged at 24; no test was weakened
+  or removed.
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **`Tell me about God` costs 4.9–7.4 s.** The anchor is a common word, so the
+  pool exceeds `TOPIC_CANDIDATE_CAP` and `loadSemanticTopicPassage` chooses the
+  packet; the question also contains `me`, so `isReaderExperience` is true and
+  one classifier round runs before the semantic arm. `the son of God` and `the
+  word of God` do not contain a first-person pronoun and cost 1.6–2.4 s. A
+  faster answer would mean a cheaper anchor for the commonest name in the
+  corpus, which is a ranking question this pass did not open.
+- **`Tell me about God`'s note is the situation voice.** Because the semantic
+  arm answers it, the note is `These are the verses in Scripture chosen for your
+  situation.` rather than the lexical `…match for god.` Both are existing
+  reader-facing voices and neither claims anything false; the situation voice is
+  inherited from the `me` in the question, not chosen for this question.
+- **`What is God like?` still plans `like` and serves verses that print it**
+  (`2 Peter 2:12` "like beasts", `1 Kings 13:18`, `Isaiah 23:10`, …), which is
+  the same class of wrong-subject plan this pass fixes for the empty case, in
+  the non-empty case. Measured byte-identical on `eda1b4a` and after
+  (`8aea7588ed25727a`, `6 / c212b23c00b0184b`, `60f538cdf77f724b`), so it is
+  pre-existing rather than a regression; it is a word-class problem (`like` is
+  not a light word) and needs its own guard.
+- **The fallback is keyed on the exact token `god`.** `gods` is four letters
+  and enters the ordinary plan (`Tell me about gods` plans `gods`), and `God's`
+  folds to `god` (`Tell me about God's love` plans `love`, so the fallback does
+  not run). The unhandled shape is a question whose only subject is a
+  dropped three-letter name this list does not hold, which is deliberately
+  `son` alone.

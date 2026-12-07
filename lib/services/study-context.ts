@@ -271,6 +271,41 @@ const TOPIC_LIGHT_WORDS = new Set([
 const TOPIC_SHORT_WORDS = new Set(['die', 'sin', 'joy'])
 
 /**
+ * Divine names and titles the length rule drops, in preference order, as a
+ * **last resort only**.
+ *
+ * `god` is three letters, so `isTopicTerm` refuses it. A question whose whole
+ * subject is that name keeps no term at all: measured on `eda1b4a`, `Tell me
+ * about God`, `the son of God` and `the word of God` each planned nothing and
+ * answered "No passage text or word entry is available for this question."
+ * The fix must not go into `TOPIC_SHORT_WORDS` (or any list `isTopicTerm`
+ * reads), because those apply to every plan and would add a term to questions
+ * that already have one. This list is consulted in exactly one place,
+ * `lastResortSubject`, and its only caller uses it only when the plan is empty
+ * **and** every existing arm has missed, so a question that already has a term
+ * keeps its exact plan and packet by construction.
+ *
+ * `lord`, `father`, `christ` and `jesus` are deliberately absent: they are four
+ * letters or more and not light words, so the selector already admits them
+ * (`Tell me about Jesus` plans `jesus`, which is guard 3 and does not move).
+ * The list holds only what the length rule drops.
+ *
+ * **`son` is measured and refused.** It is the other three-letter divine title,
+ * and a `son` plan was built and probed before this list was written: measured
+ * 2026-12-08, `the son of man` returned `Exodus 1:22; 1 Chronicles 15:15;
+ * 1 Samuel 14:1; Luke 24:7; Genesis 21:3; 1 Kings 1:36; 2 Kings 14:6;
+ * Mark 2:14` under the note `These are the verses in Scripture that match for
+ * son.` — a sweep of genealogies and narrative mentions ("Every son that is
+ * born you shall cast into the river", "the sons of Levi lifted up the ark of
+ * God", "Levi the son of Alphaeus"). That is a worse
+ * answer than the truthful `null` `the son of man` answers today, and it is the
+ * packet a reader asking about the Son of Man must never receive. So `son` is
+ * not admitted, and `the son of God` is anchored on `god` — the name it also
+ * prints, and the one whose packet is a reading rather than a genealogy.
+ */
+export const TOPIC_LAST_RESORT_SUBJECTS = ['god'] as const
+
+/**
  * The light words that may sit *inside* a phrase.
  *
  * Only the predicate that takes the subject word as its object: "allow
@@ -1952,6 +1987,34 @@ function topicRetrievalTerms(question: string): string[] {
     (word, index) => isTopicTerm(word) && !furniture[index],
   )
   return [...new Set(terms)]
+}
+
+/**
+ * The subject a question can still be searched for when its plan is empty.
+ *
+ * This is the fallback for a question whose only subject is a divine name the
+ * length rule drops (`Tell me about God`, `the son of God`, `the word of God`)
+ * — measured on `eda1b4a` as three of the plainest questions in the product
+ * answering with nothing at all. It returns the first name in
+ * `TOPIC_LAST_RESORT_SUBJECTS` the question prints, or `null`.
+ *
+ * Two conditions keep it from widening anything else, and both are part of
+ * this rule rather than the caller's housekeeping:
+ *
+ * - it is only ever reached when `topicQueryPlan` kept no term, so a question
+ *   with a subject keeps its exact plan and never gains a word here;
+ * - a question that asks what a word or phrase *means* is a lookup, whose
+ *   answer is the entry and not a passage (`What does the word god mean?`),
+ *   so the meaning shape is refused before any name is chosen. This is the
+ *   same discriminator `quoteTopicPassage` applies after its reads.
+ *
+ * It is exported for the tests, which pin the names and the preference order
+ * as data rather than leaving them to a packet fixture.
+ */
+export function lastResortSubject(question: string): string | null {
+  if (asksWhatAWordMeans(question)) return null
+  const words = topicWords(question).map(normaliseTopicWord)
+  return TOPIC_LAST_RESORT_SUBJECTS.find((subject) => words.includes(subject)) ?? null
 }
 
 /**
@@ -4073,11 +4136,28 @@ async function loadTopicPassage(
   // failure it exists for, and a `none` leaves today's answer — no passage —
   // unchanged. Every one of the 47 pinned questions has a pool above the thin
   // cut except `I am grateful`, which returns `none`.
-  const plan = topicQueryPlan(question)
+  //
+  // The last-resort subject is the one hole this branch left. A question whose
+  // only subject is a divine name the length rule dropped (`Tell me about God`,
+  // `the son of God`, `the word of God`) plans nothing, so nothing packs and
+  // the reader is told no passage or word entry exists for the plainest
+  // question in the product. It runs **after** every existing arm for exactly
+  // that reason: the curated names, the exact quote and the classifier have all
+  // had their turn, so only a question that today answers with nothing can
+  // change. `lastResort` records that the plan was built here, which is what
+  // lets the later miss calls below stay skipped rather than re-reading arms
+  // that already missed.
+  let plan = topicQueryPlan(question)
+  let lastResort = false
   if (!plan.phrase && plan.fallbacks.length === 0) {
     const miss = await missPath()
     if (miss) return miss
-    return classifierTopicPassage(question, version, bible, deadline, 0)
+    const classified = await classifierTopicPassage(question, version, bible, deadline, 0)
+    if (classified) return classified
+    const subject = lastResortSubject(question)
+    if (!subject) return null
+    plan = { phrase: null, fallbacks: [subject], practice: false, promise: false }
+    lastResort = true
   }
 
   type StoredRead = Awaited<ReturnType<typeof readStoredVerses>>
@@ -4108,6 +4188,10 @@ async function loadTopicPassage(
     anchor = anchorOf(queries, reads.value)
   }
   if (anchor < 0) {
+    // A last-resort plan has already run every arm that could answer an empty
+    // plan, so there is nothing left to ask again; its null is the same answer
+    // the caller would get. Any other plan keeps the old path byte-for-byte.
+    if (lastResort) return null
     const miss = await missPath()
     if (miss) return miss
     return classifierTopicPassage(question, version, bible, deadline, 0)
@@ -4134,6 +4218,7 @@ async function loadTopicPassage(
     }
   }
   if (merged.size === 0) {
+    if (lastResort) return null
     const miss = await missPath()
     if (miss) return miss
     return classifierTopicPassage(question, version, bible, deadline, 0)
@@ -4155,8 +4240,13 @@ async function loadTopicPassage(
   // rule: a story or event name has already had its turn, so `the prodigal
   // son` stays Luke 15 and `the transfiguration` stays Matthew 17. Only a
   // question neither curated arm claims is read as a quotation.
-  const miss = await missPath()
-  if (miss) return miss
+  //
+  // A last-resort plan has already asked both; asking again would read the
+  // same arms a second time for an answer that has not changed.
+  if (!lastResort) {
+    const miss = await missPath()
+    if (miss) return miss
+  }
 
   // The filtered second arm. It is the one candidate the anchor read cannot
   // reach: Matthew 6:5-9, Luke 11:1-2 and 1 Thessalonians 5:17 print `pray` and
