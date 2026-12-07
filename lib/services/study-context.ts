@@ -1886,9 +1886,12 @@ const TOPIC_VERSE_CAP = 8
 /**
  * Candidate rows read per query, before ranking. A common name is stored in
  * hundreds of verses ("Jesus" in 952 on 2026-11-30) and eight slots chosen from
- * the read's first 200 rows cannot show the topic's range; the ranking needs
- * the distribution to pick the passages a pastor would. The general-mode tool
- * keeps its own 200-row ceiling.
+ * a 200-row window cannot show the topic's range; the ranking needs the
+ * distribution to pick the passages a pastor would. This is the read's own
+ * maximum (one PostgREST response), and the general-mode tool now reads the
+ * same 1,000-row cap — but the order is `reference` as a string, so a term with
+ * more than 1,000 literal rows (`god` 4,077, `lord` 6,696) is still a window
+ * that stops before the alphabet's tail.
  */
 const TOPIC_CANDIDATE_CAP = 1000
 /** Candidate rows read for each pastoral-theme AND read (subject + theme word). */

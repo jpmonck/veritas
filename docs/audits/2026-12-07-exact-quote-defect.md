@@ -1891,16 +1891,24 @@ unchanged in both.
   set for this pass excluded `chapter-passage.ts` and `bible-data-service.ts`,
   and this is a different read; recorded so the next pass can close it the same
   way.
-- **A match set above the cap now windows the canon's early-alphabet books.**
-  `reference` sorts textually, so `readStoredVerses('god', 1000)` takes the first
-  1,000 references (roughly `1 Chronicles` through the middle of the canon)
-  rather than a content-neutral sample. Measured consequence: with a 40-row cap,
-  `The LORD our God` no longer reaches Deuteronomy 6:4. The recorded packets
-  above are exactly this window — the audit's own `the word of God` answer is
-  what the ordered read now always returns — and the ranking re-ranks after the
-  window. A content-neutral `id` order would remove the bias and cost ~127 ms
-  on every broad read; it is not chosen, because it would move every broad
-  packet and is the one ordering that measured slower in both trials.
+- **A match set above the cap windows the canon's alphabetical tail.**
+  `reference` sorts textually, so a capped read takes the alphabetically first
+  rows rather than a content-neutral sample: `readStoredVerses('kingdom', 200)`
+  stops at `James` and every book whose name sorts after it (Matthew, Mark,
+  Luke, John, Psalms, Romans, Revelation, …) is unreachable, and at 1,000
+  `readStoredVerses('god', 1000)` is a window over 1,000 of that name's 4,077
+  rows (`1 Samuel` through `3 John`). Measured consequence: with a 40-row cap,
+  `The LORD our God` no longer reaches Deuteronomy 6:4, and `search_scripture
+  ('kingdom')` served only Torah. **Corrected 2026-12-08:** the general tool's
+  read is now capped at the read's own 1,000-row maximum, so an ordinary broad
+  term's set is complete and `kingdom` sees 371 of its 372 rows across 45 books
+  — see "A broad search window dropped the end of the canon (fixed
+  2026-12-08)" at the end of this audit. The topic anchor still reads 1,000
+  rows, which is the same maximum and still a window for `god`/`lord`; that
+  section measures a complete-window packet and keeps the current one. A
+  content-neutral `id` order would remove the bias and cost ~127 ms on every
+  broad read; it is not chosen, because it would move every broad packet and is
+  the one ordering that measured slower in both trials.
 - **`readStoredVersesByReference` orders by `(reference, created_at)` without an
   `id` tiebreaker.** Two rows with the same `created_at` would still be an
   arbitrary pick there. It is out of this pass's path (it is a different read and
@@ -2437,3 +2445,270 @@ section records, so neither variant moved.
   from a model call; a future schema that admits an array would need the filter
   extended from one term to the read's term list (the topic path's `every` /
   `any` quantifiers are the shape to copy).
+
+## A broad search window dropped the end of the canon (fixed 2026-12-08)
+
+`search_scripture` read its candidates at a hardcoded **200** rows. The read
+orders by `reference` as a **string** — the ordering `3104660` added so a capped
+read is deterministic — so its cap is an alphabetical window over the canon,
+not a sample: the 200-row `kingdom` window ran `1 Chronicles 10:14` …
+`James 2:5`, which is every book from `1 Chronicles` to `James` in string
+order. Every book whose name sorts after `James` — Matthew, Mark, Luke, John,
+Psalms, Romans, Revelation, Job, Judges, Leviticus, Numbers … — was
+unreachable. A model asking about the kingdom could therefore only be handed
+Torah, and a Gospel verse about the kingdom of God could not become evidence at
+all.
+
+This is a quality defect the determinism pass made visible but did not cause:
+before `3104660` the window was arbitrary, after it the window is arbitrary
+*and* consistently the early alphabet.
+
+### The completeness table
+
+Measured on the live corpus, under the read's own filters (`cached_translations`,
+`ui_language = 'en'`, `translation_style = 'theological'`,
+`generation_mode = 'auto'`), one process per read:
+
+| query | literal rows | cap 200: rows / books | cap 1,000: rows / books | late-canon candidates at 1,000 |
+| --- | ---: | --- | --- | --- |
+| `kingdom` | 372 | 200 / 29 | **371 / 45** | Matthew 54, Mark 19, Luke 44, John 3, Romans 1, Revelation 9 |
+| `law` | 471 | 200 / 24 | **470 / 49** | Matthew 22, Mark 6, Luke 21, John 14, Romans 54 |
+| `prophet` | 453 | 200 / 19 | **453 / 44** | Gospels present; the late-canon candidates include `Hebrews 11:32` and `James 5:10` |
+| `dianoia` (narrow miss) | 0 | 0 / 0 | 0 / 0 | — |
+
+The one row short of the literal total at 1,000 is a quarantined row, not
+truncation: `Mark 15:50` (for `kingdom`) and `Mark 15:56` (for `law`) carry
+`metadata` that marks them unservable, and `readStoredVerses` drops them. No
+reference is duplicated in either set (372 distinct references for 372
+`kingdom` rows, 471 for 471 `law` rows). At 200 the window held 29 and 24 books
+respectively; the missing tail is the whole post-`James` canon.
+
+### The fix
+
+`SEARCH_CANDIDATE_CAP = 1_000` in `lib/services/general-tools.ts`, and
+`searchScripture` reads at that cap instead of `200`. It is the read's own
+maximum: `readStoredVerses` clamps to 1,000 because that is what one PostgREST
+response returns. Nothing else changed — the `reference, created_at, id`
+ordering, the clamp, the filters, the quarantine drop, the dedupe, the
+word-start filter, the 400-character clipping and the served-eight shape are
+exactly as they were. The change is candidates, not output shape.
+
+Completeness is therefore bounded by the read's maximum, and that bound must be
+stated: a term with more than 1,000 literal rows is still a window. Measured:
+`god` **4,077** rows and `lord` **6,696** rows, so at 1,000 `god` returns 999
+hits over 18 books (`1 Samuel` … `3 John`) and `lord` 1,000 over 8. The fix
+completes every ordinary broad term and does not complete the two commonest
+divine names; completing those needs a paged read (the lexicon catalogue's
+shape), which this pass deliberately did not add.
+
+### Cost
+
+One process per run, three runs each as requested, then a seven-round repeat
+because the connection's spread is larger than some of the deltas. `total` is
+the whole tool path (read + word-start filter + canonical rank + clip); `read`
+is `readStoredVerses` alone; bytes are the decoded response body measured by a
+`fetch` wrapper (PostgREST through the edge sends no `content-length`, so the
+decoded size is the only honest number). Every read is one request.
+
+Three runs, cap 200 → 1,000:
+
+| query | 200 ms (p50 / p95) | 1,000 ms (p50 / p95) | Δp50 | bytes 200 → 1,000 |
+| --- | ---: | ---: | ---: | ---: |
+| `kingdom` | 346 / 383 | 360 / 411 | +14 | 577,002 → 1,023,151 |
+| `law` | 285 / 361 | 405 / 637 | +120 | 564,897 → 1,296,909 |
+| `prophet` | 243 / 435 | 424 / 536 | +181 | 547,809 → 1,233,732 |
+| `dianoia` (2 bytes) | 179 / 191 | 239 / 272 | +60 | 2 → 2 |
+
+The narrow miss moves +60 ms on a **2-byte** response, so that is the process
+noise floor, not the cap. Seven runs, alternating the caps so server drift is
+shared:
+
+| query | 200 ms (p50 / p95) | 1,000 ms (p50 / p95) | Δp50 | read p50 200 → 1,000 |
+| --- | ---: | ---: | ---: | ---: |
+| `kingdom` | 276 / 320 | 402 / 429 | **+126** | 220 → 293 |
+| `law` | 277 / 362 | 450 / 498 | **+173** | 219 → 317 |
+| `prophet` | 242 / 1,039 | 520 / 1,166 | **+278** | 192 → 384 |
+
+So the added latency is real and material at the tail of a broad search:
+**+126 to +278 ms p50** and **+0.45 to +0.73 MB** more body per call. It is
+paid on a general-mode turn whose budget is 20 s of retrieval and 6 s per call,
+so a broad search still fits; it is not free and is not hidden. Most of the
+bytes are `metadata` (~2.9 KB of every ~2.9 KB row), which the read selects
+only for `isQuarantinedRow` — a narrower select is the obvious next saving and
+is recorded below rather than attempted here.
+
+### The served eight, before and after
+
+The tool's selection is `searchOutcome`'s **canonical** sort (book order, then
+chapter, then verse) followed by a slice of eight. It is not a relevance rank,
+and that matters to what the cap can achieve.
+
+`search_scripture('kingdom')` **before** (cap 200):
+
+| # | reference | stored text (AIV) | judgement |
+| ---: | --- | --- | --- |
+| 1 | `Genesis 10:10` | And the beginning of his kingdom was Babel, and Erech, and Accad, and Calneh, in the land of Shinar. | Nimrod's realm — a mundane kingdom |
+| 2 | `Genesis 20:9` | Then Abimelech summoned Abraham … you have brought upon me and upon my kingdom a great sin … | Abimelech's realm — mundane |
+| 3 | `Exodus 19:6` | And you shall be to Me a kingdom of priests and a holy nation … | Israel's vocation — figurative, not the kingdom of God |
+| 4 | `Deuteronomy 3:4` | … there was not a single town that we did not take … the kingdom of Og in Bashan. | territory — mundane |
+| 5 | `Deuteronomy 3:10` | … as far as Salecah and Edrei—cities of the kingdom of Og in Bashan. | territory — mundane |
+| 6 | `Deuteronomy 3:13` | … all Bashan, the kingdom of Og, I gave to the half-tribe of Manasseh … | territory — mundane |
+| 7 | `Deuteronomy 3:21` | … so will the LORD do to all the kingdoms into which you are about to cross. | the nations' realms — mundane |
+| 8 | `Deuteronomy 17:18` | And it shall be, when he sits upon the throne of his kingdom … | a king's throne — mundane |
+
+**After** (cap 1,000): rows 1–3 identical; `Numbers 24:7` ("his king shall be
+higher than Agag, and his kingdom shall be exalted") and `Numbers 32:33` ("the
+kingdom of Sihon … and the kingdom of Og") enter at 4 and 5; `Deuteronomy 3:4`,
+`3:10`, `3:13` stay at 6–8; `Deuteronomy 3:21` and `17:18` leave. Every one of
+the eight is still a king's realm or territory, except `Exodus 19:6`'s "kingdom
+of priests". **The judgement is that the served set did not get better, and no
+Gospel verse is served.**
+
+The Gospel rows are now *candidates* — `Matthew 10:7`, `Matthew 11:11`,
+`Matthew 11:12`, `Matthew 12:25`, `Mark 1:15`, `Luke 10:9`, `John 3:3`,
+`John 18:36`, `Romans 14:17`, `Revelation 11:15` — but `kingdom` has more than
+eight canonically earlier matches, so the slice of eight never reaches them.
+The cap was necessary and is not sufficient: the second cause is the selection
+order, which is `Found, not fixed` below. The test suite pins the candidate
+completeness (a term whose matches all sort after `James` now serves them);
+it does not claim a Gospel verse for `kingdom`, because the tool does not serve
+one.
+
+Where the cap *does* change the served set is a term whose matches live after
+the alphabetical cut. `disciple` (259 rows) is the measured case: at 200 the
+window ends inside Matthew at `14:22`, so the served eight was `Isaiah 8:16;
+Matthew 10:1; 10:24; 10:25; 10:42; 11:1; 11:2; 12:1`; at 1,000 it is
+`Isaiah 8:16; Matthew 5:1; 8:21; 8:23; 8:25; 9:10; 9:11; 9:14`. Still Matthew,
+because Matthew is the canonically first book that prints the word, but the
+Sermon on the Mount's opening and the call of Matthew were unreachable before.
+
+`search_scripture('law')` is identical before and after —
+`Genesis 26:5; Exodus 12:49; 16:4; 16:28; 18:16; 23:3; 23:6; 24:12` — because
+its canonically first matches are in Genesis and Exodus, both inside the old
+window. Seven are about the Law and two are about a `lawsuit`, which is the
+left-hand word-start rule working as designed (the previous section records
+it). No `sons-in-law` row returns.
+
+`search_scripture('prophet')` moves from `Exodus 7:1; 15:20; Deuteronomy 13:1;
+13:3; 13:5; 18:15; 18:18; 18:20` to `Genesis 20:7; Exodus 7:1; 15:20;
+Numbers 11:29; 12:6; Deuteronomy 13:1; 13:3; 13:5`. All eight print the noun
+`prophet` in its plain sense (Abraham, Aaron, Miriam, Moses' wish, the false
+prophet test); this is new breadth, not a new sense.
+
+### The topic anchor: measured with a complete window, and kept
+
+The same truncation affects the topic anchor read for a broad single term. That
+read already uses `TOPIC_CANDIDATE_CAP = 1000`, which is the read's maximum, so
+"make it complete" means paging over more than 1,000 rows — a change to
+`readStoredVerses`'s clamp and request shape, which this pass excludes. It was
+measured anyway, in a scratch tree that paged the read and raised the topic cap
+to 5,000, and the scratch change was reverted before the commit.
+
+`god` holds **4,077** rows. The current anchor reads 999 of them over 18 books
+(`1 Samuel` … `3 John`), and `the word of God`'s pinned packet is that window's
+product: `1 John 3:9; 1 Chronicles 11:19; Acts 2:36; 1 Thessalonians 4:14;
+Galatians 4:4; 1 Corinthians 8:5; 1 Peter 5:10; 1 Samuel 20:12`, sha
+`7d06adf4aed29736`, p50 **2,848 ms** (1,922–6,423 over five processes).
+
+With the complete window (4,077 rows, five paged requests) the packet becomes
+`Judges 13:7; 1 Chronicles 11:19; Acts 2:36; 1 Thessalonians 4:14; 1 John 3:9;
+1 Corinthians 8:5; Ephesians 2:16; 1 Samuel 20:12`, sha `01a552fb5e02c39e`,
+lexicon sha `a510f6c07dc7e9fd`, p50 **~4,611 ms** (3,528 and 5,694 in two
+runs). Two rows are exchanged:
+
+| | reference | text | judgement |
+| --- | --- | --- | --- |
+| out | `Galatians 4:4` | But when the fullness of time had come, God sent forth his Son, born of a woman, born under the law, | God's initiative in the incarnation |
+| out | `1 Peter 5:10` | And the God of all grace, who called you into His eternal glory in Christ Jesus … will Himself restore you … | God's grace and restoration |
+| in | `Judges 13:7` | Behold, you are pregnant and will bear a son … the boy will be a Nazirite of God … | Samson's birth announcement — not about God's word, and a worse row |
+| in | `Ephesians 2:16` | and might reconcile both in one body to God through the cross … | reconciliation — not about God's word |
+
+Neither replacement is about "the word of God", `Judges 13:7` is a birth
+narrative, and the packet is a last-resort `god` packet either way: the
+collocation arm specifically measured `word`+`god` (262 rows, 49 printing the
+phrase) as serving 1-of-8 collocation verses and refused it, so paging the
+anchor cannot make this packet about the phrase. The complete window therefore
+**does not improve the packet**, swaps two `god` verses for two other `god`
+verses (one worse), costs **+1.7 s p50** and about **11 MB** of payload, and
+would require the paged read this pass excludes. **It stays at
+`TOPIC_CANDIDATE_CAP = 1000`.** `Tell me about God` is unaffected: its semantic
+variant does not read this anchor (measured 5/5 unchanged), and its lexical
+fallback would take the same wide packet.
+
+### Guard exposure: five processes, all five fields
+
+`buildStudyPacket` reads through `readTopicVerses` and never calls
+`searchScripture`, so the change should not reach the packet path. Confirmed by
+measurement, not inspection: `scripts/pastoral-retrieval-probe.ts`, one
+question per process, **17 questions × 5 processes**, comparing `reference`,
+`note`, `passageSha`, `crossRefSha` and `lexiconSha`. The values are the ones
+the topic and determinism sections record; every one matched.
+
+- **The ten ranking guards** — `Why does God allow suffering in the world?`,
+  `I feel anxious all the time`, `Tell me about Jesus`, `How can I find rest?`,
+  `the Holy Spirit`, `burnt offering`, `What does dianoia mean?`,
+  `What does reshit mean?`, `What does hesed mean?`,
+  `What does John 1:14 say about the Word becoming flesh?` — **5/5 on all five
+  fields**, identical to the pinned table.
+- **The six collocations** — `the kingdom of God`, `the house of Israel`,
+  `the love of God`, `the grace of God`, `the word of God`, `the son of God` —
+  5/5 on reference, note, passage sha and lexicon sha, identical to the pinned
+  values (`the word of God` and `the son of God` both `7d06adf4aed29736`).
+- **`Tell me about God`** — 4/5 the semantic variant
+  (`91d64df2742f9ce2`) and 1/5 the lexical fallback (`7d06adf4aed29736`), the
+  documented split; both variants' five fields are the pinned ones.
+
+One field moved once, and it is a failed read rather than a packet change:
+`the house of Israel`'s `crossRefSha` was 6 rows / `2ebb91eb608436e1` in four
+processes and 0 rows / `e3b0c44298fc1c14` in one, while its `reference` and
+`passageSha` were 5/5 `db66ee31ec2c09c9`. That is the cross-reference read's
+transient fail-open (the class the topic section records for guard 1), not
+anything `searchScripture` can reach.
+
+### Tests and gates
+
+- `tests/services/general-tools-search-window.test.ts` is new: **2 tests**. The
+  pool has 200 rows from books that sort after `Matthew` canonically plus a
+  `Matthew 4:17` at index 200, so a 200-row window cannot see it and a
+  1,000-row read serves it first. The second test pins the call-site cap at the
+  read's 1,000-row maximum.
+- Both **fail on `5000005`** (verified by copying the file into a `5000005`
+  worktree: 2 failed, 0 passed) and pass after. The live-corpus assertion — a
+  `kingdom` candidate reaching a Matthew verse — is not in the default run
+  because it needs the database; the mocked pool is the same shape and the live
+  measurement is the table above.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,019 tests in 336 files** (baseline 5,017 / 335; +2
+  tests, +1 file). `tests/services/general-tools-search-boundary.test.ts`
+  **6**, `tests/services/stored-verse-read.test.ts` **6**,
+  `tests/services/study-topic-passage.test.ts` **79**,
+  `tests/services/exact-quote.test.ts` **24**, `general-tools-gaps` **9**,
+  `general-tools-edition` **4**, `general-chat` **38**,
+  `general-chat-parallel` **8** — all unchanged.
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **The served eight is canonical order, not relevance, so the cap alone does
+  not put a Gospel kingdom verse in front of the model.** Measured above: with
+  54 Matthew and 44 Luke kingdom candidates, `search_scripture('kingdom')`
+  still serves the canonically first eight matches, all Torah. The window is
+  fixed; the selection is not. A relevance-ranked `searchOutcome` is a real
+  change with its own measurement obligation (and it would move every broad
+  search's payload), so it is recorded rather than attempted inside a
+  candidates-only pass.
+- **`god` (4,077 rows) and `lord` (6,696) remain windows at the read's 1,000-row
+  maximum.** Completeness for those needs a paged read. The topic-anchor
+  measurement above shows why paging is not obviously a gain: a complete `god`
+  window does not improve the packet it was meant to improve, and it costs
+  ~1.7 s.
+- **The read selects `metadata` on every row for one quarantine test.** That is
+  ~2.9 KB per row, so the 1,000-row cap costs 0.45–0.73 MB more than the
+  200-row cap, and `god` at 1,000 moves 2.8 MB. A select that names the
+  quarantine key (or a generated column) would cut the payload without changing
+  any row decision; not attempted here because it is a different read's shape.
+- **`readStoredVersesByReference` still has no `id` tiebreaker** and
+  `readCachedChapter` is still unordered over the seven duplicate references;
+  both are recorded in the determinism section above and untouched here.

@@ -43,6 +43,27 @@ export type GeneralToolName = (typeof GENERAL_TOOL_NAMES)[number]
 
 export const SEARCH_RESULT_LIMIT = 8
 export const SEARCH_RESULT_TEXT_CAP = 400
+/**
+ * Candidate rows `search_scripture` reads before it ranks and serves eight.
+ *
+ * This is `readStoredVerses`'s own maximum, not an arbitrary ceiling. The read
+ * orders by `reference` as a string, so its window is alphabetical by book
+ * name: at 200 rows a broad term's candidates stopped at `James` and the whole
+ * alphabetical tail (Matthew, Mark, Luke, John, Psalms, Romans, Revelation, …)
+ * was unreachable. Measured 2026-12-08: `kingdom` has **372** stored rows and
+ * the 200-row window held **29** books with no Gospel; at 1,000 it returns
+ * **371** rows over **45** books, and `law` 470 of 471. A term with more than
+ * 1,000 literal rows (`god` 4,077, `lord` 6,696) is still a window — that is
+ * the read's contract, and the topic path has the same limit — but the alphabet
+ * tail of every ordinary broad term is now seen by the ranking.
+ *
+ * Cost, measured on 2026-12-08 (three runs each at 200, seven at both caps, one
+ * process per run): p50 +126 ms for `kingdom`, +173 ms for `law`, +278 ms for
+ * `prophet`, and up to ~0.7 MB more response bytes, because the read selects
+ * `metadata` for the quarantine test. The served eight is unchanged in shape:
+ * this widens candidates, not output.
+ */
+export const SEARCH_CANDIDATE_CAP = 1_000
 export const READ_CHAPTER_TEXT_CAP = 10_000
 export const READ_VERSE_TEXT_CAP = 3_500
 export const CROSS_REFERENCE_LIMIT = 8
@@ -182,13 +203,14 @@ export interface StoredVerseHit {
  * depend on the words happening to sit next to each other. One SQL path, so
  * the two modes cannot disagree about what the corpus contains.
  *
- * `limit` is the caller's own ceiling — the general tool passes 200 so a common
- * word cannot page the whole table, and the packet's topic read asks for more
- * candidates because ranking needs to see a topic's whole distribution before
- * it chooses eight. The read returns whole verse text, unclipped, because the
- * two callers pack differently: the tool clips each verse to 400 characters for
- * its payload, while the packet admits whole verses until its own budget is
- * full. Clipping here would hand the packet a fragment.
+ * `limit` is the caller's own ceiling, clamped to 1,000 because that is what
+ * one PostgREST response returns. The general tool passes that maximum
+ * (`SEARCH_CANDIDATE_CAP`) so an ordinary broad term's candidates are complete;
+ * the packet's topic read passes it too. The read returns whole verse text,
+ * unclipped, because the two callers pack differently: the tool clips each
+ * verse to 400 characters for its payload, while the packet admits whole
+ * verses until its own budget is full. Clipping here would hand the packet a
+ * fragment.
  *
  * `null` means the read failed or was not configured; an empty `hits` array
  * means the query is well formed and simply matches nothing.
@@ -382,8 +404,9 @@ async function displaySearchHits(
 
 /**
  * Keyword or phrase search over the stored AIV English verses. The read is
- * bounded at 200 candidate rows before ranking, so a common word cannot make
- * one tool call page the whole table.
+ * bounded at `SEARCH_CANDIDATE_CAP` candidate rows before ranking (the read's
+ * own maximum, so an ordinary broad term's set is complete), and eight verses
+ * are served from those candidates.
  *
  * Every hit must print its term at a word start, so a row whose only match is
  * inside a hyphenated word (`sons-in-law` for `law`) is not served and never
@@ -402,7 +425,10 @@ export async function searchScripture(
       evidence: [],
     }
   }
-  const read = await readStoredVerses(rawQuery, 200)
+  // The cap is completeness, not a page size: the read orders by `reference`
+  // as a string, so a smaller cap is an alphabetical window over the canon and
+  // a broad term's candidates stop at `James` (see `SEARCH_CANDIDATE_CAP`).
+  const read = await readStoredVerses(rawQuery, SEARCH_CANDIDATE_CAP)
   if (!read) {
     return { payload: { error: 'The verse search could not be read.' }, evidence: [] }
   }
