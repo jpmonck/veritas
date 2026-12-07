@@ -45,6 +45,44 @@ export const RATE_LIMIT_POLICIES = {
     anonymous: { perMinute: 20, perDay: 100, globalAnonymousPerDay: 1_000 },
     authenticated: { perMinute: 60, perDay: 600 },
   },
+  /**
+   * The automatically mounted cross-reference graph
+   * (`POST /api/research/crossrefs`).
+   *
+   * Deliberately NOT a member of `RESEARCH_AI_PATHS`. `/search?tab=crossrefs`
+   * renders this graph from a URL state, so the quota is consumed by a page
+   * interaction rather than by the reader asking for research. Sharing the
+   * research bucket would let a browsing session spend the allowance the
+   * reader needs for `/api/research` and its `concept`/`exegesis`/`historical`/
+   * `systematic` siblings, and then refuse a request they did make.
+   *
+   * What one request costs: a process-cache miss runs one `deepseek-chat`
+   * completion (the in-process cache has a 24-hour TTL, so a cold instance
+   * always pays). Measured 2026-11-28: ~950-990 completion tokens and ~3.5 s
+   * for the bounded 20-entry reply, so the unit here is one model call.
+   *
+   * The numbers:
+   *   - anonymous 20/min, 120/day, 1,200/day shared across all anonymous callers
+   *   - signed in 60/min, 600/day
+   *
+   * Twenty a minute sits just above the ceiling one tab imposes on itself:
+   * while a request is in flight its submit button is disabled, so at the
+   * measured ~3.5 s model call (7.3 s end to end for a cache miss) one tab can
+   * serially produce at most 60 / 3.5 ≈ 17 requests a minute. A reader comparing
+   * verses is therefore never refused by their own browsing; parallel tabs or a
+   * script are what cross the brake. The daily figure is the spend bound: the
+   * graph fires once per verse viewed (a node click is local state, a tab switch
+   * remounts once), so 120 covers three 40-verse comparison sessions in a day
+   * while capping a crawl at 120 completions per IP. The shared ceiling is ten
+   * anonymous IPs at full per-IP quota — the convention the other policies use —
+   * and bounds an address pool at ~1.2M completion tokens a day.
+   */
+  researchCrossrefs: {
+    name: 'research-crossrefs',
+    description: 'AI cross-reference lookups (/api/research/crossrefs)',
+    anonymous: { perMinute: 20, perDay: 120, globalAnonymousPerDay: 1_200 },
+    authenticated: { perMinute: 60, perDay: 600 },
+  },
   theologian: {
     name: 'theologian',
     description: 'Theologian persona agents',
@@ -252,6 +290,9 @@ export function resolvePolicyName(pathname: string, method: string): RateLimitPo
 
   if (verb === 'POST') {
     if (pathname.startsWith('/api/content/')) return 'contentGeneration';
+    // Checked before the shared research set: the automatically mounted
+    // cross-reference graph gets its own bucket (see the policy comment).
+    if (pathname === '/api/research/crossrefs') return 'researchCrossrefs';
     if (RESEARCH_AI_PATHS.has(pathname)) return 'researchAi';
     if (pathname.startsWith('/api/theologian/')) return 'theologian';
     if (pathname === '/api/sermon/generate') return 'sermonGeneration';

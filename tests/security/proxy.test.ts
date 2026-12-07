@@ -108,6 +108,31 @@ describe('proxy', () => {
     })
   })
 
+  it('applies the dedicated cross-reference policy on the automatic mount', async () => {
+    // `/search?tab=crossrefs` fetches this route after hydration, so the policy
+    // has to be resolved by pathname/method here, before the handler runs.
+    mocks.guardApiRequest.mockResolvedValue(null)
+
+    await proxy(request('/api/research/crossrefs', 'POST', false))
+
+    expect(mocks.createServerClient).not.toHaveBeenCalled()
+    expect(mocks.guardApiRequest).toHaveBeenCalledWith(expect.anything(), {
+      policyName: 'researchCrossrefs',
+      userId: null,
+    })
+  })
+
+  it('keeps the shared research bucket for the research orchestrator', async () => {
+    mocks.guardApiRequest.mockResolvedValue(null)
+
+    await proxy(request('/api/research', 'POST', false))
+
+    expect(mocks.guardApiRequest).toHaveBeenCalledWith(expect.anything(), {
+      policyName: 'researchAi',
+      userId: null,
+    })
+  })
+
   it('treats a failed session lookup as anonymous', async () => {
     mocks.createServerClient.mockReturnValue(sessionClient(null, { message: 'expired' }))
     mocks.guardApiRequest.mockResolvedValue(null)

@@ -14,6 +14,7 @@ describe('rate-limit route classification', () => {
       ['/api/research', 'POST', 'researchAi'],
       ['/api/research/exegesis', 'POST', 'researchAi'],
       ['/api/research/historical', 'POST', 'researchAi'],
+      ['/api/research/crossrefs', 'POST', 'researchCrossrefs'],
       ['/api/theologian/aquinas', 'POST', 'theologian'],
       ['/api/theologian/origen', 'POST', 'theologian'],
       ['/api/sermon/generate', 'POST', 'sermonGeneration'],
@@ -55,7 +56,6 @@ describe('rate-limit route classification', () => {
       ['/api/words/search', 'GET'],
       ['/api/words/H1234', 'GET'],
       ['/api/words/semantic-domains', 'GET'],
-      ['/api/research/crossrefs', 'POST'],
       ['/api/research/lexical', 'POST'],
       ['/api/research/original-language', 'POST'],
       ['/api/research/concept-map', 'POST'],
@@ -100,6 +100,44 @@ describe('rate-limit route classification', () => {
     expect(voice.anonymous.perDay).toBeLessThanOrEqual(5)
     expect(voice.anonymous.globalAnonymousPerDay).toBeLessThanOrEqual(100)
     expect(voice.authenticated.perDay).toBeGreaterThan(voice.anonymous.perDay)
+  })
+
+  it('gives the automatically mounted cross-reference graph its own bucket', () => {
+    // `/search?tab=crossrefs` renders this route from a URL state, so a
+    // browsing session consumes quota without asking for research. It must not
+    // spend the shared `researchAi` allowance (`/api/research` and its
+    // concept/exegesis/historical/systematic siblings), or a reader browsing
+    // cross-references would be refused the research request they did make.
+    const crossrefs = RATE_LIMIT_POLICIES.researchCrossrefs
+    const research = RATE_LIMIT_POLICIES.researchAi
+
+    expect(crossrefs.name).toBe('research-crossrefs')
+    expect(crossrefs.name).not.toBe(research.name)
+
+    // Exactly this path, and exactly POST (the route exports no other verb).
+    expect(resolvePolicyName('/api/research/crossrefs', 'POST')).toBe('researchCrossrefs')
+    expect(resolvePolicyName('/api/research/crossrefs', 'GET')).toBeNull()
+    for (const sibling of [
+      '/api/research',
+      '/api/research/concept',
+      '/api/research/exegesis',
+      '/api/research/historical',
+      '/api/research/systematic',
+    ]) {
+      expect(resolvePolicyName(sibling, 'POST'), `POST ${sibling}`).toBe('researchAi')
+    }
+
+    // The minute is at least the ceiling one tab imposes on itself while a
+    // ~3.5 s cache-miss completion runs (60 / 3.5 ≈ 17), so a reader browsing
+    // cannot exhaust it; the day is the spend bound and stays below the DB-only
+    // lexical cross-reference policy's 150.
+    expect(crossrefs.anonymous.perMinute).toBeGreaterThanOrEqual(17)
+    expect(crossrefs.anonymous.perDay).toBeLessThanOrEqual(150)
+    // A shared ceiling has to exceed one identity's daily quota.
+    expect(crossrefs.anonymous.globalAnonymousPerDay).toBeGreaterThan(
+      crossrefs.anonymous.perDay,
+    )
+    expect(crossrefs.authenticated.perDay).toBeGreaterThan(crossrefs.anonymous.perDay)
   })
 
   it('caps the per-verse Bible chapter fan-out instead of leaving it open', () => {
