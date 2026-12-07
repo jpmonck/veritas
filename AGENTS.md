@@ -1768,6 +1768,29 @@ it never adds a second theme to a packet that already has one. Evidence:
 paraphrases move, `I am at the end of my rope` and `I am scared` stay cued, 20
 controls and 12 guards byte-identical).
 
+**Dated correction, 2026-12-08, plain sadness is a cued theme (after the comfort
+shape gate).** The counts above are historical: `PASTORAL_THEMES` now holds
+**16 cued themes / 128 verses** and `ALL_PASTORAL_THEMES` **17 / 136**, because
+`sadness` joins as the sixteenth cued entry (`note: 'sadness and
+discouragement'`, nine cues, eight verses: Psalms 42:11, 43:5, 34:18, 55:22,
+23:4, 46:1, Matthew 11:28, 2 Corinthians 4:8 — six Psalms). Before it, `I am
+sad`, `when I am sad` and `I feel sad all the time` matched no cue and were
+answered by `classifierTopicPassage` (a bounded model round, note
+`chosen for a heavy heart`), and `psalms for when I am sad` was answered
+lexically (`that match for psalms`, one psalm of seven) because `sad` is under
+the selector's length cut. `sadness` is **last** in the array so every narrower
+theme keeps its claim (`I am sad about my marriage` is still `['marriage']`),
+and its `down|low|blue` cue is bound to a first-person feeling frame **and**
+refuses a following preposition (`I am low on cash` is not sadness). Measured:
+the four questions now return the same deterministic packet with both
+`DEEPSEEK_API_KEY` and `MISTRAL_API_KEY` emptied (385–1193 ms against
+1027–3460 ms), and all ten ranking guards, both controls and `I am grateful`
+are byte-identical on reference, note and three hashes.
+`scripts/verify-pastoral-index.ts` reports **17 themes, 136 verses, 0 failed**;
+`tests/services/pastoral-index-sadness.test.ts` pins both cue directions.
+Evidence: `docs/audits/2026-12-07-curated-arm-overfire-census.md` §"The missing
+sadness theme (added 2026-12-08)".
+
 **Dated addition, 2026-12-04, the semantic arm.** The embedding tier §12.10 said
 would close the remainder is built, and it is deliberately *narrower* than the
 brief that asked for it:

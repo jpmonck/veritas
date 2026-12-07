@@ -183,6 +183,7 @@ describe('the pastoral index data', () => {
       illness: 'I am sick',
       poverty: 'I lost my job and cannot pay rent',
       doubt: 'I am doubting my faith',
+      sadness: 'I am sad',
     }
     for (const theme of PASTORAL_THEMES) {
       expect(matchPastoralTheme(samples[theme.id])?.id, theme.id).toBe(theme.id)
@@ -286,6 +287,62 @@ describe('the comfort fallback packet', () => {
     const packet = await buildStudyPacket('I am at my limit', 'AIV', '', { mode: 'study' })
     expect(packet.passage?.reference).toBe('Psalms 119:96')
     expect(packet.note).toBe('These are the verses in Scripture that match for limit.')
+  })
+})
+
+describe('plain sadness', () => {
+  const sadness = () => PASTORAL_THEMES.find((item) => item.id === 'sadness')!
+
+  it('packs the curated sadness list for a bare “I am sad”', async () => {
+    state.verses = sadness().verses.map((verse) => VERSE(verse.reference, verse.quote))
+
+    const packet = await buildStudyPacket('I am sad', 'AIV', '', { mode: 'study' })
+    expect(packet.passage?.reference).toBe(
+      sadness()
+        .verses.map((verse) => verse.reference)
+        .join('; '),
+    )
+    expect(packet.note).toBe(pastoralNote([sadness()]))
+    expect(packet.passage?.version).toBe('AIV')
+  })
+
+  it('outranks a book-title subject: “psalms for when I am sad” is the sadness set', async () => {
+    // The lexical row `psalms` would anchor on is present, so this proves the
+    // pastoral arm answers before the plan rather than after a lexical miss.
+    state.verses = [
+      ...sadness().verses.map((verse) => VERSE(verse.reference, verse.quote)),
+      VERSE(
+        'Ephesians 5:19',
+        'speaking to one another in psalms and hymns and spiritual songs, singing and making melody',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('psalms for when I am sad', 'AIV', '', { mode: 'study' })
+    expect(packet.passage?.reference).toBe(
+      sadness()
+        .verses.map((verse) => verse.reference)
+        .join('; '),
+    )
+    expect(packet.note).toBe(pastoralNote([sadness()]))
+    expect(packet.passage?.reference?.startsWith('Psalms 42:11')).toBe(true)
+  })
+
+  it('falls through to the lexical plan when the curated read fails', async () => {
+    // `discouraged` is a sadness cue and `future` is a lexical term, so a
+    // failed curated read is observable as the lexical packet.
+    state.verses = [
+      VERSE(
+        'Jeremiah 29:11',
+        'For I know the plans I have for you, declares the LORD, plans for your welfare and not for evil, to give you a future and a hope.',
+      ),
+    ]
+    state.failsCuratedRead = true
+
+    const packet = await buildStudyPacket('I am discouraged about the future', 'AIV', '', {
+      mode: 'study',
+    })
+    expect(packet.passage?.reference).toBe('Jeremiah 29:11')
+    expect(packet.note).toBe('These are the verses in Scripture that match for future.')
   })
 })
 

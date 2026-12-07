@@ -165,7 +165,9 @@ export const PASTORAL_TWO_THEME_VERSES = 4
  * The themes, in match order. Order is part of the data: `my marriage is
  * falling apart` must reach `marriage` before `collapse` reaches it through
  * `falling apart`, and `I cannot forgive myself` must reach `guilt` before
- * `unforgiveness` reads the same verb.
+ * `unforgiveness` reads the same verb. The broadest affect (`sadness`) is
+ * last for the same reason: a question that also names a narrower distress
+ * keeps that distress's theme first.
  *
  * The verse lists are not exhaustive and are not meant to be. Eight is the
  * packet's own verse cap, and the order is the pastoral order: the verse that
@@ -544,13 +546,53 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       { reference: '1 Peter 1:8', quote: 'you believe and exult with joy inexpressible' },
     ],
   },
+  {
+    // Plain sadness is the broadest affect in this file, so it sits last:
+    // every narrower theme keeps its cue and its claim on the question
+    // (`I am lonely and I feel sad` still reaches `loneliness` first), and a
+    // question that names only the feeling (`I am sad`) reaches this one
+    // instead of the classifier's bounded model round.
+    id: 'sadness',
+    note: 'sadness and discouragement',
+    cues: [
+      /\bsad\b/i,
+      /\bsadness\b/i,
+      /\bunhappy\b/i,
+      // `down`, `low` and `blue` are adjectives a question about geography,
+      // a lamp or a bank balance also prints, so each is bound to a
+      // first-person feeling frame and refused when a following preposition
+      // makes it locative or fiscal (`I am low on cash`, `down to Egypt`).
+      /\b(?:feeling|feel|am) (?:so |very |really )?(?:down|low|blue)\b(?!\s+(?:on|to|for|of)\b)/i,
+      /\bheavy ?hearted\b/i,
+      /\bheartbroken\b/i,
+      /\bdiscouraged\b/i,
+      /\b(?:a )?broken heart\b/i,
+      /\bcast down\b/i,
+    ],
+    verses: [
+      { reference: 'Psalms 42:11', quote: 'Why are you cast down, O my soul' },
+      {
+        reference: 'Psalms 43:5',
+        quote: 'Why are you cast down, O my soul, and why are you disquieted within me?',
+      },
+      { reference: 'Psalms 34:18', quote: 'The LORD is near to the brokenhearted' },
+      { reference: 'Psalms 55:22', quote: 'Cast your burden upon the LORD, and He will sustain you' },
+      { reference: 'Psalms 23:4', quote: 'your rod and your staff, they comfort me' },
+      { reference: 'Psalms 46:1', quote: 'God is our refuge and strength, a very present help in trouble' },
+      {
+        reference: 'Matthew 11:28',
+        quote: 'Come to me, all you who are weary and burdened, and I will give you rest',
+      },
+      { reference: '2 Corinthians 4:8', quote: 'hard-pressed in every way, but not crushed' },
+    ],
+  },
 ]
 
 /**
  * The general-comfort theme: the shape fallback for a first-person distress
  * disclosure that names no specific theme.
  *
- * The fifteen themes above are cued distresses (`grief`, `poverty`, `doubt`).
+ * The sixteen themes above are cued distresses (`grief`, `poverty`, `doubt`).
  * A reader who writes `I am at my limit` names no cue and no keyword, and no
  * amount of enumerating paraphrases will finish that class. This theme closes
  * it by shape instead: each cue below is a whole experiential predicate — a

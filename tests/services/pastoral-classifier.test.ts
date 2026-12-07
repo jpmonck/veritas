@@ -90,7 +90,7 @@ describe('the label parser', () => {
 })
 
 describe('the theme vocabulary', () => {
-  it('names exactly the 16 curated theme ids', () => {
+  it('names exactly the 17 curated theme ids', () => {
     expect([...PASTORAL_CLASSIFIER_LABELS].sort()).toEqual(
       ALL_PASTORAL_THEMES.map((theme) => theme.id).sort(),
     )
@@ -103,7 +103,7 @@ describe('the theme vocabulary', () => {
     expect(pastoralThemeForLabel(null)).toBeNull()
   })
 
-  it('asks for the 16 ids and none, with the none examples in the prompt', () => {
+  it('asks for the 17 ids and none, with the none examples in the prompt', () => {
     for (const label of PASTORAL_CLASSIFIER_LABELS) {
       expect(PASTORAL_CLASSIFIER_PROMPT, label).toContain(label)
     }

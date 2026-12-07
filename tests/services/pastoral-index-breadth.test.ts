@@ -125,6 +125,7 @@ const CUE_COUNTS: Record<string, number> = {
   illness: 5,
   poverty: 9,
   doubt: 10,
+  sadness: 9,
 }
 
 describe('cue breadth', () => {

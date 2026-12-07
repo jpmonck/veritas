@@ -58,8 +58,8 @@ export const CLASSIFIER_TIMEOUT_MS = 3_000
 export const CLASSIFIER_MAX_TOKENS = 80
 
 /**
- * The 16 label ids, in the order the prompt lists them. They are exactly the
- * ids of `ALL_PASTORAL_THEMES` (the 15 cued themes plus the comfort fallback),
+ * The 17 label ids, in the order the prompt lists them. They are exactly the
+ * ids of `ALL_PASTORAL_THEMES` (the 16 cued themes plus the comfort fallback),
  * and `tests/services/pastoral-classifier.test.ts` fails if this list and the
  * theme data diverge, so a new theme cannot be silently unclassifiable.
  */
@@ -79,6 +79,7 @@ export const PASTORAL_CLASSIFIER_LABELS = [
   'illness',
   'poverty',
   'doubt',
+  'sadness',
   'comfort',
 ] as const
 
@@ -113,6 +114,7 @@ Choose exactly one id, or "none":
 - illness: illness
 - poverty: poverty and want
 - doubt: doubt
+- sadness: sadness and discouragement
 - comfort: a heavy heart with no more specific theme
 
 Answer "none" when the message is not the writer's own present distress. "none" includes an academic or teaching question about suffering ("Why does God allow suffering in the world?"), a question about someone else ("my friend is struggling"), a request about a text, passage or word ("We are singing Psalm 23"), a study or writing task ("I am writing an essay on Job"), a positive or neutral message ("I am grateful"), and a doctrinal question ("Can I lose my salvation?"). Only the writer's own present distress gets a theme.`

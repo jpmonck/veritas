@@ -156,3 +156,134 @@ is verified above; only the log message is misleading. It is recorded rather
 than rewritten because the commit is already pushed and rewriting history would
 disrupt work in flight. Read `541c85b` as the concept-frame fix plus one backlog
 row, not as a documentation-only commit.
+
+## The missing sadness theme (added 2026-12-08)
+
+The correction above records the gap, and this section closes it. Plain sadness
+was the one distress state the arm did not name: `isComfortDisclosure` and
+`matchPastoralThemes` were both empty for `I am sad`, `when I am sad` and
+`I feel sad all the time`, so the most common distress phrasing in English was
+answered by `classifierTopicPassage` — a bounded DeepSeek round whose label is
+never shown to the reader and whose answer moves between runs — and
+`psalms for when I am sad` was answered lexically, because `sad` is under the
+selector's length cut and `psalms` anchored the plan.
+
+`PASTORAL_THEMES` now carries a sixteenth entry, `sadness`, with nine cues and
+eight corpus-verified verses. It is **last** in the array: `sadness` is the
+broadest affect in the file, so every narrower theme keeps its cue and its
+claim (`I am sad about my marriage` is still `['marriage']`).
+
+```ts
+{
+  id: 'sadness',
+  note: 'sadness and discouragement',
+  cues: [
+    /\bsad\b/i,
+    /\bsadness\b/i,
+    /\bunhappy\b/i,
+    /\b(?:feeling|feel|am) (?:so |very |really )?(?:down|low|blue)\b(?!\s+(?:on|to|for|of)\b)/i,
+    /\bheavy ?hearted\b/i,
+    /\bheartbroken\b/i,
+    /\bdiscouraged\b/i,
+    /\b(?:a )?broken heart\b/i,
+    /\bcast down\b/i,
+  ],
+  verses: [
+    { reference: 'Psalms 42:11', quote: 'Why are you cast down, O my soul' },
+    { reference: 'Psalms 43:5', quote: 'Why are you cast down, O my soul, and why are you disquieted within me?' },
+    { reference: 'Psalms 34:18', quote: 'The LORD is near to the brokenhearted' },
+    { reference: 'Psalms 55:22', quote: 'Cast your burden upon the LORD, and He will sustain you' },
+    { reference: 'Psalms 23:4', quote: 'your rod and your staff, they comfort me' },
+    { reference: 'Psalms 46:1', quote: 'God is our refuge and strength, a very present help in trouble' },
+    { reference: 'Matthew 11:28', quote: 'Come to me, all you who are weary and burdened, and I will give you rest' },
+    { reference: '2 Corinthians 4:8', quote: 'hard-pressed in every way, but not crushed' },
+  ],
+}
+```
+
+Six of the eight are Psalms, which is what a reader who writes *psalms for when
+I am sad* asked for. `2 Corinthians 4:8` and `Psalms 34:18` already appear in
+other themes; a reference may repeat **across** themes, never inside one, and
+the verifier checks exactly that. Every `quote` was read back from
+`cached_translations` (`translation_style = 'theological'`,
+`generation_mode = 'auto'`, `ui_language = 'en'`) before it was written:
+`scripts/verify-pastoral-index.ts` reports **17 themes, 136 verses, 0 themes
+failed**, and it fails on a quote the stored text no longer prints.
+
+### The cue is a gate in both directions
+
+The cues are the brief's narrow list, and the bare adjectives are not cues at
+all. Measured one process per question through
+`scripts/pastoral-retrieval-probe.ts` (AIV), before and after:
+
+| question | before | after |
+| --- | --- | --- |
+| `I am sad` | comfort set via `classifierTopicPassage`, note `chosen for a heavy heart` (2,274 ms) | sadness set, note `chosen for sadness and discouragement` (610 ms) |
+| `when I am sad` | the same classifier packet (1,027 ms) | the sadness set (385 ms) |
+| `I feel sad all the time` | the same classifier packet (1,542 ms) | the sadness set (1,193 ms) |
+| `psalms for when I am sad` | `Luke 20:42; Colossians 3:16; Acts 1:20; Ephesians 5:1; Psalms 95:2; Luke 24:44; Ephesians 5:19`, note `that match for psalms` (3,460 ms) | the sadness set (447 ms) |
+
+The after row is the same eight references in both columns' place:
+`Psalms 42:11; Psalms 43:5; Psalms 34:18; Psalms 55:22; Psalms 23:4; Psalms 46:1;
+Matthew 11:28; 2 Corinthians 4:8`, note
+`These are the verses in Scripture chosen for sadness and discouragement.`,
+925 characters, passage sha `75983956b98d120d`. The two lexicon hashes move
+because the lexicon slice ranks the passage's vocabulary, and the cross-reference
+hash moves because the references do. **No model call is involved**: the packet
+is byte-identical with `DEEPSEEK_API_KEY=` and `MISTRAL_API_KEY=` empty, and the
+note names the cued theme rather than a classified one.
+
+The over-fire brief, measured on real sentences (`matchPastoralThemes` directly,
+one process, no packet):
+
+| question | result | verdict |
+| --- | --- | --- |
+| `down to Egypt` | `(none)` | correct — no feeling frame |
+| `low in the ground` | `(none)` | correct |
+| `I am grateful` | `(none)` | correct, unchanged |
+| `I feel anxious all the time` | `(none)` | correct, unchanged |
+| `Why was Satan cast down from heaven?` | `(none)` | correct — third person |
+| `What does the Bible say about sadness?` | `(none)` | correct — third person |
+| `the walls came down` | `(none)` | correct |
+| `I am sad about my marriage` | `['marriage']` | correct — the narrower theme leads |
+| `I am sad because I lost my job` | `['poverty']` | correct — the narrower theme leads |
+| `I feel sad and lonely` | `['loneliness', 'sadness']` | correct — two clauses, two themes, narrower first |
+
+**One cue was narrowed by measurement, not by taste.** The brief's feeling frame
+reached `I am low on cash` — a money question answered with a comfort packet,
+exactly the class the brief warns about — so the `down|low|blue` cue carries
+`(?!\s+(?:on|to|for|of)\b)`. `I feel down in the dumps` still matches; `I am low
+on cash`, `I am down to my last dollar` and `I am down for that` do not.
+`tests/services/pastoral-index-sadness.test.ts` pins both directions.
+
+### Nothing else moved
+
+The ten ranking guards and the two controls were run one question per process
+and are **byte-identical** on reference, note, passage sha, cross-reference sha
+and lexicon sha. Guard #2 (`I feel anxious all the time`) keeps
+`1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4;
+Matthew 6:31; Philippians 4:6; 2 Kings 4:13` and sha `c37ad3086ae95042`; that
+`1 Peter 5:7` is in the sadness verse set is irrelevant, because matching is by
+cue and `anxious` is not one. `I am grieving`, `I feel hopeless` and
+`I feel abandoned` keep `['grief']`, `['despair']` and `['abandonment']` and
+their exact packets (`10ec817e1b9a9846`, `12d9b9fcf70fdea7`,
+`8ead55b8a486e580`). The arm is still fail-open: a failed curated read falls
+through to the lexical plan, pinned by a packet test (`I am discouraged about
+the future` answers `Jeremiah 29:11` under `that match for future` when the
+curated read errors).
+
+### Found, not fixed
+
+- The cue list is the brief's, so three common spellings still miss:
+  `I am downcast` (`\bcast down\b` does not match `downcast`), `I feel a bit
+  down` and `I am feeling a bit blue` (the qualifier group is `so|very|really`).
+  Each is a candidate for the same widening the other themes received, and each
+  is a widening of an affect cue, so it should be measured against the same
+  over-fire set before it ships.
+- `I feel down to my bones` now misses: the fiscal guard excludes a following
+  `to`. The fiscal idiom (`down to my last dollar`) was the measured hijack and
+  the bodily idiom was not; the trade is recorded rather than guessed at.
+- `psalms for when I am sad` is answered by the pastoral arm, **not** by the
+  book arm, so the precedence residual this document recorded at line 85 is
+  closed only for questions that carry a sadness cue. A distress with no cue
+  (`psalms for when I am up against a wall`) still reaches the lexical plan.
