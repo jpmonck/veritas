@@ -1466,6 +1466,14 @@ takes the topic branch. Retrieval and ranking stay AIV over
   `short`; it now plans `["prodigal"]` and returns no passage, which is the
   documented outcome. A question whose only concrete term is a story name the
   corpus does not print (`prodigal son`) stays a gap; see `docs/OPEN_TASKS.md`.
+  The same rule governs the packet's **lexicon slice**, not just the query:
+  `questionTerms` calls the one `requestFurnitureMask` that `topicRetrievalTerms`
+  uses, so `Write a brief reflection on suffering.` no longer ranks the chapter
+  vocabulary against `write` (γράφω led the list) while its passage is
+  unchanged. One function, two callers — a future edit to the class must not be
+  duplicated in either. Greek and Hebrew words are never masked, because
+  `questionTerms` is also how `trace bara in Genesis 1` names H1254. Evidence:
+  `docs/audits/2026-12-07-lexicon-slice-furniture.md`.
 - **The judged phrase.** A phrase is the longest contiguous 2–3 word run whose
   first or last word is a selected non-ambiguous term and every word is either a
   selected term or in `TOPIC_PHRASE_GLUE` (`allow*`, `feel*`, `know*`, `deal*`,
