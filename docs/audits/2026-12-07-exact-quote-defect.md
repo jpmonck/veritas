@@ -567,3 +567,38 @@ the same `burnt offering` query. No guard pays a new read.
   both trees, because a broad `shall` read has no `order` and the candidate cap
   truncates an arbitrary row set. Pre-existing, recorded here because it was
   measured during this pass.
+## A lexical cue can refuse a quotation (found 2026-12-08, not fixed)
+
+`quoteTopicPassage` refuses before it reads when `hasLexicalCue(question)`
+matches, because a word lookup's answer is the entry rather than a passage.
+That guard is right for `What does the bread of life mean?`, but it is a
+question-shape test, not a claim about the text, so it also refuses a
+quotation that merely contains a cue word.
+
+Measured on `a65eb6d`, one process per question:
+
+| question | `hasLexicalCue` | result |
+| --- | --- | --- |
+| `the word became flesh` | **true** (`word`) | `null`, `No passage text or word entry is available for this question.` |
+| `the Lord is my light` | false | Psalms 27:1 |
+| `faith without works is dead` | false | James 2:26 |
+
+John 1:14 reads `And the Word became flesh and dwelt among us, ...`, so the
+stored text prints the phrase the reader typed and the arm is not reached.
+
+Two probes in the same run are **correct** refusals and are recorded so nobody
+"fixes" them: `a soft answer turns away wrath` falls through because Proverbs
+15:1 prints `A gentle answer`, and `put on the whole armor of God` falls through
+because Ephesians 6:13 prints `the full armor of God`. A paraphrase is not a
+quotation, and the arm is built not to shorten one into a match.
+
+**Why this is not fixed here.** The narrow fix is to let an exact rare quote win
+over the lexical-cue refusal, since the arm's own run rule already refuses the
+lookup shapes: `What does the word Romans mean?` cannot start a run at `what`,
+and `the word prodigal mean` builds `the word prodigal`, which matches no row
+and falls through. But `hasLexicalCue` gates every lexicon route, and the
+`Laudem`/`G4514` class of defect is what happens when a lexicon gate is widened
+carelessly, so the change is not made unattended. The shape to try is: run the
+literal and pre-filter reads first, and let a ceiling-clearing exact match return
+before the cue refusal is applied -- never the reverse, and never by loosening
+`hasLexicalCue` itself.
