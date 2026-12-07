@@ -338,3 +338,232 @@ the 2026-12-07 note fix established; the arm makes no read for them because
 - **The arm is a literal reader, not a citation database.** It knows a phrase
   the corpus prints and nothing about who said it: `I am the vine` cannot tell
   the reader the words are Jesus'. The reply's own evidence rules still apply.
+
+## Punctuated quotations (fixed 2026-12-08)
+
+The section above recorded this as found-not-fixed: *"A quotation the stored
+text punctuates is not matched. … Folding punctuation would need a second SQL
+surface."* It did not. The comparison folds punctuation in JavaScript and the
+read is pre-filtered on the phrase's content words, which are the words a comma
+is not attached to.
+
+### The defect, re-measured on `5f60f6d`
+
+One process per question, `scripts/pastoral-retrieval-probe.ts`, before any
+change:
+
+| question | stored at | before |
+| --- | --- | --- |
+| `be still and know` | Psalms 46:10 — `Be still, and know that I am God; …` | `null`, `No passage text or word entry is available for this question.` |
+| `I am the way and the truth and the life` | John 14:6 — `I am the way, and the truth, and the life. …` | the eight `truth` verses |
+
+Row counts, `cached_translations` at `ui_language = 'en'`, `translation_style =
+'theological'`, `generation_mode = 'auto'`, Postgres `%phrase%` containment,
+measured 2026-12-08: `be still and know` **0**, `still and know` **0**,
+`be still` **7**, `i am the way and the truth and the life` **0**, and the
+content words `way`/`truth`/`life` together **1**. The comma is the whole cause:
+containment is literal and the corpus prints `Be still, and know`.
+
+### The fix: same arm, a broader window and a folded comparison
+
+`quoteTopicPassage` keeps its shape, its precedence (pastoral → lexical plan →
+story/event → **exact quote** → classifier/semantic → ranking), its candidate
+prefix/suffix rule and `TOPIC_QUOTE_RARITY_CEILING = 5`. Three things changed:
+
+1. **The literal read stays first, at the same limit.** The phrase exactly as
+   the reader typed it is read with `readStoredVerses(phrase, ceiling + 1)`, and
+   the rows are narrowed by the normalised comparison. Every quotation that
+   fires today is found here, so this pass cannot move a packet that already
+   worked. All seven audited quotations are byte-identical (table below).
+2. **Only a literal miss pays for a content pre-filter read.** When that read
+   returns nothing, the arm re-reads through `exactQuotePreFilter(phrase)` at
+   `TOPIC_QUOTE_PRE_FILTER_CAP = 40` rows and decides containment on the
+   normalised text. This is the comma case: the SQL query no longer has to
+   contain the punctuation.
+3. **The ceiling is applied after the JS filter, in both reads.** A phrase whose
+   normalised matches exceed 5 is still a topic and still falls through to the
+   next candidate prefix, exactly as before.
+
+`TOPIC_QUOTE_RARITY_CEILING` is unchanged at **5**. Its separation from guards
+4/5/6 (`find rest` 7, `holy spirit` 94, `burnt offering` 269) is the measured
+number the arm relies on, and it is re-pinned in
+`tests/services/exact-quote.test.ts`.
+
+### The pre-filter rule
+
+`exactQuotePreFilter(phrase)` drops the glue words and returns:
+
+- **the longest contiguous run of content words** when one is at least two words
+  long — `be still and know` → `be still`; `i am the good shepherd` →
+  `good shepherd`. This is a literal substring the corpus prints, and it is the
+  narrowest useful query;
+- **the content words together, ANDed**, when no two are adjacent —
+  `i am the way and the truth and the life` → `way`, `truth`, `life`. The verse
+  that prints the clause prints all three and no adjacent pair, so this is the
+  only window that finds it without reading the whole `way` corpus;
+- **nothing** when the phrase carries one content word (`i am the vine`), because
+  one content word is a topic, not a pre-filter. That phrase already finds John
+  15:5 literally.
+
+The **cap is 40**, and it is a cost bound rather than the rarity bound. Measured
+windows on 2026-12-08: `be still` **7**, `all evil` (from `money is the root of
+all evil`) **9**, `way truth` **17**, `lord shepherd` **35**, `way truth life`
+**1**. `be still` must be read whole (7 rows, and Psalms 46:10 is one of them),
+`all evil` is the widest window the two punctuated questions and the paraphrase
+control actually take (9), and 40 is the first round number above every measured
+window. The ceiling is still applied to the rows that survive normalisation, so a
+40-row window can (and does, for guard 6) refuse to fire.
+
+### The normalisation rule
+
+`normaliseQuoteText` lowercases, replaces **every run of non-alphanumeric
+characters with a single space**, and trims. `Be still, and know that I am God;`
+→ `be still and know that i am god`, which contains the question's
+`be still and know`. It folds case and punctuation and nothing else: no
+stemming, no synonyms, no edit distance, so a paraphrase is never turned into a
+match by the comparison.
+
+Containment is a **plain substring** on the normalised text — the same shape the
+SQL read uses — not a word-boundary test. That is deliberate and measured: the
+first version padded both sides with a space, and guard 6 moved, because
+`%burnt offering%` also returns plural `burnt offerings` rows and the
+word-boundary test cut the 269-row count behind guard 6 to **21**, letting the
+arm fire on three `1 Chronicles` verses. The filter may fold punctuation; it must
+not drop a row the read admitted for a reason the ceiling was never measured on.
+The ceiling, not the comparison, is what refuses a topic.
+
+### Precedence and cost
+
+The arm's position is unchanged and it remains a miss path. The five quotations
+are usually faster than the ranked path because the arm returns before the five
+theme reads (722–1,034 ms measured here). Guards 4-6 pay exactly the reads they
+paid before: the literal read returns `ceiling + 1` rows, is over the ceiling, and
+the arm moves on or gives up; the pre-filter is never reached. The one new cost
+is a phrase the corpus does not print at all (`money is the root of all evil`,
+`the truth shall set you free`): the literal miss is followed by one pre-filter
+read of at most 40 rows, which is what proves the miss.
+
+### Before/after, one process per question
+
+Both trees measured with `scripts/pastoral-retrieval-probe.ts "<question>" AIV`,
+one process per question: before on a `5f60f6d` worktree, after on the changed
+tree. `—` is a null reference; every row compares `reference`, `note`, passage
+sha, cross-reference count + sha and lexicon sha.
+
+| question | before | after | fields |
+| --- | --- | --- | --- |
+| `be still and know` | `null` (no text) | **Psalms 46:10**, `The passage is Psalms 46:10, which prints the words you quoted.` | changed (intended) |
+| `I am the way and the truth and the life` | eight `truth` verses (`John 18:37` …) | **John 14:6**, same note shape | changed (intended) |
+| `the Lord is my shepherd` | Psalms 23:1 | Psalms 23:1 | identical |
+| `love your enemies` | Matthew 5:44; Luke 6:27; Luke 6:35 | same | identical |
+| `I can do all things` | Philippians 4:13 | same | identical |
+| `God is not unjust` | Hebrews 6:10 | same | identical |
+| `money is the root of all evil` | `null` | `null` | identical |
+| `my marriage is falling apart` | eight curated marriage verses | same | identical (pastoral arm still first) |
+| `How can I find rest?` (guard 4) | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 | same | identical |
+| `the Holy Spirit` (guard 5) | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 | same | identical |
+| `burnt offering` (guard 6) | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 | same | identical |
+
+The two intended moves, field by field:
+
+| question | reference | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- | --- |
+| `be still and know` before | `null` | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `e3b0c44298fc1c14` |
+| `be still and know` after | Psalms 46:10 | `26eb936aae814671` | 6 / `2eee52be9e61fa3a` | `10f41d6509699183` |
+| `I am the way…` before | John 18:37; Acts 10:34; Jeremiah 26:15; 2 Timothy 2:18; John 1:14; Judges 9:15; Psalms 60:4; 1 John 2:21 | `07a2d44b2c2ae177` | 6 / `3910ed428985784e` | `5bf65d7fb0ccc9f5` |
+| `I am the way…` after | John 14:6 | `fad72809d90aecac` | 6 / `37e37b39163a3010` | `3e587bfd0b55a6d9` |
+
+The seven quotations the arm already served are byte-identical on all five
+fields, measured on both trees in the same session:
+
+| question | reference | passage sha |
+| --- | --- | --- |
+| `I am the bread of life` | John 6:35; John 6:48 | `acc9b38e0e14e3bf` |
+| `the lamb of God` | John 1:29; John 1:36 | `a5708be78c5c5679` |
+| `I am the light of the world` | John 8:12; John 9:5 | `88c5e5cb8ef82749` |
+| `I am the good shepherd` | John 10:11; John 10:14 | `ef59de282be38687` |
+| `I am the vine` | John 15:5 | `654f22efb91fba88` |
+| `my sheep hear my voice` | John 10:27 | `02a14899ed4b8df6` |
+| `the good shepherd` | John 10:11; John 10:14 | `ef59de282be38687` |
+
+One more paraphrase of my choosing — `the truth shall set you free` against the
+corpus's `the truth will set you free` — is not a quotation on either tree: the
+arm finds no row and the ranked path answers it (`These are the verses in
+Scripture that match for shall.`). Its packet oscillates between two eight-verse
+sets on **both** trees across repeated runs (before: `33930c65…`, `67a4cf73…`,
+`67a4cf73…`; after: `33930c65…`, `67a4cf73…`, `33930c65…`), which is
+pre-existing nondeterminism in a broad unordered `shall` read, not this change.
+
+### The ten ranking guards
+
+Byte-identical on every compared field (one process per question). Hashes are
+the after-run; the before-run matched for each. They are also the hashes the
+audit above recorded.
+
+| # | question | reference | passage sha | cross-refs | lexicon sha |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | `35e25d5acdf568b0` | 6 / `bd33f4301c887308` | `382d2ae4ae8e94cd` |
+| 2 | `I feel anxious all the time` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 | `c37ad3086ae95042` | 6 / `3d26b11bf2fe42b2` | `f59ebc856cd90bd2` |
+| 3 | `Tell me about Jesus` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` |
+| 4 | `How can I find rest?` | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 | `f6fc35524de00eb7` | 6 / `c3067b2b6c026516` | `6b6db39fdfb0ec72` |
+| 5 | `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 | `5fb8c6756c7f3f20` | 6 / `d5eb610ed65aa9ec` | `ea0c20ed14094e69` |
+| 6 | `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 | `c7d0584f181bbe01` | 6 / `c54064de52810a39` | `d9b6ba9a30f9b9ba` |
+| 7 | `What does dianoia mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `a93e8751c82bfb6f` |
+| 8 | `What does reshit mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `5de384529ec9a439` |
+| 9 | `What does hesed mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `562faf08395ee091` |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | John 1:14 | `f9b5787826f402fa` | 6 / `3e5f1e320c293199` | `3ba95c38cf26125f` |
+
+**Guards 4-6 and the pre-filter, explicitly.** Guard 4 has no phrase to read
+(`how` ends the run at position 0) and moves no read; asked bare, `find rest` is
+**7** literal rows. Guard 5 reads `the holy spirit` (90 rows, 6 fetched) and
+then `holy spirit` (**94**), both over the ceiling, so it never reaches its
+pre-filter (`holy spirit`, the same 94-row query). Guard 6 reads `burnt
+offering` (**269** literal rows, 6 fetched) and gives up; its pre-filter would be
+the same `burnt offering` query. No guard pays a new read.
+
+### Tests and gates
+
+- `tests/services/exact-quote.test.ts` grows 8 → 15: the normalisation rule, the
+  "folds punctuation but never a word" boundary (both paraphrases), the three
+  pre-filter shapes, and `TOPIC_QUOTE_PRE_FILTER_CAP = 40` pinned above every
+  measured window and far above the ceiling.
+- `tests/services/study-topic-passage.test.ts` grows 49 → 57: the two punctuated
+  quotations, `money is the root of all evil` (with a decoy row that prints the
+  pre-filter's `all evil` and is still refused), the `the truth shall set you
+  free` paraphrase, and the over-fire controls `the Lord is my shepherd`,
+  `love your enemies`, `I can do all things`, `God is not unjust`, plus
+  `burnt offering` with six stored rows of which three print the plural — the
+  regression test for the word-boundary experiment, which fails if containment is
+  tightened to a boundary test.
+- No existing test was changed or removed.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **4,978 tests in 334 files** (baseline 4,963 in 334; +15,
+  no new file).
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **An internal apostrophe still cannot be matched.** `quoteTokens` keeps it but
+  `readStoredVerses`' `safeLikeTerm` turns it into a space, and
+  `exactQuotePreFilter` returns nothing for a single-word content run, so
+  `God's love` reads `god s love` and finds no row. This is the same failure the
+  literal arm always had; the punctuation fix did not widen it, and fixing it
+  would mean changing the shared SQL term sanitiser.
+- **The pre-filter window can under-read a crowded AND.** It is capped at 40
+  rows and the read is unordered, so a quotation whose content words are all
+  separated by glue *and* whose combined query returns hundreds of rows can be
+  missed. It can only fall through to ranking; it cannot fire on a verse the
+  comparison did not confirm. `way`/`truth`/`life` is 1 row and `lord`/
+  `shepherd` is 35, so the measured cases are comfortably inside the window.
+- **Plain substring containment would credit a rare plural.** `burnt offerings`
+  contains `burnt offering`; the ceiling is what keeps that from firing (269
+  rows). A phrase that prints once in the singular and once in the plural would
+  be served with the plural verse as well. Not observed in the measured
+  quotations, and the alternative (a word-boundary test) is measured to move
+  guard 6.
+- **`the truth shall set you free`'s ranked packet is nondeterministic**, on
+  both trees, because a broad `shall` read has no `order` and the candidate cap
+  truncates an arbitrary row set. Pre-existing, recorded here because it was
+  measured during this pass.

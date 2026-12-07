@@ -12,8 +12,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  TOPIC_QUOTE_PRE_FILTER_CAP,
   TOPIC_QUOTE_RARITY_CEILING,
   exactQuotePhrases,
+  exactQuotePreFilter,
+  normaliseQuoteText,
 } from '@/lib/services/study-context'
 
 describe('a question is read as a quoted phrase', () => {
@@ -119,5 +122,95 @@ describe('the rarity ceiling separates a quotation from a topic', () => {
     expect(exactQuotePhrases('the Holy Spirit')[0]).toBe('the holy spirit')
     expect(exactQuotePhrases('burnt offering')[0]).toBe('burnt offering')
     expect(exactQuotePhrases('the vine')).toEqual([])
+  })
+})
+
+/**
+ * A quotation the corpus punctuates is read through a second window.
+ *
+ * `Be still, and know that I am God` and `I am the way, and the truth, and the
+ * life` were the two misses recorded in the 2026-12-07 audit: the read is
+ * literal, so the comma made the phrase match nothing. The comparison folds
+ * punctuation only, and the pre-filter is the same literal read narrowed to the
+ * phrase's content words, because glue words are where the comma sits.
+ */
+describe('a quotation is compared with punctuation folded', () => {
+  it('lowercases and folds every run of punctuation to one space', () => {
+    expect(normaliseQuoteText('Be still, and know that I am God; ...')).toBe(
+      'be still and know that i am god',
+    )
+    expect(normaliseQuoteText('I am the way, and the truth, and the life.')).toBe(
+      'i am the way and the truth and the life',
+    )
+    expect(normaliseQuoteText("  God's  love—it never fails!  ")).toBe(
+      'god s love it never fails',
+    )
+  })
+
+  it('folds case and punctuation but never a word', () => {
+    // The comparison has no stemmer and no synonym map, so a paraphrase stays
+    // a paraphrase: it must fall through to ranking, not be forced onto a
+    // nearby verse.
+    expect(normaliseQuoteText('the truth will set you free')).not.toBe(
+      normaliseQuoteText('the truth shall set you free'),
+    )
+    expect(normaliseQuoteText('the love of money is a root of all kinds of evil')).not.toContain(
+      normaliseQuoteText('money is the root of all evil'),
+    )
+  })
+})
+
+describe('the punctuated pre-filter reads the content words only', () => {
+  it('reads the longest content run when two content words are adjacent', () => {
+    // The commas sit on the glue words, so `be still` survives whole.
+    expect(exactQuotePreFilter('be still and know')).toBe('be still')
+    expect(exactQuotePreFilter('i am the good shepherd')).toBe('good shepherd')
+  })
+
+  it('ands the content words when no two are adjacent', () => {
+    // `way`, `truth` and `life` are each separated by `and the`, so no literal
+    // two-word run exists; the verse that quotes the clause prints all three.
+    expect(exactQuotePreFilter('i am the way and the truth and the life')).toEqual([
+      'way',
+      'truth',
+      'life',
+    ])
+    expect(exactQuotePreFilter('i am the bread of life')).toEqual(['bread', 'life'])
+  })
+
+  it('refuses to pre-filter on a single content word', () => {
+    // One content word is a topic, not a quotation's pre-filter, and this
+    // phrase already finds John 15:5 literally.
+    expect(exactQuotePreFilter('i am the vine')).toBeNull()
+  })
+})
+
+/**
+ * The pre-filter window is a cost bound, not the rarity bound. It must be wide
+ * enough to hold every measured pre-filter whole — `be still` is 7 rows and
+ * must be readable so Psalms 46:10 is seen — while the ceiling of 5 is applied
+ * afterwards to the rows that survive normalisation.
+ */
+describe('the pre-filter window is above every measured query', () => {
+  const measuredWindows: Array<[query: string, rows: number]> = [
+    ['be still', 7],
+    ['all evil', 9],
+    ['way truth', 17],
+    ['lord shepherd', 35],
+    ['way truth life', 1],
+  ]
+
+  it('is 40, so every measured pre-filter is read whole', () => {
+    expect(TOPIC_QUOTE_PRE_FILTER_CAP).toBe(40)
+    for (const [query, rows] of measuredWindows) {
+      expect(rows, `${query} must fit the window`).toBeLessThanOrEqual(
+        TOPIC_QUOTE_PRE_FILTER_CAP,
+      )
+    }
+  })
+
+  it('is not the rarity bound', () => {
+    expect(TOPIC_QUOTE_PRE_FILTER_CAP).toBeGreaterThan(TOPIC_QUOTE_RARITY_CEILING)
+    expect(TOPIC_QUOTE_RARITY_CEILING).toBe(5)
   })
 })

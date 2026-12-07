@@ -1042,3 +1042,159 @@ describe('a verbatim quotation serves the verse that prints it', () => {
     expect(state.getVerseCalls).toEqual([{ reference: 'John 6:35', version: 'ESV' }])
   })
 })
+
+/**
+ * The 2026-12-07 audit recorded two quotations the arm still missed, both
+ * because the stored text punctuates them: `Be still, and know that I am God`
+ * and `I am the way, and the truth, and the life`. The read is literal, so the
+ * comma made the phrase match nothing. The arm now folds punctuation in the
+ * comparison and pre-filters on the phrase's content words, which are the words
+ * the comma is not attached to.
+ */
+describe('a quotation the stored text punctuates', () => {
+  it('serves Psalms 46:10 for “be still and know” rather than nothing', async () => {
+    state.verses = [
+      VERSE(
+        'Psalms 46:10',
+        '"Be still, and know that I am God; I will be exalted among the nations, I will be exalted in the earth!"',
+      ),
+      VERSE('Psalms 37:7', 'Be still before the LORD and wait patiently for him.'),
+      VERSE(
+        'Isaiah 18:4',
+        'For thus the LORD said to me, "I will quietly look out from my dwelling, and I will be still."',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('be still and know', 'AIV', '', { mode: 'study' })
+
+    // `be still` pre-filters the three rows; only this one prints the whole
+    // comma-free phrase, and `be still` alone is a topic (7 stored rows).
+    expect(packet.passage?.reference).toBe('Psalms 46:10')
+    expect(packet.note).toBe('The passage is Psalms 46:10, which prints the words you quoted.')
+  })
+
+  it('serves John 14:6 for “I am the way and the truth and the life”', async () => {
+    // Every content word is separated by `and the`, so there is no literal
+    // two-word run to pre-filter on; the AND of `way`, `truth` and `life` is
+    // the window, and the full comma-free phrase is the test.
+    state.verses = [
+      VERSE(
+        'John 14:6',
+        'Jesus said to him, "I am the way, and the truth, and the life. No one comes to the Father except through me."',
+      ),
+      VERSE(
+        'John 18:37',
+        'Then Pilate said to him, "So you are a king?" Jesus answered, "For this purpose I have come into the world, to bear witness to the truth."',
+      ),
+      VERSE(
+        '1 John 2:21',
+        'I write to you, not because you do not know the truth, but because you know it, and because no lie is of the truth.',
+      ),
+    ]
+
+    const packet = await buildStudyPacket('I am the way and the truth and the life', 'AIV', '', {
+      mode: 'study',
+    })
+
+    expect(packet.passage?.reference).toBe('John 14:6')
+    expect(packet.note).toBe('The passage is John 14:6, which prints the words you quoted.')
+  })
+
+  it('does not turn a paraphrase into a quotation', async () => {
+    // The corpus prints `the love of money is a root of all kinds of evils`,
+    // so the reader's wording is contained by no row and the arm must fall
+    // through. `all evil` is the widest content run in the question, and a
+    // decoy row that prints it still does not print the reader's sentence.
+    state.verses = [
+      VERSE(
+        '1 Timothy 6:10',
+        'For the love of money is a root of all kinds of evils. It is through this craving that some have wandered away from the faith.',
+      ),
+      // A decoy, not corpus text: it prints the pre-filter's `all evil` and
+      // must still be refused when the whole phrase is compared.
+      VERSE('Proverbs 1:19', 'Greed is the root of all evil.'),
+    ]
+
+    const packet = await buildStudyPacket('money is the root of all evil', 'AIV', '', {
+      mode: 'study',
+    })
+
+    expect(packet.note).not.toContain('words you quoted')
+  })
+
+  it('keeps “the truth shall set you free” on the ranked path', async () => {
+    state.verses = [
+      VERSE('John 8:32', 'And you will know the truth, and the truth will set you free.'),
+    ]
+
+    const packet = await buildStudyPacket('the truth shall set you free', 'AIV', '', {
+      mode: 'study',
+    })
+
+    expect(packet.note).not.toContain('words you quoted')
+  })
+})
+
+/**
+ * The over-fire controls, pinned as packet tests because the JS comparison is
+ * where a broader read could turn a topic into a false quotation.
+ */
+describe('the punctuated comparison does not over-fire', () => {
+  it('still serves Psalms 23:1 for “the Lord is my shepherd”', async () => {
+    state.verses = [
+      VERSE('Psalms 23:1', 'The LORD is my shepherd; I shall not want.'),
+      VERSE('John 10:11', 'I am the good shepherd. The good shepherd lays down his life for the sheep.'),
+    ]
+
+    const packet = await buildStudyPacket('the Lord is my shepherd', 'AIV', '', { mode: 'study' })
+
+    expect(packet.passage?.reference).toBe('Psalms 23:1')
+    expect(packet.note).toBe('The passage is Psalms 23:1, which prints the words you quoted.')
+  })
+
+  it('still serves the three rows that print “love your enemies”', async () => {
+    state.verses = [
+      VERSE('Matthew 5:44', 'But I say to you, love your enemies and pray for those who persecute you.'),
+      VERSE('Luke 6:27', 'But I say to you who hear, love your enemies, do good to those who hate you.'),
+      VERSE('Luke 6:35', 'But love your enemies, and do good, and lend, expecting nothing in return.'),
+      VERSE('Proverbs 25:21', 'If your enemy is hungry, give him bread to eat.'),
+    ]
+
+    const packet = await buildStudyPacket('love your enemies', 'AIV', '', { mode: 'study' })
+
+    expect(packet.passage?.reference).toBe('Matthew 5:44; Luke 6:27; Luke 6:35')
+  })
+
+  it('still serves Philippians 4:13 and Hebrews 6:10', async () => {
+    state.verses = [
+      VERSE('Philippians 4:13', 'I can do all things through him who strengthens me.'),
+      VERSE('Hebrews 6:10', 'For God is not unjust so as to overlook your work and the love you have shown.'),
+    ]
+
+    const allThings = await buildStudyPacket('I can do all things', 'AIV', '', { mode: 'study' })
+    expect(allThings.passage?.reference).toBe('Philippians 4:13')
+
+    const unjust = await buildStudyPacket('God is not unjust', 'AIV', '', { mode: 'study' })
+    expect(unjust.passage?.reference).toBe('Hebrews 6:10')
+  })
+
+  it('leaves “burnt offering” a topic even though the corpus prints the plural', async () => {
+    // Six stored rows print `burnt offering` or `burnt offerings`; only three
+    // print the exact singular at a word boundary. A word-boundary comparison
+    // would cut the count to three and fire the arm, so containment is the
+    // same plain substring the SQL read uses and the ceiling still refuses it.
+    state.verses = [
+      VERSE('Exodus 29:42', 'It shall be a regular burnt offering throughout your generations.'),
+      VERSE('Leviticus 1:3', 'If his offering is a burnt offering from the herd, he shall offer a male without blemish.'),
+      VERSE('1 Samuel 13:9', 'Bring near to me the burnt offering and the peace offerings.'),
+      VERSE('1 Chronicles 16:40', 'To offer up burnt offerings to the LORD upon the altar of burnt offering continually.'),
+      VERSE('1 Chronicles 21:26', 'And David built there an altar to the LORD, and offered up burnt offerings and peace offerings.'),
+      VERSE('Numbers 29:13', 'You shall offer a burnt offering, a food offering, with a pleasing aroma to the LORD.'),
+    ]
+
+    const packet = await buildStudyPacket('burnt offering', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).not.toContain('words you quoted')
+    expect(packet.passage?.reference.split('; ')).toHaveLength(6)
+  })
+})
