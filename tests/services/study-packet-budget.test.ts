@@ -201,7 +201,8 @@ describe('a named chapter is read once through the memoised document', () => {
     expect(mocks.getVerse).not.toHaveBeenCalledWith('John 1', expect.anything())
   })
 
-  it('still serves the chapter from the verse chain when the document read fails', async () => {    mocks.getChapter.mockResolvedValue(null)
+  it('still serves the chapter from the verse chain when the document read fails', async () => {
+    mocks.getChapter.mockResolvedValue(null)
     mocks.getChapterLexicon.mockResolvedValue(CHAPTER_LEXICON)
 
     const packet = await buildStudyPacket('John 1', 'KJV')
@@ -212,6 +213,7 @@ describe('a named chapter is read once through the memoised document', () => {
     // A chapter that arrived by the fallback is not a missing chapter.
     expect(packet.note).not.toContain('could not be loaded')
   })
+
   it('names a verse the reader service could not supply instead of printing the chapter short', async () => {
     mocks.getChapterRead.mockResolvedValue({
       verses: [

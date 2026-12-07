@@ -1082,7 +1082,8 @@ the fifth mode and the only one whose answer is a table; see
   measured turn makes two to four model calls. The tools and their sources are
   `search_scripture` → `cached_translations` (the stored AIV English
   renderings), `read_passage` → `BibleDataService.getChapter`/`getVerse` in the
-  reader's edition, `find_cross_references` → `cross_references`,
+  reader's edition (a whole AIV chapter now reads from the stored corpus — see
+  below), `find_cross_references` → `cross_references`,
   `lookup_word` → `greek_words`/`hebrew_words`/`aramaic_words` (through the
   packet builder's own matcher, not `cached_translations`) and
   `search_church_writers` → `historical_texts`. Tool results are the only
@@ -1107,6 +1108,48 @@ the fifth mode and the only one whose answer is a table; see
   group, `study` is the close reading (passage, words, cross-references),
   `prepare` is the preaching/teaching scaffold, and `language` is the word
   entry.
+
+### A named chapter in AIV is read from the stored corpus
+
+AIV has no public-domain document and no provider (the translation route is the
+writer, not a read path), so a whole chapter in AIV used to have no read at all:
+the public-domain map has no AIV id and `fetchAivVerse` refuses a reference
+without a `:`. *What does Genesis 1 say?*, *Walk me through Genesis 1* and *What
+happens in John 14?* therefore returned no passage, and general mode's
+`read_passage` answered the same miss.
+
+There is exactly **one** AIV chapter assembler in this repo, and it is the
+reader page's: `buildChapterPassage` in `lib/services/chapter-passage.ts`
+(`loadChapterPassage` cached, `loadChapterPassageUncached` for callers with no
+Next request context). `BibleDataService.getChapterRead` delegates to it and
+converts `ChapterPassage` to the chapter shape once at the boundary; do not
+write a second assembler. Reuse of that service is what keeps a chapter in Ask
+and the same chapter on `/read/<book>/<chapter>` from disagreeing about which
+verses are missing, duplicated or withheld.
+
+Two contracts, and neither lies:
+
+- **`getChapter`** keeps its bare `Array<{ verse, text }>` contract and answers
+  a chapter only when nothing is missing and nothing is a repeated rendering. A
+  verse list has no place to say "verse 68 is absent", and its callers print it
+  as the chapter, so a short list would be the silent truncation this repo
+  forbids.
+- **`getChapterRead`** returns `{ verses, missing, duplicates }` so
+  `buildStudyPacket` can serve the chapter and name the gap in the packet
+  `note`. A cache that could not be read (`aivStatus` `read-failed` /
+  `unconfigured`) is **not** a gap: both methods return `null`, because saying
+  the text does not exist when the store could not be read is a false claim.
+
+Measured over all 1,189 chapters through the reader service on 2026-12-07:
+1,186 complete, 1 with a withheld verse (Nehemiah 7:68), 1 with a verse never
+stored (Romans 16:26-27), 1 with a duplicate rendering (2 Corinthians 13:13 is
+verse 12's text), 0 threw. A duplicate is named as a duplicate, never as a
+missing verse. A chapter shortened by `CHAPTER_TEXT_CAP` keeps its existing
+"was shortened to fit this reply" sentence and reports no gap.
+
+AIV is the only edition this path assembles. Every other edition keeps its own
+provider, and nothing here ever relabels one edition's text as another.
+Evidence: `docs/audits/2026-12-07-aiv-chapter-reads.md`.
 
 The migration that admitted the fourth mode is
 `supabase/migrations/20261130120000_general_chat_mode.sql`. The live constraint
