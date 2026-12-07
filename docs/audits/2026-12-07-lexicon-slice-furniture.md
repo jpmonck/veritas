@@ -196,3 +196,16 @@ Gates, measured after the change:
 
 No database row was written, no route or URL moved, and the sitemap is
 unchanged.
+
+### Dated correction, 2026-12-07: the code change landed under another commit's message
+
+The `lib/services/study-context.ts` change and the four tests are in
+`06cd3ed`, whose subject is "Delete the unmounted cross-reference graph" — the
+coordinator deleted an unrelated dead component with `git add -A` while this
+work was uncommitted, and swept the two-file change into it. `ce88704` carries
+only this audit, the `AGENTS.md` invariant and the `OPEN_TASKS` entry, so its
+message describes a change its diff does not contain. Nothing is lost and the
+code in `06cd3ed` is exactly what is measured above, but a bisect on
+`lib/services/study-context.ts` should read that commit's diff rather than its
+subject line. The history was not rewritten because it is already on
+`origin/main`; this note is the record.
