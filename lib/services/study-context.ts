@@ -280,6 +280,70 @@ const TOPIC_AMBIGUOUS_WORDS = new Set([
 ])
 
 /**
+ * Words that name the answer the reader asked for rather than its subject.
+ *
+ * The 2026-12-06 defect: `Help me prepare a short sermon on the prodigal son.`
+ * planned `["prodigal", "short"]`, `prodigal` matched no stored row (Luke 15
+ * never prints the word), and the packet anchored on the adjective — eight
+ * verses about shortness for a sermon on the parable. The mode already says the
+ * output is a sermon; the word `sermon` says nothing about what it is about.
+ *
+ * These nouns are furniture only in a question that asks for one of them, which
+ * `TOPIC_REQUEST_VERBS` detects. A subject lookup keeps the word: "What does
+ * the Bible say about sermons in Acts?" is a question about sermons, and the
+ * corpus prints neither `sermon` nor `sermons`, so the packet it already
+ * answers with (`acts`) is unchanged. `meditation`, `teaching`, `preaching`,
+ * `article` and `message` are deliberately absent — the corpus answers them
+ * (8, 97, 13, 27 and 22 rows on 2026-12-07) and they are subjects a reader can
+ * ask about. `sermon` and `study` also sit in `STOP_WORDS`, which is the
+ * lexical path's list; they are repeated here because this list is the
+ * right-hand marker for the shape adjectives below, and the class then reads in
+ * one place.
+ */
+const TOPIC_REQUEST_ARTIFACTS = new Set([
+  'sermon', 'sermons', 'study', 'studies', 'talk', 'talks',
+  'lesson', 'lessons', 'devotional', 'devotionals', 'homily', 'homilies',
+  'outline', 'outlines', 'summary', 'summaries', 'overview', 'overviews',
+  'introduction', 'introductions', 'explanation', 'explanations',
+  'reflection', 'reflections', 'discussion', 'discussions', 'word', 'words',
+])
+
+/**
+ * Adjectives that describe the requested answer's shape, not its subject.
+ *
+ * A shape word is furniture only when it directly modifies a request artefact:
+ * `a short sermon` and `a brief reflection` drop it. `Why is life short?`,
+ * `What does the Bible say about long life?` and `a short temper` keep it,
+ * because there it describes a subject the corpus prints. That adjacency is the
+ * measured distinction, not taste: `long` matches 881 stored rows, `short` 33
+ * and `brief` 8, so a blanket stop list would take a real question with it; and
+ * `Why are sermons so short?` keeps both words because the adjective stands at
+ * the end, where it is the predicated subject rather than a modifier.
+ */
+const TOPIC_ANSWER_SHAPE_WORDS = new Set([
+  'short', 'brief', 'quick', 'concise', 'detailed', 'simple', 'basic',
+  'thorough', 'long',
+])
+
+/**
+ * The verbs that make a question a request for an artefact (`prepare`, `write`,
+ * `give me`, `help me`). They gate the two lists above; a question without one
+ * keeps every word, so a lookup of sermons, studies or shortness is untouched.
+ */
+const TOPIC_REQUEST_VERBS = new Set([
+  'prepare', 'prepares', 'preparing', 'prepared',
+  'write', 'writes', 'writing', 'written', 'wrote',
+  'draft', 'drafts', 'drafting', 'drafted',
+  'give', 'gives', 'giving', 'gave', 'given',
+  'make', 'makes', 'making', 'made',
+  'create', 'creates', 'creating', 'created',
+  'build', 'builds', 'building', 'built',
+  'plan', 'plans', 'planning', 'planned',
+  'develop', 'develops', 'developing', 'developed',
+  'help', 'helps', 'helping', 'helped',
+])
+
+/**
  * The one Supabase client this module reads the corpus through.
  *
  * `searchLexicon`, `lookupNamedTerms`, `loadCrossReferences` and
@@ -1733,8 +1797,25 @@ const TOPIC_FOLDS: Record<string, string> = {
 
 /** The subject words of a topic question, in question order, de-duplicated. */
 function topicRetrievalTerms(question: string): string[] {
-  const words = topicWords(question).map(normaliseTopicWord).filter(isTopicTerm)
-  return [...new Set(words)]
+  const words = topicWords(question).map(normaliseTopicWord)
+  // A question "asks for an artefact" when it names one and carries a request
+  // verb. Only then is the bare noun furniture; a lookup ("what does the Bible
+  // say about sermons in Acts?") keeps its subject. The shape adjective is
+  // furniture whenever it modifies an artefact noun, because the noun phrase
+  // itself (`a short sermon`) names the deliverable in either shape.
+  const asksForArtefact =
+    words.some((word) => TOPIC_REQUEST_ARTIFACTS.has(word)) &&
+    words.some((word) => TOPIC_REQUEST_VERBS.has(word))
+  const furniture = (word: string, index: number): boolean => {
+    if (TOPIC_ANSWER_SHAPE_WORDS.has(word) && TOPIC_REQUEST_ARTIFACTS.has(words[index + 1] ?? ''))
+      return true
+    if (!asksForArtefact) return false
+    return TOPIC_REQUEST_ARTIFACTS.has(word) || TOPIC_REQUEST_VERBS.has(word)
+  }
+  const terms = words.filter(
+    (word, index) => isTopicTerm(word) && !furniture(word, index),
+  )
+  return [...new Set(terms)]
 }
 
 /**

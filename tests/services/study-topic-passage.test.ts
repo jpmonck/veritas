@@ -303,6 +303,63 @@ describe('a light word cannot be the subject', () => {
 })
 
 /**
+ * The 2026-12-06 defect: `Help me prepare a short sermon on the prodigal son.`
+ * planned `["prodigal", "short"]`; `prodigal` matches no stored row, so the
+ * packet anchored on the adjective `short` and packed eight verses about
+ * shortness. These assertions fail on 731e1b1 (the first returns
+ * `["prodigal", "short"]`) and pass after the request-furniture class.
+ */
+describe('a request for an artefact does not make its shape the subject', () => {
+  it('drops the shape word and the artefact from a request', () => {
+    expect(topicQueries('Help me prepare a short sermon on the prodigal son.')).toEqual(['prodigal'])
+    expect(topicQueries('Write a brief reflection on suffering.')).toEqual(['suffering'])
+    expect(topicQueries('Give me a quick overview of Job.')).toEqual([])
+    expect(topicQueries('Give me a simple explanation of the Trinity.')).toEqual(['trinity'])
+  })
+
+  it('keeps the shape word when it describes a subject the corpus prints', () => {
+    // A blanket stop list on the adjectives would fail all of these: `long`
+    // alone matches 881 stored rows, so the sense is the adjacency, not the word.
+    expect(topicQueries('Why is life short?')).toEqual(['short'])
+    expect(topicQueries('What does the Bible say about long life?')).toEqual(['long'])
+    expect(topicQueries('What does the Bible say about a short temper?')).toEqual([
+      'short temper',
+      'temper',
+      'short',
+    ])
+    // The same word, twice: modifying the requested sermon it is furniture,
+    // modifying the subject `life` it is the subject.
+    expect(topicQueries('Give me a long sermon on long life.')).toEqual(['long'])
+  })
+
+  it('keeps an artefact noun that is the subject of a lookup', () => {
+    // Not request-shaped, so the plan is byte-identical to the pre-fix one even
+    // though the corpus prints neither `sermon` nor `sermons`.
+    expect(topicQueries('What does the Bible say about sermons in Acts?')).toEqual([
+      'sermons',
+      'acts',
+    ])
+    expect(topicQueries('What lessons can we learn from Job?')).toEqual(['lessons', 'learn'])
+    expect(topicQueries('What does the Bible say about teaching?')).toEqual(['teaching'])
+    expect(topicQueries('What does the Bible say about meditation?')).toEqual(['meditation'])
+  })
+
+  it('packs no passage on the adjective for the reported question', async () => {
+    // Seeded with verses that print the adjective: on 731e1b1 the packet is
+    // `Job 14:1` under the note `... that match for short`.
+    state.verses = [
+      VERSE('Job 14:1', 'Man who is born of a woman is few of days and full of trouble; his life is short.'),
+      VERSE('Acts 26:29', 'I would to God that both short and long might become such as I am.'),
+    ]
+    const packet = await buildStudyPacket('Help me prepare a short sermon on the prodigal son.', 'ESV', '', {
+      mode: 'prepare',
+    })
+    expect(packet.passage).toBeNull()
+    expect(packet.note).not.toContain('short')
+  })
+})
+
+/**
  * The 2026-12-02 ranking defect: on a normative question the stored verses that
  * only report a prayer ("I have heard your prayer") tied with, and outranked,
  * the verses that teach about it, because the score was dominated by the query
