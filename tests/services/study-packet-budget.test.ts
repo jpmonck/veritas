@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getVerse: vi.fn(),
   getOriginalLanguageData: vi.fn(),
   getChapter: vi.fn(),
+  getChapterRead: vi.fn(),
   getChapterLexicon: vi.fn(),
 }))
 
@@ -34,6 +35,8 @@ vi.mock('@/lib/services/bible-data-service', async (importOriginal) => {
       getVerse = (...args: unknown[]) => mocks.getVerse(...args)
       getOriginalLanguageData = (...args: unknown[]) => mocks.getOriginalLanguageData(...args)
       getChapter = (...args: unknown[]) => mocks.getChapter(...args)
+      // The packet asks for a chapter with the reader service's gap record.
+      getChapterRead = (...args: unknown[]) => mocks.getChapterRead(...args)
     },
   }
 })
@@ -107,17 +110,28 @@ const FULL_LOAD: NamedLoad = {
   failed: [],
   omitted: [],
   shortened: null,
+  gaps: [],
 }
 
 beforeEach(() => {
   mocks.getVerse.mockReset()
   mocks.getOriginalLanguageData.mockReset()
   mocks.getChapter.mockReset()
+  mocks.getChapterRead.mockReset()
   mocks.getChapterLexicon.mockReset()
   state.crossReferenceRows = []
   // Default: the memoised chapter document did not answer, so the packet keeps
   // the verse-by-verse chain these tests were written against.
   mocks.getChapter.mockResolvedValue(null)
+  // The gap record follows the same document unless a test overrides it.
+  mocks.getChapterRead.mockImplementation(
+    async (reference: string, version?: string) => {
+      const verses = (await mocks.getChapter(reference, version)) as
+        | Array<{ verse: number; text: string }>
+        | null
+      return verses && verses.length > 0 ? { verses, missing: [], duplicates: [] } : null
+    },
+  )
   mocks.getOriginalLanguageData.mockResolvedValue([])
   mocks.getVerse.mockResolvedValue({
     reference: 'John 1',
@@ -187,8 +201,7 @@ describe('a named chapter is read once through the memoised document', () => {
     expect(mocks.getVerse).not.toHaveBeenCalledWith('John 1', expect.anything())
   })
 
-  it('still serves the chapter from the verse chain when the document read fails', async () => {
-    mocks.getChapter.mockResolvedValue(null)
+  it('still serves the chapter from the verse chain when the document read fails', async () => {    mocks.getChapter.mockResolvedValue(null)
     mocks.getChapterLexicon.mockResolvedValue(CHAPTER_LEXICON)
 
     const packet = await buildStudyPacket('John 1', 'KJV')
@@ -199,6 +212,30 @@ describe('a named chapter is read once through the memoised document', () => {
     // A chapter that arrived by the fallback is not a missing chapter.
     expect(packet.note).not.toContain('could not be loaded')
   })
+  it('names a verse the reader service could not supply instead of printing the chapter short', async () => {
+    mocks.getChapterRead.mockResolvedValue({
+      verses: [
+        { verse: 1, text: 'I commend to you our sister Phoebe.' },
+        { verse: 25, text: 'Now to him who is able to establish you.' },
+      ],
+      missing: [26, 27],
+      duplicates: [],
+    })
+    mocks.getChapterLexicon.mockResolvedValue(CHAPTER_LEXICON)
+
+    const packet = await buildStudyPacket('Romans 16', 'AIV')
+
+    expect(packet.passage?.reference).toBe('Romans 16')
+    expect(packet.passage?.text).toContain('Romans 16:1 I commend')
+    expect(packet.passage?.text).not.toContain('Romans 16:26')
+    // The packet stops claiming the chapter is whole and names what is absent.
+    expect(packet.note).toContain('The passage is the stored text of Romans 16.')
+    expect(packet.note).not.toContain('full text')
+    expect(packet.note).toContain(
+      'The stored AIV text does not include Romans 16:26 and Romans 16:27, so those verses are not printed here.',
+    )
+  })
+
   it('stops a hung chapter document at the passage ceiling and says the chapter is missing', async () => {
     vi.useFakeTimers()
     mocks.getChapter.mockReturnValue(new Promise(() => {}))

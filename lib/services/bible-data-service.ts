@@ -224,6 +224,25 @@ export function isResolvableVerseReference(reference: unknown): boolean {
   return count !== null && endVerse <= count
 }
 
+/**
+ * One chapter's stored AIV text, with the verses that chapter cannot print.
+ *
+ * `missing` and `duplicates` are the reader page's own concepts, carried here
+ * rather than recomputed: `missing` is a display verse with no servable stored
+ * row, `duplicates` is a verse whose stored row repeats another verse's
+ * rendering (the corpus holds one rendering for a pair the source prints as
+ * one verse). A caller that can say what is absent uses this; `getChapter`
+ * keeps its bare array.
+ */
+export interface ChapterRead {
+  /** The verses this chapter can print, in ascending display order. */
+  verses: Array<{ verse: number; text: string }>
+  /** Display verses with no servable stored text. */
+  missing: number[]
+  /** Display verses whose stored rendering repeats an earlier verse's. */
+  duplicates: Array<{ verse: number; sameAs: number }>
+}
+
 /* -------------------------------------------------------------------------- */
 /* Cross-reference persistence                                                */
 /* -------------------------------------------------------------------------- */
@@ -1163,9 +1182,10 @@ export class BibleDataService {
    * and keeps the path it had: the chapter fetcher reads one chapter, and
    * silently returning the first of a range would be worse than the request.
    *
-   * Editions with no helloao document (ESV, VUL, the licensed editions and
-   * AIV) return `null` without a request, so their callers keep the chain
-   * they already use.
+   * Editions with no helloao document (ESV, VUL, the licensed editions) return
+   * `null` without a request, so their callers keep the chain they already
+   * use. AIV is the exception: it has no provider at all, and its chapter is
+   * read from the stored corpus by `getChapterRead` below.
    */
   async getChapter(
     reference: string,
@@ -1179,6 +1199,21 @@ export class BibleDataService {
       !/[–—-]/.test(reference)
     if (!singleChapter) return null
 
+    // AIV has no public-domain document and no provider (the translation route
+    // is the writer, not a read path), so a whole chapter used to have no read
+    // at all: the public-domain map has no AIV id and `fetchAivVerse` refuses a
+    // reference without a `:`.
+    if (normalizedVersion === 'AIV') {
+      const read = await this.getChapterRead(reference, normalizedVersion)
+      // A bare verse list cannot report a gap, and printing 30 of Genesis 1's
+      // 31 verses under this return shape would read as the whole chapter. The
+      // chapter is served whole or not at all; `getChapterRead` is the caller
+      // that can name what is absent.
+      return read && read.missing.length === 0 && read.duplicates.length === 0
+        ? read.verses
+        : null
+    }
+
     // NASB and CSB are served from the WEB document; every other code is its
     // own public-domain edition. The map is the authority, so the Latin
     // Vulgate (deliberately absent from it) keeps `lib/services/vulgate.ts`.
@@ -1191,6 +1226,84 @@ export class BibleDataService {
 
     const verses = await fetchPublicDomainChapter(reference, publicDomainCode)
     return verses && verses.length > 0 ? verses : null
+  }
+
+  /**
+   * One whole chapter, with the verses this read could not print.
+   *
+   * A chapter has exactly one assembler in this repo: `buildChapterPassage` in
+   * `lib/services/chapter-passage.ts`, the reader page's own path. It versifies
+   * the stored source into English numbering, reads the cached AIV renderings
+   * for the verses that edition prints, and names the edition's omitted slots
+   * (`omittedVerseNumbers`) and the rows that repeat another verse's rendering
+   * (`sharedVerseAivDuplicates`). This method delegates to it rather than
+   * assembling a second time, so a chapter in Ask and the same chapter on
+   * `/read/<book>/<chapter>` cannot disagree about which verses are missing,
+   * duplicated or withheld.
+   *
+   * Building that payload needs the source occurrence read, so this costs the
+   * reader page's own 2–3 PostgREST requests (measured 2026-12-07: Genesis 1
+   * 439 ms / 2 requests, John 14 202 ms / 3, Psalms 119 745 ms / 3, warm
+   * process). It is not a provider round and never a model call — every byte is
+   * stored text — and it is bounded by the chapter, at most 176 display
+   * verses. The uncached function is called on purpose: the cached wrapper
+   * needs a Next request context, and this method is also reached from scripts
+   * and tests that have none.
+   *
+   * AIV is the only edition this method can assemble: the reader service is
+   * AIV-only by construction (it reads `cached_translations` at
+   * `translation_style = 'theological'`, `generation_mode = 'auto'`). Every
+   * other edition keeps `getChapter`, which answers from its own provider or
+   * returns `null`; nothing here ever relabels one edition's text as another.
+   */
+  async getChapterRead(reference: string, version: string = 'ESV'): Promise<ChapterRead | null> {
+    const normalizedVersion = version.toUpperCase()
+    if (normalizedVersion !== 'AIV') {
+      const verses = await this.getChapter(reference, normalizedVersion)
+      return verses && verses.length > 0 ? { verses, missing: [], duplicates: [] } : null
+    }
+
+    const match = /^(.*\S)\s+(\d{1,3})\s*$/.exec(reference.trim())
+    if (!match) return null
+    const bookKey = canonicalBookKey(match[1] ?? '')
+    const { BIBLE_BOOKS } = await import('@/lib/constants/books')
+    const book = BIBLE_BOOKS.find((item) => canonicalBookKey(item.name) === bookKey)
+    const chapter = Number(match[2])
+    if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) return null
+
+    const { loadChapterPassageUncached } = await import('@/lib/services/chapter-passage')
+    let passage
+    try {
+      passage = await loadChapterPassageUncached(book.name, chapter)
+    } catch (error) {
+      // A chapter whose source units cannot be versified is a read failure, not
+      // an empty chapter: `passageVerses` throws rather than shift a verse.
+      logger.warn(`AIV chapter read for ${book.name} ${chapter} failed:`, error)
+      return null
+    }
+
+    if (passage.aivStatus !== 'ok') {
+      // `read-failed` and `unconfigured` are not "nothing stored": saying the
+      // text does not exist when the store could not be read would be a false
+      // claim, so the caller gets the miss it already handles.
+      logger.warn(
+        `AIV chapter read for ${book.name} ${chapter} could not read the cache (${passage.aivStatus}).`,
+      )
+      return null
+    }
+
+    const served = new Set(passage.aiv.map((row) => row.verse))
+    const duplicates = passage.aivDuplicates.map(({ verse, sameAs }) => ({ verse, sameAs }))
+    const repeated = new Set(duplicates.map((entry) => entry.verse))
+    const missing = passage.verses
+      .map((entry) => entry.verse)
+      .filter((verse) => !served.has(verse) && !repeated.has(verse))
+
+    return {
+      verses: passage.aiv.map(({ verse, text }) => ({ verse, text })),
+      missing,
+      duplicates,
+    }
   }
 
   /**

@@ -89,6 +89,12 @@ vi.mock('@/lib/services/bible-data-service', async (importOriginal) => {
         state.getChapterCalls.push(reference)
         return state.chapters[reference] ?? null
       }
+      // The packet asks for a chapter with the reader service's gap record; the
+      // document in this stub is whole, so it carries no gap.
+      getChapterRead = async (reference: string) => {
+        const verses = await this.getChapter(reference)
+        return verses && verses.length > 0 ? { verses, missing: [], duplicates: [] } : null
+      }
       getOriginalLanguageData = async () => []
     },
   }

@@ -1151,13 +1151,22 @@ function verseMatches(text: string, phrases: string[]): boolean {
   return phrases.some((phrase) => haystack.includes(phrase))
 }
 
+/** One chapter read, with the verses it could not print. */
+interface ChapterLoad {
+  hits: BibleHit[]
+  /** Display verses the stored text does not include. */
+  missing: number[]
+  /** Display verses whose stored text repeats an earlier verse's. */
+  duplicates: Array<{ verse: number; sameAs: number }>
+}
+
 async function chapterVerses(
   bible: BibleDataService,
   book: string,
   chapter: number,
   version: string,
   capMs: number = LOOKUP_MS,
-): Promise<BibleHit[] | null> {
+): Promise<ChapterLoad | null> {
   // `capMs` is the packet's remaining budget when the chapter read starts, so a
   // shared deadline shortens this attempt without lowering `LOOKUP_MS` itself.
   const cap = Math.min(LOOKUP_MS, capMs)
@@ -1166,14 +1175,24 @@ async function chapterVerses(
   // The public-domain editions answer from one memoised chapter document. Its
   // per-verse rows are the same text `getVerse('<book> <chapter>:<verse>')`
   // returns, so the packet is unchanged and the document is reused when the
-  // next turn asks about the same chapter. Every other edition answers `null`
-  // here immediately and keeps the `getVerse` path below.
-  const document = await withTimeout(bible.getChapter(`${book} ${chapter}`, version), cap, null)
-  if (document && document.length > 0) {
-    return document.map(({ verse, text }) => ({
-      reference: `${book} ${chapter}:${verse}`,
-      text: text.replace(/\s+/g, ' ').trim(),
-    }))
+  // next turn asks about the same chapter. AIV answers from the reader page's
+  // own assembler (`getChapterRead`), which also says which verses it could not
+  // print; every other edition still answers `null` here and keeps the
+  // `getVerse` path below.
+  const read = await withTimeout(
+    bible.getChapterRead(`${book} ${chapter}`, version),
+    cap,
+    null,
+  )
+  if (read && read.verses.length > 0) {
+    return {
+      hits: read.verses.map(({ verse, text }) => ({
+        reference: `${book} ${chapter}:${verse}`,
+        text: text.replace(/\s+/g, ' ').trim(),
+      })),
+      missing: read.missing,
+      duplicates: read.duplicates,
+    }
   }
 
   // The chapter document is the remaining budget's first attempt. Recompute so
@@ -1186,8 +1205,12 @@ async function chapterVerses(
   const body = response?.text || ''
   if (!isUsableVerse(response)) return null
   const verses = parseChapterVerses(book, chapter, body)
-  if (verses.length > 0) return verses
-  return [{ reference: `${book} ${chapter}`, text: body.replace(/\s+/g, ' ').trim() }]
+  if (verses.length > 0) return { hits: verses, missing: [], duplicates: [] }
+  return {
+    hits: [{ reference: `${book} ${chapter}`, text: body.replace(/\s+/g, ' ').trim() }],
+    missing: [],
+    duplicates: [],
+  }
 }
 
 function formatChapterList(book: string, chapters: number[]): string {
@@ -1225,6 +1248,20 @@ export interface NamedLoad {
   failed: Array<{ book: string; chapter: number }>
   omitted: Array<{ book: string; chapter: number }>
   shortened: string | null
+  /**
+   * Verses an included chapter could not print, named so the note can say so
+   * instead of presenting a shorter chapter as the whole text. `kind` is the
+   * reader page's own distinction: `missing` is a verse with no servable
+   * stored row, `duplicate` is a verse whose stored row repeats the rendering
+   * of `sameAs`, so the text is stored once for the pair.
+   */
+  gaps: NamedGap[]
+}
+
+export interface NamedGap {
+  reference: string
+  kind: 'missing' | 'duplicate'
+  sameAs?: number
 }
 
 async function loadNamedChapters(
@@ -1248,10 +1285,11 @@ async function loadNamedChapters(
   const included: NamedLoad['included'] = []
   const failed: NamedLoad['failed'] = []
   const omitted: NamedLoad['omitted'] = [...overflow]
+  const gaps: NamedLoad['gaps'] = []
   let shortened: string | null = null
   let used = 0
 
-  const loaded: Array<{ book: string; chapter: number; verses: BibleHit[] | null }> = []
+  const loaded: Array<{ book: string; chapter: number; read: ChapterLoad | null }> = []
   for (let index = 0; index < requested.length; index += 4) {
     const remaining = deadline - Date.now()
     if (remaining <= 0) {
@@ -1265,38 +1303,50 @@ async function loadNamedChapters(
       slice.map(async (item) => ({
         book: item.book,
         chapter: item.chapter,
-        verses: await chapterVerses(bible, item.book, item.chapter, version, remaining),
+        read: await chapterVerses(bible, item.book, item.chapter, version, remaining),
       })),
     )
     loaded.push(...batch)
   }
 
   for (const item of loaded) {
-    if (!item.verses || item.verses.length === 0) {
+    if (!item.read || item.read.hits.length === 0) {
       failed.push({ book: item.book, chapter: item.chapter })
       continue
     }
-    const block = item.verses.map((verse) => `${verse.reference} ${verse.text}`).join('\n')
+    const chapterHits = item.read.hits
+    const block = chapterHits.map((verse) => `${verse.reference} ${verse.text}`).join('\n')
     const extra = hits.length > 0 ? 1 : 0
     if (used + extra + block.length <= CHAPTER_TEXT_CAP) {
-      hits.push(...item.verses)
+      hits.push(...chapterHits)
       included.push({ book: item.book, chapter: item.chapter })
       used += extra + block.length
+      gaps.push(
+        ...item.read.missing.map((verse) => ({
+          reference: `${item.book} ${item.chapter}:${verse}`,
+          kind: 'missing' as const,
+        })),
+        ...item.read.duplicates.map(({ verse, sameAs }) => ({
+          reference: `${item.book} ${item.chapter}:${verse}`,
+          kind: 'duplicate' as const,
+          sameAs,
+        })),
+      )
       continue
     }
     if (hits.length === 0) {
       const kept: BibleHit[] = []
-      for (const verse of item.verses) {
+      for (const verse of chapterHits) {
         const line = `${verse.reference} ${verse.text}\n`
         if (used + line.length > CHAPTER_TEXT_CAP) break
         kept.push(verse)
         used += line.length
       }
-      if (kept.length > 0 && kept.length < item.verses.length) {
+      if (kept.length > 0 && kept.length < chapterHits.length) {
         hits.push(...kept)
         included.push({ book: item.book, chapter: item.chapter })
         shortened = formatChapterList(item.book, [item.chapter])
-      } else if (kept.length === item.verses.length) {
+      } else if (kept.length === chapterHits.length) {
         hits.push(...kept)
         included.push({ book: item.book, chapter: item.chapter })
       } else {
@@ -1314,6 +1364,7 @@ async function loadNamedChapters(
     failed,
     omitted,
     shortened,
+    gaps,
   }
 }
 
@@ -1330,6 +1381,13 @@ export interface ChapterNoteOptions {
   lexiconPartial?: boolean
 }
 
+/** `a`, `a and b`, `a, b and c` — the note's own sentence list. */
+function listPhrase(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  if (items.length === 2) return `${items[0]} and ${items[1]}`
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+}
+
 export function chapterNote(
   load: NamedLoad,
   lexiconReady: boolean,
@@ -1340,8 +1398,31 @@ export function chapterNote(
     parts.push(
       load.shortened
         ? `${load.shortened} was shortened to fit this reply.`
-        : `The passage is the full text of ${load.reference}.`,
+        : // "full text" is only true when every verse the edition prints is
+          // here. A chapter with a named gap says what it is instead of
+          // claiming completeness the packet cannot support.
+          load.gaps.length > 0
+          ? `The passage is the stored text of ${load.reference}.`
+          : `The passage is the full text of ${load.reference}.`,
     )
+  }
+  if (load.gaps.length > 0) {
+    const missing = load.gaps.filter((gap) => gap.kind === 'missing').map((gap) => gap.reference)
+    const duplicates = load.gaps.filter((gap) => gap.kind === 'duplicate')
+    if (missing.length > 0) {
+      parts.push(
+        `The stored AIV text does not include ${listPhrase(missing)}, so ${
+          missing.length === 1 ? 'that verse is' : 'those verses are'
+        } not printed here.`,
+      )
+    }
+    for (const gap of duplicates) {
+      parts.push(
+        `${gap.reference} holds the same stored rendering as ${
+          gap.sameAs === undefined ? 'an earlier verse' : `verse ${gap.sameAs}`
+        }, so it is not printed twice.`,
+      )
+    }
   }
   if (load.failed.length > 0) {
     const label = labelsFor(load.failed)
@@ -1696,9 +1777,13 @@ async function searchNamedBooks(
   for (const book of books.slice(0, 2)) {
     const named = chaptersByBook.get(book.name) || []
     const chapters = named.length > 0 ? named : phrases.length > 0 && book.chapters <= 16 ? Array.from({ length: book.chapters }, (_, index) => index + 1) : []
-    const scanned = await Promise.all(chapters.slice(0, 16).map((chapter) => chapterVerses(bible, book.name, chapter, 'ESV')))
+    const scanned = await Promise.all(
+      chapters
+        .slice(0, 16)
+        .map((chapter) => chapterVerses(bible, book.name, chapter, 'ESV')),
+    )
     const verses = scanned
-      .flatMap((chapter) => chapter || [])
+      .flatMap((chapter) => chapter?.hits ?? [])
       .filter((verse) => verseMatches(verse.text, named.length > 0 && phrases.length === 0 ? [] : phrases))
     hits.push(...verses)
   }

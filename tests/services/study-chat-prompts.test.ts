@@ -590,6 +590,7 @@ describe('the chapter note describes what the chapter path did', () => {
     failed: [],
     omitted: [],
     shortened: null,
+    gaps: [],
   }
 
   it('says a whole chapter is whole', () => {
@@ -606,6 +607,52 @@ describe('the chapter note describes what the chapter path did', () => {
     expect(chapterNote({ ...full, hits: [], reference: '' }, true)).toBe(
       'No chapter text is included in this reply.',
     )
+  })
+
+  it('names a verse the stored text does not include and stops calling the passage full', () => {
+    const note = chapterNote(
+      {
+        ...full,
+        reference: 'Romans 16',
+        gaps: [
+          { reference: 'Romans 16:26', kind: 'missing' },
+          { reference: 'Romans 16:27', kind: 'missing' },
+        ],
+      },
+      true,
+    )
+    expect(note).toBe(
+      'The passage is the stored text of Romans 16. The stored AIV text does not include Romans 16:26 and Romans 16:27, so those verses are not printed here.',
+    )
+  })
+
+  it('names one missing verse in the singular', () => {
+    const note = chapterNote(
+      {
+        ...full,
+        reference: 'Nehemiah 7',
+        gaps: [{ reference: 'Nehemiah 7:68', kind: 'missing' }],
+      },
+      true,
+    )
+    expect(note).toContain(
+      'The stored AIV text does not include Nehemiah 7:68, so that verse is not printed here.',
+    )
+  })
+
+  it('says a repeated rendering is printed once, not that the verse is missing', () => {
+    const note = chapterNote(
+      {
+        ...full,
+        reference: '2 Corinthians 13',
+        gaps: [{ reference: '2 Corinthians 13:13', kind: 'duplicate', sameAs: 12 }],
+      },
+      true,
+    )
+    expect(note).toBe(
+      'The passage is the stored text of 2 Corinthians 13. 2 Corinthians 13:13 holds the same stored rendering as verse 12, so it is not printed twice.',
+    )
+    expect(note).not.toContain('does not include')
   })
 })
 
