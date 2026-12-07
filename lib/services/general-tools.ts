@@ -11,9 +11,10 @@
  * - `search_scripture` — `cached_translations` (the stored AIV English verse
  *   renderings, 31,289 rows). Keyword or phrase match, up to 8 verses, each
  *   clipped to 400 characters, labelled AIV.
- * - `read_passage` — `BibleDataService.getChapter` (public-domain chapter
- *   documents) then `getVerse` (the reader's chosen edition). One chapter
- *   capped at 10,000 characters, or one verse/range capped at 3,500.
+ * - `read_passage` — `BibleDataService.getChapterRead` (a whole chapter, with
+ *   any missing or repeated verses named in the payload `note`) then `getVerse`
+ *   (the reader's chosen edition). One chapter capped at 10,000 characters, or
+ *   one verse/range capped at 3,500.
  * - `find_cross_references` — `cross_references` (341,012 rows, 340,613 of
  *   them the OpenBible dataset). References only, up to 8, strongest first.
  * - `lookup_word` — `greek_words` / `hebrew_words` / `aramaic_words` through
@@ -437,10 +438,43 @@ function bible(): BibleDataService {
   return bibleService
 }
 
+/** `26`, `26 and 27`, `26, 27 and 28` — the gap note's verse list. */
+function listNumbers(items: readonly number[]): string {
+  const words = items.map((item) => String(item))
+  if (words.length <= 1) return words[0] ?? ''
+  if (words.length === 2) return `${words[0]} and ${words[1]}`
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
 /**
- * Read one chapter or one verse/range in the edition the reader chose. The
- * public-domain chapter document answers first; every other edition (including
- * the licensed ones) keeps the verse path, which returns a whole chapter when
+ * The model-facing sentence for a chapter that is served with a gap. It is a
+ * tool payload, never reader-facing: it tells the model exactly which verses
+ * the stored text lacks or repeats so it cannot claim the chapter is complete
+ * or that the text is unavailable.
+ */
+function chapterGapNote(
+  missing: readonly number[],
+  duplicates: ReadonlyArray<{ verse: number; sameAs: number }>,
+): string | null {
+  const sentences: string[] = []
+  if (missing.length > 0) {
+    sentences.push(
+      missing.length === 1
+        ? `Verse ${listNumbers(missing)} is not in the stored text, so the chapter is printed without it.`
+        : `Verses ${listNumbers(missing)} are not in the stored text, so the chapter is printed without them.`,
+    )
+  }
+  for (const { verse, sameAs } of duplicates) {
+    sentences.push(`Verse ${verse} repeats verse ${sameAs} in the stored text.`)
+  }
+  return sentences.length > 0 ? sentences.join(' ') : null
+}
+
+/**
+ * Read one chapter or one verse/range in the edition the reader chose. A
+ * chapter is read through `getChapterRead`, which serves a chapter that is
+ * partly present and names the gap; every other edition (including the
+ * licensed ones) keeps the verse path, which returns a whole chapter when
  * asked for one.
  */
 export async function readPassage(
@@ -456,14 +490,15 @@ export async function readPassage(
   }
 
   if (reference.verse === null) {
-    const chapter = await bible().getChapter(reference.reference, version)
-    if (chapter && chapter.length > 0) {
+    const read = await bible().getChapterRead(reference.reference, version)
+    if (read && read.verses.length > 0) {
       const text = clip(
-        chapter.map((verse) => `[${verse.verse}] ${verse.text.replace(/\s+/g, ' ').trim()}`).join(' '),
+        read.verses.map((verse) => `[${verse.verse}] ${verse.text.replace(/\s+/g, ' ').trim()}`).join(' '),
         READ_CHAPTER_TEXT_CAP,
       )
+      const note = chapterGapNote(read.missing, read.duplicates)
       return {
-        payload: { reference: reference.reference, version, text },
+        payload: { reference: reference.reference, version, text, ...(note ? { note } : {}) },
         evidence: [
           {
             kind: 'passage',
