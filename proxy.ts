@@ -34,15 +34,27 @@ import {
  *     serverless instances and survives a cold start.
  *
  * Read-only corpus routes (`/api/bible/*`, `/api/lexicon/*`,
- * `/api/geography/*`, `/api/words/*`, the read-only `/api/research/*`
- * endpoints, `/api/health`, `/api/auth/signup`) have no durable quota. They
- * are public by design; only the in-memory burst brake applies.
+ * `/api/geography/*`, `/api/words/*`, `/api/health`, `/api/auth/signup`) have
+ * no durable quota. They are public by design; only the in-memory burst brake
+ * applies.
  *
- * The exception is `/api/research/lexical-cross-references`, which is a public
- * read but a fan-out amplifier: one request walks every occurrence of a word,
- * and G3588 alone has 20,754 of them. Its policy lives in
- * `app/api/research/lexical-cross-references/policy.ts` (it is applied below
- * through the same durable `consumePolicy` path, not a separate mechanism).
+ * The `/api/research/*` family is the exception, and the reason is that each of
+ * its paths multiplies one request into many rows or one model call rather than
+ * serving a stored answer:
+ *
+ *  - `/api/research` and its `concept`/`exegesis`/`historical`/`systematic`
+ *    siblings generate prose and share the `researchAi` bucket.
+ *  - `/api/research/crossrefs` gets its own `researchCrossrefs` bucket, checked
+ *    before the shared set. `/search?tab=crossrefs` renders the graph
+ *    automatically, so its quota is spent by a page interaction rather than by
+ *    a request the reader typed, and a cache miss runs one `deepseek-chat`
+ *    completion. Sharing the bucket would let browsing spend the allowance the
+ *    reader needs for a research query they did make.
+ *  - `/api/research/lexical-cross-references` is a public read but a fan-out
+ *    amplifier: one request walks every occurrence of a word, and G3588 alone
+ *    has 20,754 of them. Its policy lives in
+ *    `app/api/research/lexical-cross-references/policy.ts` (applied below
+ *    through the same durable `consumePolicy` path, not a separate mechanism).
  *
  * This is a spend control, not an authorization boundary. A route that needs to
  * know who the caller is must still verify ownership itself; see the note on

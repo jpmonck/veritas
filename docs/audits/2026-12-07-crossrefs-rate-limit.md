@@ -203,16 +203,20 @@ the probe (the unrelated `veritas2` screen on port 4322 was not touched).
   four warnings above the brief's 243 are the pre-existing gitignored scratch
   that `ed71c7b` also recorded; this change adds no problem.
 
-## 8. Found, deliberately not changed
+## 8. Closed here, and found but not changed
 
-- `proxy.ts`'s header comment still lists "the read-only `/api/research/*`
-  endpoints" as having no durable quota, and names only
-  `lexical-cross-references` as the exception. It is now out of date for
-  `/api/research/crossrefs`. The file was outside this change's allowed scope;
-  the comment should be corrected when `proxy.ts` is next touched.
+- **Closed 2026-12-07.** `proxy.ts`'s header comment listed "the read-only
+  `/api/research/*` endpoints" as having no durable quota and named only
+  `lexical-cross-references` as the exception. That was stale for more than this
+  change: `RESEARCH_AI_PATHS` already gave `/api/research` and its four siblings
+  a durable bucket. The comment now names the three exceptions and why each is
+  one (generated prose, an automatically mounted graph, a fan-out read).
 - `/search?q=…&tab=crossrefs` also fires `/api/research` on page load, so a
   crawler rendering that URL consumes the shared `researchAi` bucket as well as
-  this one. That is the page's existing behaviour, not this route's.
+  this one. That is the page's existing behaviour, not this route's. No
+  crawlable link carries `?tab=crossrefs` — the `/search` view states are GET
+  forms — so discovery would require a crawler that both executes JavaScript and
+  synthesises the query itself.
 - `getCrossReferences`'s read cache is per process with a 24-hour TTL. A shared
   durable cache could remove most cache-miss completions, but that is a
   different change and was not measured here.
