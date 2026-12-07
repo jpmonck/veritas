@@ -46,23 +46,41 @@ vi.mock('@supabase/supabase-js', () => ({
       const terms: string[] = []
       const builder: Record<string, unknown> = {}
       const chain = () => builder
-      for (const method of ['select', 'eq', 'like', 'or', 'in', 'order', 'is', 'not']) {
+      // A count read (`select(..., { count: 'exact', head: true })`) has no
+      // `.limit()`; it is awaited at the end of its chain, so the builder is
+      // thenable and answers the row count. Every other chain still ends in
+      // `.limit()`, which is what the packet's reads use.
+      let counting = false
+      for (const method of ['eq', 'like', 'or', 'in', 'order', 'is', 'not']) {
         builder[method] = chain
+      }
+      builder.select = (
+        _columns: string,
+        options?: { count?: string; head?: boolean },
+      ) => {
+        if (options?.count === 'exact') counting = true
+        return builder
       }
       builder.ilike = (column: string, pattern: string) => {
         if (column === 'translation') terms.push(pattern.replace(/^%|%$/g, ''))
         return builder
       }
-      builder.limit = () =>
-        Promise.resolve({
-          data:
-            table === 'cached_translations'
-              ? state.verses.filter((row) =>
-                  terms.every((term) => row.translation.toLowerCase().includes(term.toLowerCase())),
-                )
-              : [],
-          error: null,
-        })
+      const matches = () =>
+        table === 'cached_translations'
+          ? state.verses.filter((row) =>
+              terms.every((term) => row.translation.toLowerCase().includes(term.toLowerCase())),
+            )
+          : []
+      builder.then = (resolve: (value: unknown) => unknown, reject?: (error: unknown) => unknown) => {
+        const rows = matches()
+        const answer = counting
+          ? { data: null, count: rows.length, error: null }
+          : { data: rows, count: null, error: null }
+        return Promise.resolve(answer).then(resolve, reject)
+      }
+      // Honour the caller's limit, as PostgREST does: a capped read is a page,
+      // and the exact-quote arm's completeness rule depends on seeing that.
+      builder.limit = (count: number) => Promise.resolve({ data: matches().slice(0, count), error: null })
       builder.single = () => Promise.resolve({ data: null, error: null })
       builder.maybeSingle = () => Promise.resolve({ data: null, error: null })
       return builder
@@ -1261,16 +1279,18 @@ describe('the punctuated comparison does not over-fire', () => {
   })
 
   it('leaves “burnt offering” a topic even though the corpus prints the plural', async () => {
-    // Six stored rows print `burnt offering` or `burnt offerings`; only three
-    // print the exact singular at a word boundary. A word-boundary comparison
-    // would cut the count to three and fire the arm, so containment is the
-    // same plain substring the SQL read uses and the ceiling still refuses it.
+    // All six stored rows here print the singular `burnt offering` at a word
+    // boundary, and one also prints the plural. A word-boundary comparison is
+    // therefore not what refuses the phrase — the count is: six rows is over
+    // the ceiling of five whatever the containment rule finds, and the packet
+    // keeps its ranked answer. The corpus is the same shape (269 literal rows,
+    // 191 word-boundary singular).
     state.verses = [
       VERSE('Exodus 29:42', 'It shall be a regular burnt offering throughout your generations.'),
       VERSE('Leviticus 1:3', 'If his offering is a burnt offering from the herd, he shall offer a male without blemish.'),
       VERSE('1 Samuel 13:9', 'Bring near to me the burnt offering and the peace offerings.'),
       VERSE('1 Chronicles 16:40', 'To offer up burnt offerings to the LORD upon the altar of burnt offering continually.'),
-      VERSE('1 Chronicles 21:26', 'And David built there an altar to the LORD, and offered up burnt offerings and peace offerings.'),
+      VERSE('1 Chronicles 21:26', 'And David built there an altar to the LORD, and offered up burnt offering and peace offerings.'),
       VERSE('Numbers 29:13', 'You shall offer a burnt offering, a food offering, with a pleasing aroma to the LORD.'),
     ]
 
@@ -1278,5 +1298,121 @@ describe('the punctuated comparison does not over-fire', () => {
 
     expect(packet.note).not.toContain('words you quoted')
     expect(packet.passage?.reference.split('; ')).toHaveLength(6)
+  })
+})
+
+/**
+ * The 2026-12-08 defect: `the son of man` was served five verses and told the
+ * reader they print the words they quoted. Two of them print
+ * `the son of Manasseh`, so the certification was false. Two rules fix it: the
+ * comparison is word-boundary containment (a proper name is not the phrase),
+ * and rarity is an exact count (204 stored rows is a topic, not a quotation,
+ * however the six-row window happened to fall).
+ */
+describe('a substring is not a quotation', () => {
+  it('does not serve the genealogies that print “son of Manasseh”', async () => {
+    state.verses = [
+      // The two false certifications, verbatim in shape.
+      VERSE(
+        '1 Kings 4:13',
+        'Ben-geber, in Ramoth-gilead; he had the villages of Jair the son of Manasseh, which are in Gilead.',
+      ),
+      VERSE(
+        '1 Chronicles 7:17',
+        'The sons of Ulam were Bedan. These were the descendants of Gilead, son of Machir, son of Manasseh.',
+      ),
+      // Real occurrences of the phrase, so the fixture is not only negatives.
+      VERSE(
+        'Acts 7:56',
+        'And he said, "Behold, I see the heavens opened, and the Son of Man standing at the right hand of God."',
+      ),
+      // Stored twice, as Daniel 7:13 is in the corpus: the duplicate is why a
+      // six-row window answered with five rows and looked complete.
+      VERSE(
+        'Daniel 7:13',
+        'I saw in the night visions, and behold, with the clouds of heaven there came one like a son of man.',
+      ),
+      VERSE(
+        'Daniel 7:13',
+        'I saw in the night visions, and behold, with the clouds of heaven there came one like a son of man.',
+      ),
+      VERSE(
+        'Daniel 8:17',
+        'So he came near where I stood. And when he came, I was frightened and fell on my face. But he said to me, "Understand, O son of man, that the vision is for the time of the end."',
+      ),
+      // Two more rows printing the phrase, so the count is over the ceiling.
+      VERSE(
+        'Matthew 12:32',
+        'And whoever speaks a word against the Son of Man will be forgiven, but whoever speaks against the Holy Spirit will not be forgiven.',
+      ),
+      VERSE(
+        'Mark 8:38',
+        'For whoever is ashamed of me and of my words in this adulterous and sinful generation, of him will the Son of Man also be ashamed.',
+      ),
+      VERSE(
+        'Luke 9:58',
+        'And Jesus said to him, "The foxes have holes, and the birds of the sky have nests, but the Son of Man has nowhere to lay his head."',
+      ),
+      VERSE(
+        'Luke 22:22',
+        'For the Son of Man indeed goes as it has been determined, but woe to that man by whom he is betrayed.',
+      ),
+      VERSE(
+        'Matthew 24:30',
+        'And then the sign of the Son of Man will appear in the sky, and then all the tribes of the earth will mourn.',
+      ),
+      // Plain `the son of` genealogies: the arm also tries that prefix, and a
+      // comparison read that a corpus of eight rows calls rare would fire on
+      // the target row alone. In the corpus it is thousands of rows.
+      VERSE('Exodus 6:23', 'Aaron took as his wife Elisheba, the daughter of Amminadab.'),
+      VERSE('Numbers 3:32', 'Eleazar the son of Aaron the priest shall have charge of the oil.'),
+      VERSE('Joshua 14:6', 'Caleb the son of Jephunneh the Kenizzite said to him.'),
+      VERSE('Judges 4:6', 'Barak the son of Abinoam was summoned from Kedesh-naphtali.'),
+    ]
+
+    for (const question of ['the son of man', 'son of man']) {
+      const packet = await buildStudyPacket(question, 'AIV', '', { mode: 'study' })
+      expect(packet.passage, question).toBeNull()
+      expect(packet.note ?? '', question).not.toContain('words you quoted')
+    }
+  })
+})
+
+/**
+ * The pre-filter window is capped at 40 rows and the read is unordered, so a
+ * window that returns its cap is the first page of a common query. It must not
+ * be judged: the punctuation pass claimed such a window "can only fall through
+ * to ranking; it cannot fire", which the 2026-12-08 measurement showed false.
+ * Here the cap is exactly what stops it.
+ */
+describe('a pre-filter read at its cap refuses to fire', () => {
+  it('falls through when the punctuated window is truncated', async () => {
+    // Forty rows print the pre-filter's `be still` (the cap), and forty more
+    // print the `still` + `know` pair, all of them decoys except Psalms 46:10.
+    // Under a plain containment rule the first candidate would fire on that
+    // one row; a truncated window may not be judged at all.
+    state.verses = [
+      VERSE(
+        'Psalms 46:10',
+        '"Be still, and know that I am God; I will be exalted among the nations, I will be exalted in the earth!"',
+      ),
+      ...Array.from({ length: 39 }, (_, index) =>
+        VERSE(
+          `Psalms ${index + 1}:1`,
+          'Be still before the LORD and wait patiently for him.',
+        ),
+      ),
+      ...Array.from({ length: 40 }, (_, index) =>
+        VERSE(
+          `Psalms ${index + 60}:1`,
+          'The hills are still and the valleys know your name.',
+        ),
+      ),
+    ]
+
+    const packet = await buildStudyPacket('be still and know', 'AIV', '', { mode: 'study' })
+
+    expect(packet.passage).toBeNull()
+    expect(packet.note ?? '').not.toContain('words you quoted')
   })
 })

@@ -18,6 +18,8 @@ import {
   exactQuotePhrases,
   exactQuotePreFilter,
   normaliseQuoteText,
+  quoteReadIsComplete,
+  quoteTextContains,
 } from '@/lib/services/study-context'
 
 describe('a question is read as a quoted phrase', () => {
@@ -286,5 +288,75 @@ describe('the pre-filter window is above every measured query', () => {
   it('is not the rarity bound', () => {
     expect(TOPIC_QUOTE_PRE_FILTER_CAP).toBeGreaterThan(TOPIC_QUOTE_RARITY_CEILING)
     expect(TOPIC_QUOTE_RARITY_CEILING).toBe(5)
+  })
+})
+
+/**
+ * The 2026-12-08 defect: `the son of man` was served five verses and the note
+ * said they print the words the reader quoted. Two of them print
+ * `the son of Manasseh` — a proper name, not the phrase — so the certification
+ * was false. The comparison is now word-boundary containment on the normalised
+ * string, and the counts below are the boundary counts measured on
+ * `cached_translations` on 2026-12-08.
+ */
+describe('a quotation is contained as words, not as a substring', () => {
+  it('finds the phrase at a word boundary', () => {
+    expect(quoteTextContains('The Son of Man has nowhere to lay his head.', 'son of man')).toBe(true)
+    expect(quoteTextContains('"Be still, and know that I am God;"', 'be still and know')).toBe(true)
+    expect(quoteTextContains('I am the way, and the truth, and the life.', 'i am the way and the truth and the life')).toBe(true)
+  })
+
+  it('does not find the phrase inside a longer word', () => {
+    // The two rows that made the false certification, verbatim in shape:
+    // `the son of Manasseh` is not `son of man`.
+    expect(
+      quoteTextContains(
+        'Ben-geber, in Ramoth-gilead; he had the villages of Jair the son of Manasseh, which are in Gilead.',
+        'son of man',
+      ),
+    ).toBe(false)
+    expect(
+      quoteTextContains(
+        'The sons of Ulam were Bedan. These were the descendants of Gilead, son of Machir, son of Manasseh.',
+        'son of man',
+      ),
+    ).toBe(false)
+    // And a word that merely starts with the phrase.
+    expect(quoteTextContains('The son of mankind is not the phrase.', 'son of man')).toBe(false)
+  })
+
+  it('refuses an inflected form, and the ceiling is what makes that safe', () => {
+    // `burnt offerings` does not contain `burnt offering` at a boundary. That
+    // is deliberate: the phrase is still a topic by row count, so the arm
+    // refuses it before containment could serve a plural verse. The counts
+    // are measured, not assumed — 191 word-boundary rows against 5.
+    expect(quoteTextContains('a burnt offerings altar', 'burnt offering')).toBe(false)
+    expect(quoteTextContains('a burnt offering altar', 'burnt offering')).toBe(true)
+    expect(191).toBeGreaterThan(TOPIC_QUOTE_RARITY_CEILING)
+    expect(84).toBeGreaterThan(TOPIC_QUOTE_RARITY_CEILING) // `burnt offerings`
+  })
+})
+
+/**
+ * A read that returns its whole cap is a truncated page, not a rarity signal.
+ * The rule is the second half of the 2026-12-08 fix: an unordered read from a
+ * 204-row phrase cannot say the phrase is rare, and the pre-filter at its
+ * 40-row cap cannot either.
+ */
+describe('a capped read is not evidence of rarity', () => {
+  it('is complete only when the read returned fewer rows than it asked for', () => {
+    expect(quoteReadIsComplete(3, 6)).toBe(true)
+    expect(quoteReadIsComplete(5, 6)).toBe(true)
+    expect(quoteReadIsComplete(6, 6)).toBe(false)
+    expect(quoteReadIsComplete(7, 6)).toBe(false)
+    expect(quoteReadIsComplete(39, TOPIC_QUOTE_PRE_FILTER_CAP)).toBe(true)
+    expect(quoteReadIsComplete(40, TOPIC_QUOTE_PRE_FILTER_CAP)).toBe(false)
+  })
+
+  it('refuses a read at the pre-filter cap for a phrase over the ceiling', () => {
+    // Both quote reads ask for `TOPIC_QUOTE_PRE_FILTER_CAP`; 204-row `son of
+    // man` and 269-row `burnt offering` both answer all 40 and refuse.
+    expect(TOPIC_QUOTE_PRE_FILTER_CAP).toBeGreaterThan(TOPIC_QUOTE_RARITY_CEILING)
+    expect(quoteReadIsComplete(TOPIC_QUOTE_PRE_FILTER_CAP, TOPIC_QUOTE_PRE_FILTER_CAP)).toBe(false)
   })
 })

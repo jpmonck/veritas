@@ -2103,6 +2103,15 @@ export function topicQueries(question: string): string[] {
  * construction; it must stay **at or below 6**, because at 7 `find rest` would
  * fire and move guard 4. `tests/services/exact-quote.test.ts` pins the number
  * against those measurements, so raising it fails a test rather than a guard.
+ *
+ * The comparison is word-boundary containment (`quoteTextContains`), and the
+ * counts that matter are word-boundary counts, measured 2026-12-08:
+ * `burnt offering` is 269 literal rows but **191** as words (the 78-row
+ * difference is `burnt offerings` and other inflections), still far over the
+ * ceiling. `son of man` is 204 literal / **193** words; the 11-row difference
+ * is `son of Manasseh`. A boundary test alone would let a window of five
+ * `Manasseh` rows pass, which is why completeness (`quoteReadIsComplete`) is
+ * the other half of the rule.
  */
 export const TOPIC_QUOTE_RARITY_CEILING = 5
 
@@ -2115,14 +2124,16 @@ export const TOPIC_QUOTE_RARITY_CEILING = 5
 const TOPIC_QUOTE_CANDIDATE_CAP = 3
 
 /**
- * How many rows the punctuated pre-filter may read, when the literal phrase
- * finds none.
+ * How many rows an exact-quote read may see before it is a page rather than an
+ * answer.
  *
- * The phrase is read literally first, and that read is limited to
- * `TOPIC_QUOTE_RARITY_CEILING + 1` rows exactly as before. Only a phrase the
- * corpus punctuates (`Be still, and know that I am God;`, `I am the way, and
- * the truth, and the life`) pays for this second window, because the comma
- * makes the literal query match nothing. Measured 2026-12-08 on
+ * Both reads use this window: the literal phrase (which needs it because
+ * `readStoredVerses` collapses duplicate and quarantined rows *after* the SQL
+ * limit, so a small cap can hide a common phrase) and the punctuated
+ * pre-filter, which a phrase the corpus punctuates (`Be still, and know that I
+ * am God;`, `I am the way, and the truth, and the life`) pays for only when
+ * its literal read finds nothing, because the comma makes the literal query
+ * match nothing. Measured 2026-12-08 on
  * `cached_translations` (`ui_language = 'en'`, `translation_style =
  * 'theological'`, `generation_mode = 'auto'`, `%query%` containment): the
  * content-run pre-filter matches 7 rows for `be still`, 9 for `all evil`
@@ -2132,6 +2143,12 @@ const TOPIC_QUOTE_CANDIDATE_CAP = 3
  * small request of whole-verse text, and is **not** the rarity bound: the
  * ceiling of 5 is applied to the rows that survive normalisation, so this
  * window can hold 40 rows and still refuse to fire.
+ *
+ * It is also a **completeness bound**, since 2026-12-08: a read that returns
+ * exactly 40 rows may have more rows behind it, so the arm refuses to judge it
+ * (`quoteReadIsComplete`). Every measured window above is under 40 and is
+ * therefore read whole; a crowded window falls through to ranking rather than
+ * certifying an arbitrary first page.
  */
 export const TOPIC_QUOTE_PRE_FILTER_CAP = 40
 
@@ -2298,19 +2315,55 @@ export function normaliseQuoteText(text: string): string {
 }
 
 /**
- * Does the normalised stored text contain the normalised quotation?
+ * Does the normalised stored text contain the normalised quotation **as
+ * words**?
  *
- * Plain substring, the same shape the SQL read uses, not a word-boundary test.
- * The filter may fold punctuation; it must not *drop* a row the read admitted
- * for a reason the rarity ceiling was never measured on. Guard 6 is the
- * measured case: `%burnt offering%` returns plural `burnt offerings` rows, so a
- * word-boundary test would cut the 269-row count behind guard 6 to 21 and let
- * the arm fire on it, which is exactly the byte-level change that guard
- * forbids. The ceiling, not this comparison, is what refuses a topic.
+ * Not a bare substring. `son of man` is a substring of `son of Manasseh`, so a
+ * plain containment test served 1 Kings 4:13 and 1 Chronicles 7:17 for
+ * `the son of man` and told the reader those genealogies print the words they
+ * quoted. Padding both sides with a space — the normalised string has single
+ * spaces and no leading or trailing one — is the word-boundary test:
+ * `(^| )phrase( |$)` on `normaliseQuoteText`'s output.
+ *
+ * The boundary deliberately refuses an inflected form: `burnt offerings` does
+ * **not** contain `burnt offering` here. That is safe because rarity is
+ * decided before this comparison can serve anything, and `burnt offering` is
+ * **191** word-boundary rows (269 literal), far over the ceiling of 5 — the
+ * ceiling, not this comparison, is what refuses a topic. Measured 2026-12-08.
  */
-function quoteTextContains(text: string, wanted: string): boolean {
+export function quoteTextContains(text: string, wanted: string): boolean {
   if (!wanted) return false
-  return normaliseQuoteText(text).includes(wanted)
+  return ` ${normaliseQuoteText(text)} `.includes(` ${wanted} `)
+}
+
+/**
+ * True when a read returned fewer rows than it asked for, and so saw every row
+ * the query matches.
+ *
+ * A read that returned exactly its cap is a truncated, **arbitrary** window:
+ * Postgres answers an unordered `ilike` read with whichever rows it likes, so
+ * five substring hits out of six fetched rows say nothing about the other 198
+ * rows in the table. Such a window must never be treated as evidence of
+ * rarity. The rule is strict (`<`, not `<=`) because a read at its cap may have
+ * more rows behind it; only a read under its cap is complete for that query.
+ *
+ * This is the second half of the 2026-12-08 defect: `the son of man` read six
+ * rows, five of them passed the comparison (two were genealogical `Manasseh`
+ * substrings and one was a collapsed duplicate), and the arm called a 204-row
+ * phrase rare. Measured: `son of man` is 204 literal rows / 193 word-boundary
+ * rows at `ui_language = 'en'`, `translation_style = 'theological'`,
+ * `generation_mode = 'auto'`.
+ *
+ * Both exact-quote reads use the rule with `TOPIC_QUOTE_PRE_FILTER_CAP`: the
+ * literal read and the punctuated pre-filter. The literal read's window is
+ * wide on purpose. `readStoredVerses` collapses duplicate and quarantined rows
+ * after the SQL limit, so a narrow window can answer with fewer rows than it
+ * fetched; at 40 rows a 200-row phrase would have to lose 35 rows to look
+ * rare. Rare phrases return only the rows they have, so widening the window
+ * does not change which rows they return.
+ */
+export function quoteReadIsComplete(fetched: number, cap: number): boolean {
+  return fetched < cap
 }
 
 /**
@@ -3673,20 +3726,34 @@ async function loadSemanticTopicPassage(
 }
 
 /**
- * One pre-filter read, narrowed to the rows whose normalised text actually
- * contains the quotation.
+ * One exact-quote read, narrowed to the rows whose normalised text contains
+ * the quotation as words.
  *
- * `null` is a failed read; `[]` is a phrase the corpus does not print. The
- * literal read treats them differently: a failure ends the arm, while an empty
- * result may still be found by the content pre-filter. In the pre-filter read
- * both mean the arm is done.
+ * `hits` is what the comparison confirmed. `fetched` is what the read returned
+ * **before** containment filtering and `complete` says whether that was the
+ * whole answer (`fetched < limit`), because a read at its cap cannot tell a
+ * rare phrase from the first page of a common one. `quoteReadIsComplete` is the
+ * rule; this function only reports the numbers.
+ *
+ * `null` is a failed read; `hits: []` is a phrase the corpus does not print.
+ * The literal read treats them differently: a failure ends the arm, while an
+ * empty result may still be found by the content pre-filter. In the pre-filter
+ * read both mean this candidate is done.
  */
+interface QuoteCandidateRead {
+  hits: StoredVerseHit[]
+  /** Rows the read returned, before containment filtering. */
+  fetched: number
+  /** True when the read saw every row the query matches (it was under its cap). */
+  complete: boolean
+}
+
 async function readQuoteCandidates(
   query: string | readonly string[],
   wanted: string,
   limit: number,
   deadline: number,
-): Promise<StoredVerseHit[] | null> {
+): Promise<QuoteCandidateRead | null> {
   const read = await withBudget<Awaited<ReturnType<typeof readStoredVerses>> | null>(
     readStoredVerses(query, limit),
     deadline,
@@ -3694,7 +3761,12 @@ async function readQuoteCandidates(
     null,
   )
   if (!read.value) return null
-  return read.value.hits.filter((hit) => quoteTextContains(hit.text, wanted))
+  const fetched = read.value.hits.length
+  return {
+    hits: read.value.hits.filter((hit) => quoteTextContains(hit.text, wanted)),
+    fetched,
+    complete: quoteReadIsComplete(fetched, limit),
+  }
 }
 
 /**
@@ -3754,15 +3826,22 @@ export function asksWhatAWordMeans(question: string): boolean {
  *   pastoral arm and the curated story and event arms have each declined.
  * - **It fires only on a quotation the corpus prints.** The phrase is read
  *   through the same `readStoredVerses` containment the topic terms use, and
- *   only when at most `TOPIC_QUOTE_RARITY_CEILING` stored rows print it. The
- *   comparison folds punctuation and case (`Be still, and know` is found in
- *   `Be still, and know that I am God`) but nothing else, so a paraphrase (the
- *   corpus's `the true vine` asked as `I am the vine`, or `money is the root of
- *   all evil` against `the love of money is a root of all kinds of evil`) falls
- *   through to today's ranking; no verse is substituted.
+ *   only when at most `TOPIC_QUOTE_RARITY_CEILING` stored rows print it **as
+ *   words**. The comparison folds punctuation and case (`Be still, and know` is
+ *   found in `Be still, and know that I am God`) but nothing else, so a
+ *   paraphrase (the corpus's `the true vine` asked as `I am the vine`, or
+ *   `money is the root of all evil` against `the love of money is a root of all
+ *   kinds of evil`) falls through to today's ranking; no verse is substituted.
+ *   Word-boundary containment is what stops `son of man` being "found" in
+ *   `son of Manasseh`.
+ * - **It judges only a complete read.** A read that returns its whole cap is a
+ *   truncated page of an unordered result, so it is not rarity evidence and the
+ *   arm refuses it (`quoteReadIsComplete`). Both the literal read and the
+ *   punctuated pre-filter use `TOPIC_QUOTE_PRE_FILTER_CAP`; every measured
+ *   quotation is 1-3 rows, so all of them are read whole.
  * - **It is fail-open.** A failed read, no candidate, a phrase the corpus does
- *   not print, or a phrase many rows print all return `null`, and the caller
- *   keeps the packet it would have built.
+ *   not print, a read truncated at its cap, or a phrase many rows print all
+ *   return `null`, and the caller keeps the packet it would have built.
  */
 async function quoteTopicPassage(
   question: string,
@@ -3802,25 +3881,41 @@ async function quoteTopicPassage(
     // The narrowest read first: the phrase exactly as the reader typed it.
     // Every quotation that fires today is found here, so a phrase the corpus
     // prints without punctuation cannot move a packet that already worked.
-    // One row past the ceiling is all this read needs: a phrase with more rows
-    // than that is a topic, and the packet must not grow a 269-row sweep just
-    // to learn the number.
-    let hits = await readQuoteCandidates(
+    //
+    // Its window is the pre-filter's 40 rows, not `ceiling + 1`, because a
+    // capped read may not be judged: `readStoredVerses` collapses a reference
+    // stored twice (`Daniel 7:13` is) after the SQL limit, so a six-row request
+    // answered `son of man` with five rows for a 204-row phrase and the arm
+    // called it rare. At 40 rows a common phrase has to lose 35 rows to
+    // duplicates before it looks rare, which is the headroom this rule needs;
+    // a rare phrase returns only the rows it has, so it reads exactly as often
+    // and with the same rows as before.
+    const literal = await readQuoteCandidates(
       phrase,
       wanted,
-      TOPIC_QUOTE_RARITY_CEILING + 1,
+      TOPIC_QUOTE_PRE_FILTER_CAP,
       deadline,
     )
-    if (hits === null) return null
+    if (literal === null) return null
+    // A read that returned its whole 40-row cap is a page of a common query,
+    // not evidence of rarity; it falls through to the next candidate exactly as
+    // an over-ceiling phrase does.
+    if (!literal.complete) continue
+    let hits = literal.hits
     if (hits.length === 0) {
       // The corpus punctuates the quotation (`Be still, and know that I am
       // God`), so the literal read cannot see it. Re-read through the content
       // words, where the comma is not part of the query, and decide
-      // containment on the normalised text.
+      // containment on the normalised words.
       const pre = exactQuotePreFilter(phrase)
       if (!pre) return null
-      hits = await readQuoteCandidates(pre, wanted, TOPIC_QUOTE_PRE_FILTER_CAP, deadline)
-      if (hits === null) return null
+      const widened = await readQuoteCandidates(pre, wanted, TOPIC_QUOTE_PRE_FILTER_CAP, deadline)
+      if (widened === null) return null
+      // The same cap rule: a 40-row window is the first page of a common
+      // query, not a rare quotation, so it may not fire and may not be
+      // judged. A shorter run of the question may still take a turn.
+      if (!widened.complete) continue
+      hits = widened.hits
       // A phrase no stored row prints — a paraphrase — is not a quotation this
       // arm can serve, and no shorter run of the same question can be one
       // either.

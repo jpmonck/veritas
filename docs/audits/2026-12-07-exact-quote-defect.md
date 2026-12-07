@@ -432,6 +432,16 @@ arm fire on three `1 Chronicles` verses. The filter may fold punctuation; it mus
 not drop a row the read admitted for a reason the ceiling was never measured on.
 The ceiling, not the comparison, is what refuses a topic.
 
+**Corrected 2026-12-08.** The substring containment described above is the
+defect the next section fixes: `son of man` is a substring of `son of Manasseh`,
+so the phrase was "found" in two genealogies and the note said they print it.
+Containment is now word-boundary (`(^| )phrase( |$)` on the normalised string).
+The reason the 2026-12-08 word-boundary experiment moved guard 6 was that the
+*read* was still a truncated six-row window: the boundary cut the six fetched
+rows to three, three is under the ceiling, and the arm fired. The window is now
+40 rows and a read at its cap is refused, so guard 6 is byte-identical with the
+boundary test in place. Measured below.
+
 ### Precedence and cost
 
 The arm's position is unchanged and it remains a miss path. The five quotations
@@ -557,6 +567,13 @@ the same `burnt offering` query. No guard pays a new read.
   missed. It can only fall through to ranking; it cannot fire on a verse the
   comparison did not confirm. `way`/`truth`/`life` is 1 row and `lord`/
   `shepherd` is 35, so the measured cases are comfortably inside the window.
+  **Corrected 2026-12-08:** the last sentence of that paragraph was false. A
+  window at its cap *can* fire, because containment was a plain substring and
+  the rarity test was applied to whatever page came back; `the son of man`
+  fired on five rows of a 204-row phrase and certified two `son of Manasseh`
+  genealogies as the reader's quotation. A read at its cap is now refused
+  outright, and containment is word-boundary. See "Substring matches are not
+  quotations (fixed 2026-12-08)" below.
 - **Plain substring containment would credit a rare plural.** `burnt offerings`
   contains `burnt offering`; the ceiling is what keeps that from firing (269
   rows). A phrase that prints once in the singular and once in the plural would
@@ -791,9 +808,227 @@ connection and is not a comparable number.
 - **`the word of God` is still `null`.** The phrase is far over the rarity
   ceiling (hundreds of rows), so it remains a topic with no passage rather than a
   quotation. That is the ceiling doing its job, not a miss.
+
+  **Corrected 2026-12-08.** "Hundreds of rows" is wrong and the reason is not
+  the ceiling at all: `the word of god` is **44** rows and `the son of god` is
+  **39**, over the ceiling of five but not "far over". The phrase returns
+  `null` because `topicRetrievalTerms` keeps none of its words (`word` is a stop
+  word, `of`/`the` are function words, and three-letter `god`/`son` are dropped
+  unless in `TOPIC_SHORT_WORDS`), so the packet has no terms to pack. Measured
+  and recorded in "Substring matches are not quotations" below; not fixed,
+  because widening the selector is a global change and the guards would have to
+  be re-measured.
 - **`define hesed` is still a topical packet.** `define` is a meaning shape but
   not a `hasLexicalCue` word (the cue list has `definition`, not `define`), and
   the gate is `lexicalCue && asksWhatAWordMeans`, so the arm still runs and the
   ranked path answers. Widening it would mean editing `hasLexicalCue`, which
   this pass was told not to do; the class is `Laudem`/`G4514` and deserves its
   own measurement.
+
+## Substring matches are not quotations (fixed 2026-12-08)
+
+The arm built in this audit had a false-certification class the earlier passes
+did not measure. `the son of man` served five verses and the note said they
+print the words the reader quoted. Two of them do not:
+
+- `1 Kings 4:13` — `… he had the villages of Jair **the son of Manasseh** …`
+- `1 Chronicles 7:17` — `… son of Machir, son of **Manasseh**.`
+
+The comparison was a plain substring (chosen so `burnt offering` could match
+`burnt offerings`), so `son of man` is "contained" in a proper name. The note
+then certified a false claim about the text — the class of defect this project
+treats as the worst kind.
+
+### The defect, re-measured on `21c0aa9`
+
+One process per question,
+`node --env-file=.env.local node_modules/tsx/dist/cli.mjs
+scripts/pastoral-retrieval-probe.ts "<question>" AIV`:
+
+| question | before | fields |
+| --- | --- | --- |
+| `the son of man` | `1 Kings 4:13; 1 Chronicles 7:17; Daniel 7:13; Daniel 8:17; Acts 7:56` — `The passage is …, which print the words you quoted.` | passage `a4f25159d8776fb9`, cross-refs `6/e50820adf26361df`, lexicon `1764a703cc2d6e4a` |
+| `son of man` | the same five rows, or `null` — the answer depends on which page the unordered read returns | — |
+
+`son of man` was reproduced at the same five rows in four consecutive isolated
+processes on a `21c0aa9` worktree, and the same 37-question before-run answered
+it `null` in another process sequence: the window is unordered, so the same
+question has more than one answer. That is the second cause.
+
+Counts, measured 2026-12-08 on `cached_translations` (`ui_language = 'en'`,
+`translation_style = 'theological'`, `generation_mode = 'auto'`), literal
+`%phrase%` containment and the word-boundary count over the same rows:
+
+| phrase | literal rows | word-boundary rows | substring-only |
+| --- | ---: | ---: | ---: |
+| `son of man` | 204 | **193** | 11 |
+| `the son of man` | 94 | **89** | 5 |
+| `burnt offering` | 269 | **191** | 78 |
+| `burnt offerings` | 84 | 84 | 0 |
+| `word of god` | 49 | 49 | 0 |
+| `the word of god` | 44 | 44 | 0 |
+| `son of god` | 42 | 42 | 0 |
+| `the son of god` | 39 | 39 | 0 |
+| `find rest` | 7 | 7 | 0 |
+| `holy spirit` | 94 | 94 | 0 |
+| `the holy spirit` | 90 | 90 | 0 |
+
+The 11 substring-only `son of man` rows are the `Manasseh` class; the 78
+substring-only `burnt offering` rows are the plural. **The 94 real occurrences
+of `the son of man` were dropped** and the note certified five rows, two of them
+false.
+
+### The two rules
+
+1. **Containment is word-boundary.** `quoteTextContains` compares the
+   normalised phrase against the normalised text padded with one space on each
+   side — `(^| )phrase( |$)` — so `son of man` is not found in
+   `son of Manasseh`. Punctuation and case still fold; nothing else does.
+2. **A capped read is not evidence of rarity.** `quoteReadIsComplete(fetched,
+   cap)` is `fetched < cap`. Both exact-quote reads now use the 40-row
+   `TOPIC_QUOTE_PRE_FILTER_CAP`, and one that returns all 40 is refused and
+   falls through exactly as an over-ceiling phrase does. The literal read's
+   window was `ceiling + 1` (6 rows); six is not enough headroom, because
+   `readStoredVerses` collapses a duplicate reference after the SQL limit —
+   `Daniel 7:13` is stored twice — and `%son of man%` therefore answered a
+   six-row request with five rows. Forty rows means a common phrase must lose 35
+   rows to duplicates before it can look rare. A rare phrase returns only the
+   rows it has, so every quotation that fired before still returns the same
+   rows and the same packet.
+
+The ceiling is unchanged at **5**; it was not raised and candidate generation
+was not widened. `burnt offering` still refuses because 191 word-boundary rows
+is far over the ceiling, and because its 40-row read is at its cap. Guard 6's
+packet is byte-identical (below). No served quotation depended on an inflection:
+all eighteen are byte-identical on all five fields.
+
+### Before/after, one process per question
+
+Before on `21c0aa9`, after on the changed tree. Every row compares reference,
+note, passage sha, cross-reference count + sha and lexicon sha.
+
+**The two changed questions:**
+
+| question | reference | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- | --- |
+| `the son of man` before | 1 Kings 4:13; 1 Chronicles 7:17; Daniel 7:13; Daniel 8:17; Acts 7:56 | `a4f25159d8776fb9` | 6 / `e50820adf26361df` | `1764a703cc2d6e4a` |
+| `the son of man` after | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `e3b0c44298fc1c14` |
+| `son of man` before | the same five, or `null` | — | — | — |
+| `son of man` after | — (two after-runs, 37 questions each, identical) | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `e3b0c44298fc1c14` |
+
+The after-note is `No passage text or word entry is available for this
+question.` — the truthful answer for a phrase whose subject terms the selector
+keeps none of (`son` and `man` are three-letter words). Falling through to the
+ranked path is the accepted outcome; a false certification is not.
+
+**Every served quotation — identical on all five fields:**
+
+| question | reference | passage sha | cross-refs | lexicon sha |
+| --- | --- | --- | --- | --- |
+| `I am the bread of life` | John 6:35; John 6:48 | `acc9b38e0e14e3bf` | 6 / `44726a1cb885a58f` | `a502260680b2e942` |
+| `the lamb of God` | John 1:29; John 1:36 | `a5708be78c5c5679` | 6 / `700bfb634db7e7c8` | `b15fc29504d961f3` |
+| `I am the light of the world` | John 8:12; John 9:5 | `88c5e5cb8ef82749` | 6 / `abde32d4c4abfa4e` | `6e31acf66f13c7b3` |
+| `I am the good shepherd` | John 10:11; John 10:14 | `ef59de282be38687` | 6 / `d9fae9620f173041` | `74797e184ffc442f` |
+| `I am the vine` | John 15:5 | `654f22efb91fba88` | 6 / `26380dac4ac7c867` | `740fd79378254595` |
+| `my sheep hear my voice` | John 10:27 | `02a14899ed4b8df6` | 6 / `d9fae9620f173041` | `487dc812738ef513` |
+| `the good shepherd` | John 10:11; John 10:14 | `ef59de282be38687` | 6 / `d9fae9620f173041` | `74797e184ffc442f` |
+| `be still and know` | Psalms 46:10 | `26eb936aae814671` | 6 / `2eee52be9e61fa3a` | `10f41d6509699183` |
+| `I am the way and the truth and the life` | John 14:6 | `fad72809d90aecac` | 6 / `37e37b39163a3010` | `3e587bfd0b55a6d9` |
+| `the word became flesh` | John 1:14 | `52222c30ea1c2003` | 6 / `700bfb634db7e7c8` | `05da95f6df5c198e` |
+| `In the beginning was the Word` | John 1:1 | `0dff7c1187b9ccaf` | 6 / `700bfb634db7e7c8` | `17b461627e06ab6d` |
+| `the Lord is my shepherd` | Psalms 23:1 | `d180a74a8bb9eef0` | 6 / `87271d6f44fae0d2` | `55cd9a667563bd60` |
+| `the Lord is my light` | Psalms 27:1 | `2b5e5ec9bd80ffcf` | 6 / `ddadad487e68de4d` | `fe0c05b990a4fb13` |
+| `faith without works is dead` | James 2:26 | `d86bad92dfb0700c` | 6 / `98d0293ee011d87b` | `9a18360eacbfda36` |
+| `God is not unjust` | Hebrews 6:10 | `0d52bf6350df416a` | 6 / `62a28da1688f91ef` | `9ed7139c97655f46` |
+| `I can do all things` | Philippians 4:13 | `0a704205934c7b56` | 6 / `8118f6a0894b4e6a` | `0063c298dc6f06b7` |
+| `love your enemies` | Matthew 5:44; Luke 6:27; Luke 6:35 | `c93dacd1fc6399fe` | 6 / `b72e0a60bce690ef` | `b79416041d32be11` |
+| `the root of Jesse` | Isaiah 11:10; Romans 15:12 | `c3b0d6410c018561` | 6 / `7d764d2664553932` | `96e05efb3bbe7277` |
+
+**Every control — identical on all five fields:**
+
+| question | after |
+| --- | --- |
+| `What does the bread of life mean?` | `null` (lookup still wins) |
+| `bread of life meaning` | `null` (lookup still wins over the 2-row phrase) |
+| `money is the root of all evil` | `null` |
+| `the word prodigal mean` | `null` |
+| `my marriage is falling apart` | 1 Corinthians 7:11; Ephesians 5:25; Malachi 2:16; Matthew 19:6; Colossians 3:13; James 1:5; 1 Corinthians 13:4; Psalms 34:18 — `a4c568c0c7606f0a` |
+| `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 — `5fb8c6756c7f3f20` |
+| `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 — `c7d0584f181bbe01` |
+
+**The ten ranking guards — identical on all five fields** (hashes are the
+after-run; the before-run matched for each):
+
+| # | question | reference | passage sha | cross-refs | lexicon sha |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11 | `35e25d5acdf568b0` | 6 / `bd33f4301c887308` | `382d2ae4ae8e94cd` |
+| 2 | `I feel anxious all the time` | 1 Corinthians 7:34; Jeremiah 38:19; 1 Samuel 10:2; Joshua 22:24; Isaiah 35:4; Matthew 6:31; Philippians 4:6; 2 Kings 4:13 | `c37ad3086ae95042` | 6 / `3d26b11bf2fe42b2` | `f59ebc856cd90bd2` |
+| 3 | `Tell me about Jesus` | John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22 | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` |
+| 4 | `How can I find rest?` | Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2 | `f6fc35524de00eb7` | 6 / `c3067b2b6c026516` | `6b6db39fdfb0ec72` |
+| 5 | `the Holy Spirit` | Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36 | `5fb8c6756c7f3f20` | 6 / `d5eb610ed65aa9ec` | `ea0c20ed14094e69` |
+| 6 | `burnt offering` | 1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4 | `c7d0584f181bbe01` | 6 / `c54064de52810a39` | `d9b6ba9a30f9b9ba` |
+| 7 | `What does dianoia mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `a93e8751c82bfb6f` |
+| 8 | `What does reshit mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `5de384529ec9a439` |
+| 9 | `What does hesed mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `562faf08395ee091` |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | John 1:14 | `f9b5787826f402fa` | 6 / `3e5f1e320c293199` | `3ba95c38cf26125f` |
+
+**The `burnt offering` question, explicitly.** Counts: `burnt offering` 269
+literal / 191 word-boundary, `burnt offerings` 84 / 84. Its literal read asks
+for 40 rows, receives 40 (its cap), and refuses; the ranked packet is the same
+eight rows as before. Every one of the six rows in
+`tests/services/study-topic-passage.test.ts`'s fixture prints the singular at a
+word boundary and one also prints the plural, so the packet test still expects
+the ranked six — the count, not containment, is what refuses the arm.
+
+### Cost
+
+The literal window widened from 6 rows to 40 for a common phrase, and one
+process per question stayed in the same band: `the Holy Spirit` 1,330 → 1,510
+ms, `burnt offering` 1,762 → 1,687, `How can I find rest?` 1,298 → 1,010, and
+the quotation questions 597–1,351 → 652–1,283. A rare phrase returns only its
+1–3 rows, so the arm's request count and payload are unchanged for a quotation.
+`the son of man` is *faster* (1,380 → 410 ms) because it now refuses on a
+capped read rather than building a packet.
+
+### Tests and gates
+
+- `tests/services/exact-quote.test.ts` grows 19 → 24: the boundary rule and the
+  two measured false-positive shapes, the deliberate plural refusal with the
+  191/84 counts, and `quoteReadIsComplete` under and at a cap (strict `<`).
+- `tests/services/study-topic-passage.test.ts` grows 61 → 63: `the son of man`
+  and `son of man` serve no genealogy and no passage at all (the fixture stores
+  `Daniel 7:13` twice, as the corpus does), and a 40-row `be still` pre-filter
+  window refuses to fire on the one row that prints the whole phrase. No
+  existing test was changed or removed (the burnt-offering fixture keeps its
+  six rows and its ranked-six assertion, with the comment corrected).
+- All seven new tests fail on a `21c0aa9` worktree (5 in the exact-quote suite,
+  2 in the packet suite) and pass after; the other 80 pass on both trees.
+- The Supabase stub now honours `limit` and answers `count: 'exact'` head reads,
+  so the tests exercise a capped read as a page rather than as the whole table.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **4,993 tests in 334 files** (baseline 4,986 in 334; +7).
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **`the word of God` and `the son of God` are still `null`, and now for a
+  second reason as well.** `topicRetrievalTerms` drops `word` (a stop word),
+  `of` and `the`, and three-letter words are dropped unless in
+  `TOPIC_SHORT_WORDS`, so `son`, `god` and `man` are dropped too: `topicQueries`
+  returns `[]` for both phrases and the packet has nothing to pack. That is a
+  silent miss for two very common phrases. It is **not** the rarity ceiling —
+  `the word of god` is 44 rows and `the son of god` 39, both over 5, so even
+  with terms the arm would refuse and the ranked path would answer. Fixing it
+  means changing the global selector (`god`/`son` into a word list), which was
+  refused here because it would move the guards; the counts and the empty term
+  lists are recorded so the next pass can measure the guards before and after.
+- **`son of man` and `the son of man` now return no passage at all.** The
+  truthful "No passage text or word entry is available" note is the accepted
+  outcome for a phrase the arm must not certify and the selector keeps no terms
+  for. A future pass that gives `son`/`man` a lexical path would answer these
+  from ranking, and this section is the record that the arm must not be the
+  thing that answers them.
+- **The arm is still a literal reader for an apostrophe.** Unchanged from the
+  punctuation pass: `God's love` reads `god s love` and finds no row.
