@@ -406,11 +406,13 @@ already existed and that this change must not move.
 The suite gates on the final tree:
 
 - `npx tsc --noEmit` — clean.
-- `npx vitest run` — **4,898 passed in 329 files** (4,880 at `f689fe4`; the 18
-  new tests are the whole difference). Run with
-  `--exclude tests/services/general-tools-gaps.test.ts`, because a concurrent
-  worker's uncommitted test file adds 9 tests and one file to the shared
-  checkout (4,907 in 330 files); it is not part of this commit.
+- `npx vitest run` — **4,907 passed in 330 files** on this commit. The tree
+  gained 27 tests and two files over `f689fe4`: this change's 18 tests in
+  `tests/services/study-story-index.test.ts`, and a concurrent commit
+  (`61db94f`, not part of this change) that added 9 tests in
+  `tests/services/general-tools-gaps.test.ts`. Excluding that file, this
+  change measures **4,898 passed in 329 files**, which is the 4,880 baseline
+  plus the 18 new tests.
 - `npm run lint` — **57 errors, 247 warnings (304 problems)**, the same as
   `f689fe4`; no new problem in a changed file.
 - `npx vitest run tests/seo/` — **154 passed in 16 files**. The prompt's 168 is
