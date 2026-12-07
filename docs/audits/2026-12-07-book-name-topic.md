@@ -64,7 +64,9 @@ of thing:
   say about John?” is genuinely ambiguous, and the current keyword packet
   (verses that print `John`) is a defensible reading rather than a wrong one.
 - **A book too large for a packet.** Even the unambiguous reading cannot serve a
-  whole book: Acts is 1,007 verses. The existing `Genesis is long; name a
+  whole book: Acts is **1,004** stored AIV rows across 28 chapters (measured
+  2026-12-07 in `cached_translations`; the English versification counts 1,007,
+  the corpus omits a few). The existing `Genesis is long; name a
   chapter` note is the precedent for the honest answer, so the likely fix is to
   let that note fire for a book named alone *ahead of* a keyword hit on the
   book's own name — not to invent a whole-book summary.
