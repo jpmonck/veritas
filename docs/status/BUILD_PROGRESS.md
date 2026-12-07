@@ -1,5 +1,12 @@
 # 🚀 Build Progress - What We Just Built!
 
+> **Status (2026-12-07):** a change log from 2025-11-07, re-measured on
+> 2026-12-07. The files it names exist. The UI has since grown from three study
+> tabs to eight, the fallback lexicon from five words to 74, and most of the
+> "next features" list was built. The per-call cost figures were never a
+> measured bill and are unverified. Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+
 ## ✅ Completed Features
 
 ### Core Infrastructure
@@ -53,9 +60,9 @@
 - Beautiful UI with timeline visualization
 
 ### 4. Tabbed Interface
-- Three tabs: Results | Exegesis | Historical
-- Easy navigation between views
-- Organized research experience
+- Measured 2026-12-07: eight study tabs (Results, Exegesis, Historical,
+  Systematic, Cross-Refs, Concept, Semantic Map, Geography), plus Theologians on
+  the Explore surface. The three-tab state described here was the first build.
 
 ---
 
@@ -73,7 +80,8 @@
 - See Greek/Hebrew original
 - View Strong's numbers
 - Read definitions
-- Expanded lexicon (word, flesh, truth, life, grace)
+- Fallback lexicon: 74 entries (measured 2026-12-07; it was five when this note
+  was written)
 
 ### DeepSeek Exegesis
 - Comprehensive original language analysis
@@ -89,13 +97,16 @@
 
 | Feature | Status | Cost |
 |---------|--------|------|
-| Verse Lookup | ✅ Working | $0 (free API) |
-| Word Click Analysis | ✅ Working | $0 (mock data, expandable) |
-| AI Search Response | ✅ Working | ~$0.0001 (DeepSeek) |
-| Deep Exegesis | ✅ Working | ~$0.02 (DeepSeek) |
-| Historical Timeline | ✅ Working | ~$0.01 (DeepSeek) |
+| Verse Lookup | ✅ Working | $0 (provider API) |
+| Word Click Analysis | ✅ Working | $0 (corpus + fallback map) |
+| AI Search Response | ✅ Working | provider usage |
+| Deep Exegesis | ✅ Working | provider usage |
+| Historical Timeline | ✅ Working | provider usage |
 | Verse Parsing | ✅ Working | $0 |
 | Tabbed Interface | ✅ Working | $0 |
+
+The original table printed per-call dollar estimates. They were not measured and
+are not repeated.
 
 ---
 
@@ -132,42 +143,42 @@
 
 ---
 
-## 🚀 Next Features to Build
+## 🚀 Next Features to Build (as of 2025-11-07)
 
-Based on our ambitious roadmap:
+### Immediate Next — all since built
+1. ✅ **Dynamic Verse Display** — done
+2. ✅ **Word Highlighting** — done
+3. ✅ **Real Original Language** — the stored corpus is now primary
+4. ✅ **Systematic Analysis Panel** — done
 
-### Immediate Next
-1. **Dynamic Verse Display** - Show any verse, not just John 1:14
-2. **Word Highlighting** - Auto-detect and highlight words in any verse
-3. **Real Original Language** - Integrate STEP Bible API
-4. **Systematic Analysis Panel** - Add systematic tab
-
-### Medium Term
-5. **AI Theologian Chat** - Augustine conversation component
-6. **Cross-Reference Graph** - Network visualization
-7. **Research Journey** - Visual pathway builder
-8. **Manuscript Analysis** - Upload and analyze images
+### Medium Term — built
+5. ✅ **AI Theologian Chat** — six theologians
+6. ✅ **Cross-Reference Graph** — mounted
+7. ⏳ **Research Journey** — the homepage section exists
+8. ⏳ **Manuscript Analysis** — not built
 
 ### Advanced
-9. **Semantic Bible Map** - 3D visualization
-10. **Live Collaboration** - Multi-user sessions
-11. **Debate Simulator** - AI theologian debates
-12. **Sermon Assistant** - Pastoral tool
+9. ✅ **Semantic Bible Map** — mounted on the search page
+10. ⏳ **Live Collaboration** — not built
+11. ⏳ **Debate Simulator** — the design page says "Planned, not built"
+12. ⏳ **Sermon Assistant** — the generator exists; a dedicated assistant is not built
 
 ---
 
 ## 💰 Cost Summary
 
-**Current Usage:**
-- Free APIs: 100% of verse lookup
-- DeepSeek: ~$0.0001 per search, ~$0.02 per exegesis
-- **Total per session**: ~$0.0001-0.02
-
-**Very affordable!** Even with heavy usage, costs are minimal.
+**Measured 2026-12-07**: none of the original per-call dollar figures were
+verified. The free paths (verse lookup, word lookup against the stored corpus)
+are real; provider calls cost whatever the configured provider charges. Treat the
+"~$0.0001-0.02 per session" line as an estimate from 2025, not a bill.
 
 ---
 
-## ✅ Testing Checklist
+## ✅ Testing Checklist (state at 2025-11-07)
+
+These boxes are the log's own record, not the repository's current test status.
+The suite is the authority (`npx vitest run`: 4,863 tests in 327 files,
+2026-12-07 baseline).
 
 - [x] Search works
 - [x] Verse detection works

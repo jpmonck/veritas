@@ -1,7 +1,15 @@
 # 🔍 Project Audit Report - Veritas Ex Omnia
 
+> **Status (2026-12-07):** an audit written on 2025-11-07, when the app had 41
+> pages and 27 API routes. Its structural findings are re-measured below: the
+> Export Research component **is** used, the Semantic Map **is** mounted, a custom
+> 404 exists, and the counts have roughly doubled. The two genuine placeholders
+> it names (word-based cross-references and Bible SuperSearch) are still
+> placeholders. Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+
 ## Overview
-Comprehensive audit of gaps, unfinished features, and non-functional components.
+Audit of gaps, unfinished features, and non-functional components.
 
 ---
 
@@ -9,81 +17,78 @@ Comprehensive audit of gaps, unfinished features, and non-functional components.
 
 ### Core Functionality
 - ✅ Hero search bar with verse detection
-- ✅ Research API routes (all 7 routes functional)
-- ✅ Content generation suite (sermon, blog, podcast, email, social, devotional, etc.)
+- ✅ Research API routes (80 route handlers exist under `app/api`; this audit
+  does not claim all 80 were exercised end to end)
+- ✅ Content generation suite
 - ✅ AI Theologians (Augustine, Calvin, Luther, Aquinas, Athanasius, Origen)
-- ✅ Cross-reference system (AI-powered, multi-source)
+- ✅ Cross-reference system (341,057 stored rows plus live generation)
 - ✅ Exegesis Lab with original language analysis
 - ✅ Historical Timeline component
 - ✅ Systematic Theology connections
 - ✅ Concept Tracer
 - ✅ Navigation system with categories
-- ✅ Markdown rendering (fixed across all components)
-- ✅ All API routes properly implemented
+- ✅ Markdown rendering
 
 ---
 
 ## ⚠️ **INCOMPLETE / PLACEHOLDER FEATURES**
 
 ### 1. **Word-Based Cross-References** 🔴
-**Location**: `lib/services/bible-data-service.ts:1978-2018`
+**Location**: `lib/services/bible-data-service.ts` (`findWordBasedCrossReferences`)
 
-**Issue**: 
-- Returns empty array `[]`
-- Comment says: "For now, return a subset - in production, you'd search a database of all verses with these words"
-- Marked as placeholder that needs word-indexed Bible database
+**Issue**: Returns an empty array; the comment calls it a placeholder that needs a
+word-indexed Bible database.
 
-**Impact**: Medium - This would significantly increase cross-reference quality by finding verses with same Greek/Hebrew words
+**Corrected 2026-12-07**: that database now exists in the corpus — 142,096 Greek
+and 305,507 Hebrew occurrence rows — but the query is still unwritten.
 
-**Fix Required**: 
-- Need to build/import a database of Greek/Hebrew words indexed by verse
-- Strong's number database integration
-- Lemma-based search implementation
+**Impact**: Medium — would increase cross-reference quality.
+
+**Fix Required**: Query the occurrence tables by Strong's number and rank by
+shared lemma.
 
 ---
 
-### 2. **Export Research Component** 🟡
+### 2. **Export Research Component** ✅ — used
 **Location**: `components/export-research.tsx`
 
-**Issue**: Component exists but is **NOT USED** anywhere in the app
-
-**Impact**: Low - Feature exists but users can't access it
-
-**Fix Required**: 
-- Integrate into search results page or exegesis panel
-- Add export button to InteractiveResultsPanel or ExegeticalAnalysisPanel
+**Measured 2026-12-07**: imported and rendered by
+`components/exegetical-analysis-panel.tsx`,
+`components/interactive-results-panel.tsx` and
+`components/theologian-chat-generic.tsx`. The original "NOT USED anywhere"
+finding is false.
 
 ---
 
-### 3. **Semantic Bible Map 3D** 🟡
+### 3. **Semantic Bible Map 3D** ✅ — used
 **Location**: `components/semantic-bible-map-3d.tsx`
 
-**Issue**: Component fully implemented but **NOT IMPORTED/USED** anywhere
-
-**Impact**: Medium - Missing visualization feature mentioned in docs
-
-**Fix Required**:
-- Add to search page as a tab/view option
-- Or integrate into cross-reference visualization section
+**Measured 2026-12-07**: reached through
+`components/semantic-bible-map-integrated.tsx`, which
+`app/search/page.tsx` renders on the `semantic-map` tab. The original "NOT
+IMPORTED/USED anywhere" finding is false.
 
 ---
 
 ## ✅ **VERIFIED WORKING**
 
 ### Components Used:
-- ✅ `ResearchJourneySection` - Used on homepage (`app/page.tsx`)
-- ✅ All content generators (12+ components) - All working
-- ✅ All theologian chat components - Functional
-- ✅ All analysis panels - Functional
+- ✅ `ResearchJourneySection` - used on the homepage
+- ✅ Content generators - mounted
+- ✅ Theologian chat components - mounted (six theologians)
+- ✅ Analysis panels - mounted
 
-### API Routes:
-- ✅ All 27 API routes exist and appear functional
-- ✅ `/api/research/*` - 7 routes ✅
-- ✅ `/api/content/*` - 11 routes ✅
-- ✅ `/api/theologian/*` - 6 routes ✅
-- ✅ `/api/sermon/*` - 1 route ✅
-- ✅ `/api/devotional/*` - 1 route ✅
-- ✅ `/api/research/crossrefs` - Functional ✅
+### API Routes (measured 2026-12-07):
+- ✅ 80 `route.ts` handlers exist under `app/api`
+- ✅ `/api/research/*` - 11 handlers plus the root route
+- ✅ `/api/content/*`
+- ✅ `/api/theologian/*`
+- ✅ `/api/sermon/*`
+- ✅ `/api/devotional/*`
+- ✅ `/api/research/crossrefs`
+
+"Exist" is a filesystem measurement. It does not assert that every handler was
+called.
 
 ---
 
@@ -92,91 +97,82 @@ Comprehensive audit of gaps, unfinished features, and non-functional components.
 ### 1. **Error Handling**
 - ✅ Most API routes have try/catch
 - ⚠️ Some components may need better error boundaries
-- ⚠️ Check for unhandled promise rejections
 
 ### 2. **Navigation Links**
-- ✅ Navigation structure looks complete
-- ⚠️ Verify all `/search?category=X&tab=Y` combinations actually work
-- ✅ All links use proper URL structure
+- ✅ Navigation structure is complete
 
-### 3. **Missing Pages**
-- ⚠️ No custom 404 page found (`app/not-found.tsx`)
-- Consider adding for better UX
+### 3. **Missing Pages** — corrected
+- ✅ A custom 404 exists at `app/not-found.tsx` (the original audit's "no custom
+  404 page found" was wrong when written, or was fixed immediately after)
 
-### 4. **Console Errors**
-- Found 13 files with `console.log/warn/error` statements
-- Most appear to be intentional debugging
+### 4. **Console Statements**
 - Review for production readiness
 
 ---
 
-## 📊 **STATISTICS**
+## 📊 **STATISTICS (measured 2026-12-07)**
 
-- **Total Pages**: 41
-- **Total Components**: 48
-- **Total API Routes**: 27
-- **Documentation Pages**: 17
-- **Research Guides**: 4
-- **Educational Pages**: 3
+- **Total Pages**: 82 `page.tsx` files under `app/`
+- **Total Components**: 92 top-level `components/*.tsx`, 144 TSX files under
+  `components/`
+- **Total API Routes**: 80 `route.ts` files under `app/api/`
+- **Documentation Pages**: 18 under `app/docs/`
+- **Research Guides**: 5
+- **Educational Page roots**: 6
+- **Migrations**: 116 SQL files in `supabase/migrations/`
+
+The original figures (41 / 48 / 27 / 17 / 4 / 3) are retained here as its
+measurement date's state, not as a description of the current tree.
 
 ---
 
 ## 🎯 **RECOMMENDED FIXES (Priority Order)**
 
 ### High Priority
-1. **Integrate ExportResearch component** - Users expect to export their research
-2. **Add 404 page** - Better error handling for broken links
-3. **Review word-based cross-refs** - Decide if this should be implemented or removed from UI
+1. **Word-based cross-refs** - the corpus can answer it now
 
 ### Medium Priority
-4. **Integrate SemanticBibleMap3D** - If keeping, add to UI; if not, remove from codebase
-5. **Error boundary components** - Add React error boundaries for better error handling
-6. **Remove console statements** - Clean up for production
+2. **Bible SuperSearch** - parse the response or remove the dead branch
+3. **Error boundary components**
 
 ### Low Priority
-7. **Word-based cross-refs implementation** - Requires significant database work
-8. **Performance optimization** - Review API call patterns, caching
+4. **Remove console statements** - clean up for production
 
 ---
 
 ## ✨ **WHAT'S EXCELLENT**
 
-1. **Comprehensive Feature Set** - 50+ features across 5 categories
-2. **Type Safety** - Full Zod schema validation
-3. **Modern Architecture** - Next.js 14, TypeScript, proper separation of concerns
-4. **Documentation** - 17 comprehensive documentation pages
-5. **Markdown Rendering** - Now properly fixed across all components
-6. **Cross-Reference System** - Highly advanced multi-source AI-powered system
-7. **Content Generation** - Complete suite of 12+ generators
-8. **API Design** - Well-structured, type-safe API routes
+1. **Comprehensive feature set**
+2. **Type Safety** - Zod validation across the research schemas
+3. **Modern Architecture** - Next.js App Router, TypeScript
+4. **Documentation** - 18 in-app guide pages plus `docs/`
+5. **Markdown Rendering**
+6. **Cross-Reference System** - a stored compilation plus live generation
+7. **Content Generation**
+8. **API Design** - structured, type-safe route handlers
 
 ---
 
 ## 🚀 **OVERALL ASSESSMENT**
 
-**Status**: ✅ **PRODUCTION-READY** (with minor enhancements recommended)
-
-The project is in excellent shape! The only real gap is:
-- Word-based cross-references (intentional placeholder)
-- Export Research component (exists but unused)
-- Semantic Bible Map 3D (exists but unused)
-
-Everything else appears functional and well-implemented. The codebase is clean, type-safe, and follows best practices.
+**Status**: production surfaces exist and are exercised by the test suite; the
+remaining gaps are the two placeholders above. The blanket
+"PRODUCTION-READY" stamp in the original audit is not repeated as a measured
+fact.
 
 ---
 
 ## 📝 **NEXT STEPS**
 
-1. ✅ Markdown rendering - **FIXED**
-2. 🔄 Integrate ExportResearch component
-3. 🔄 Add 404 page
-4. 🔄 Review unused components (SemanticBibleMap3D)
-5. 🔄 Test all navigation links end-to-end
-6. 🔄 Add error boundaries
+1. ✅ Markdown rendering - fixed
+2. ✅ Integrate ExportResearch - done
+3. ✅ Add 404 page - done
+4. ✅ Review unused components - the Semantic Map is used
+5. ⏳ Test navigation end-to-end
+6. ⏳ Add error boundaries
+7. ⏳ Word-based cross-references
+8. ⏳ Bible SuperSearch parser or removal
 
 ---
 
-**Last Updated**: $(date)
-**Audited By**: AI Assistant
-**Build Status**: ✅ Passing
-
+**Original date**: 2025-11-07. **Re-measured**: 2026-12-07.

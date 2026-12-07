@@ -39,7 +39,7 @@ Everything you need to operate **Veritas ex omnia** lives here. Use this index w
 - [`planning/AMBITIOUS_FEATURES.md`](./planning/AMBITIOUS_FEATURES.md) – long-term vision.
 
 ## 7. Archive & Historical Notes
-- `status/` and `planning/` contain historical updates and should be treated as read-only context.
+- `status/` and `planning/` contain historical updates. Most were written on 2025-11-07 and are superseded; where a claim is still checkable it was re-measured on 2026-12-07 and the document now says so. Read them as history, not as a description of the current build. See [`audits/2026-12-07-status-document-audit.md`](./audits/2026-12-07-status-document-audit.md).
 - Legacy guides, experiment logs, and older SQL references now live under [`docs/archive/`](./archive/) (create new files there as you deprecate content).
 
 ---
@@ -113,7 +113,6 @@ Data, resources, and requirements:
 Other documentation:
 - **PROJECT_AUDIT.md** - Project audit
 - **QUICK_TEST.md** - Quick test documentation
-- **COSMIC_SINGULARITY_README.md** - Cosmic singularity feature
 - **PHASE1_DATA_SETUP.md** - Phase 1 data setup
 - **LATEST_IMPROVEMENTS.md** - Latest improvements log
 

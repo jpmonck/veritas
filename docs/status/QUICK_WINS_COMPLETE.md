@@ -1,5 +1,12 @@
 # Quick Wins - Complete ✅
 
+> **Status (2026-12-07):** a completion note from 2025-11-07, re-measured on
+> 2026-12-07. The concept tracer, its route and component exist, and the
+> theologian routes exist. The theologian set has since grown from four to six:
+> Athanasius and Origen are mounted beside Augustine, Calvin, Luther and Aquinas.
+> Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](../audits/2026-12-07-status-document-audit.md).
+
 ## All Three Quick Wins Implemented
 
 ### 1. ✅ Concept Tracer
@@ -40,9 +47,9 @@
   - Consistent UI/UX across all theologians
 
 #### Integration:
-- All 4 theologians available in new "Theologians" tab on search page
-- Grid layout (2x2) for easy comparison
-- Each theologian has unique personality and theological framework
+- All six theologians are available on the Theologians tab of the Explore
+  surface (measured 2026-12-07: Augustine, Calvin, Luther, Aquinas, Athanasius,
+  Origen), in a grid layout
 
 ### 3. ✅ Search Improvements
 **Better query understanding**

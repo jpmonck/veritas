@@ -1,5 +1,13 @@
 # ElevenLabs Pricing Analysis
 
+> **Status (2026-12-07):** pricing research from 2025. The plan names and prices
+> below were **not** re-verified against ElevenLabs' current pricing and are
+> unverified, not facts about the vendor today. The "Implementation Notes"
+> section was checked against the code and corrected: the service exists, caps a
+> request at 4,500 characters (not 5,000), and caches audio in `audio_cache`.
+> Usage tracking is still not implemented. Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+
 ## Plan Details
 
 ### Starter Plan ($5/month)
@@ -87,16 +95,18 @@
 - ❌ Daily devotionals alone would exceed limit
 - ❌ Can't properly test all features
 
-## Implementation Notes
+## Implementation Notes (measured 2026-12-07)
 
-The service I created includes:
-- Text length limits (5000 characters per request)
-- Batch processing support
-- Audio caching capability (can be added)
-- Usage tracking (can be added)
+`lib/services/elevenlabs-service.ts` exists, as does
+`app/api/voice/generate/route.ts`. The service:
+
+- caps a single request at **4,500** characters (`MAX_TTS_CHARACTERS`)
+- caches generated audio in the `audio_cache` table, keyed by a content hash and
+  a key version, with in-flight de-duplication
+- tracks nothing per user — there is no usage or credit accounting
 
 You can also add:
 - User-level usage limits
-- Audio file storage (S3/Supabase Storage)
-- Regeneration prevention (cache audio by content hash)
+- Audio file storage beyond the cache table
+- Regeneration prevention (the content-hash cache already does this)
 

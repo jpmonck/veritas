@@ -1,5 +1,12 @@
 # Test Results - Veritas Ex Omnia
 
+> **Status (2026-12-07):** a manual test log from 2025-11-07. It is a record of
+> what was tried then, not the repository's test report. The current suite is
+> `npx vitest run` (4,863 tests in 327 files as the 2026-12-07 baseline). One
+> observation in it is still true and was re-checked: `/api/research` returns
+> `verseReference`, not a `verse` object. Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](../audits/2026-12-07-status-document-audit.md).
+
 ## ✅ Tests Completed
 
 ### API Endpoints
@@ -40,9 +47,10 @@
 - **Status**: Fixed ✅
 
 ### Minor Note
-- `verse` field in research API response is `null` even though verse is fetched
-- This is not blocking - verseReference object contains all needed data
-- Could be enhanced to include full verse object in response
+- `verse` field in research API response is absent; `verseReference` carries the
+  parsed coordinate (re-checked 2026-12-07)
+- Not blocking - the verse context is used in the answer and the client reads the
+  passage it requested
 
 ## ✅ Overall Status
 

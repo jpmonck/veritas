@@ -1,5 +1,13 @@
 # All Enhancements Complete! 🎉
 
+> **Status (2026-12-07):** a completion note from 2025-11-07, re-measured on
+> 2026-12-07. All six enhancements exist and are mounted. One count was wrong:
+> the curated cross-reference set covers **21 distinct verses**, not "22+"
+> (measured: 23 blocks, two of them unreachable duplicates). The unchecked
+> testing boxes in the sibling `BUILD_PROGRESS.md` are that file's own record.
+> Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](../audits/2026-12-07-status-document-audit.md).
+
 ## ✅ Completed Enhancements
 
 ### 1. Enhanced Cross-Reference Graph ⭐⭐⭐
@@ -90,7 +98,9 @@
   - Philippians 4:13 (I can do all things)
   - Isaiah 53:5 (By his wounds)
   - Joshua 1:9 (Be strong and courageous)
-- Total: **22+ verses** with curated cross-references
+- **Measured 2026-12-07**: **21 distinct verses** with curated cross-references
+  (23 blocks; Philippians 4:13 and Isaiah 53:5 each appear twice and the second
+  copy is unreachable)
 - **File**: `lib/services/bible-data-service.ts`
 
 **Improvements**:

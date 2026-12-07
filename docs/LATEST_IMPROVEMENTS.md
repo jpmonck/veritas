@@ -1,13 +1,25 @@
 # Latest Improvements Summary
 
+> **Status (2026-12-07):** a change log written on 2025-11-07. Its two headline
+> counts are stale and are corrected inline: the curated cross-reference fallback
+> covers **21** distinct verses, not 18, and the fallback lexicon holds **74**
+> entries (59 Greek, 15 Hebrew), not 24. The primary lexical lookup is no longer
+> that fallback: it reads the stored occurrence corpus (142,096 Greek and
+> 305,507 Hebrew rows on 2026-12-07). Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+
 ## ✅ Just Completed
 
 ### 1. Fixed Verse Response Structure
-- ✅ Verse data always included in API responses
-- ✅ Graceful fallback if verse fetch fails
-- ✅ No more null verse fields
+- ✅ Verse data fetched and used in the answer
+- ⚠️ **Corrected 2026-12-07**: `/api/research` returns `verseReference` (the
+  parsed coordinate), not a `verse` object. The fetched verse text reaches the
+  prompt, and the client reads the passage from its own request. The original
+  "verse data always included in API responses / no more null verse fields" line
+  overstated the wire shape, and the sibling `status/TEST_RESULTS.md` records the
+  same `verse: null` observation.
 
-### 2. Expanded Cross-References (18+ verses)
+### 2. Expanded Cross-References (21 curated verses — measured 2026-12-07)
 Added comprehensive cross-references for:
 - ✅ Genesis 1:1 - Creation themes
 - ✅ Matthew 28:19 - Great Commission
@@ -24,64 +36,76 @@ Added comprehensive cross-references for:
 - ✅ 1 John 1:9 - Confession and forgiveness
 - ✅ Galatians 2:20 - Crucified with Christ
 
-Plus existing: John 1:1, John 1:14, Romans 8:28, John 3:16, Ephesians 2:8
+Plus existing: John 1:1, John 1:14, Romans 8:28, John 3:16, Ephesians 2:8, and the
+two added later: 1 Peter 5:7 and Joshua 1:9.
 
-**Total: 18 verses with cross-references!**
+**Total: 21 distinct verses** (the source has 23 blocks; Philippians 4:13 and
+Isaiah 53:5 each appear twice, and the second copy is unreachable). The original
+"18" was already an undercount.
 
 ### 3. Integrated Unfolding Word API
-- ✅ Real-time original language parsing for ANY verse
+- ✅ Real-time original language parsing
 - ✅ Works with both Old and New Testaments
 - ✅ Includes Greek/Hebrew text, transliterations, Strong's numbers
 - ✅ Morphological parsing data
 - ✅ Automatic language detection (Greek vs Hebrew)
 - ✅ Graceful fallback if API fails
 
+**Measured 2026-12-07**: UnfoldingWord is the fallback after the stored
+occurrence tables (`fetchFromUnfoldingWord`); the database is the primary source
+and holds 142,096 Greek and 305,507 Hebrew rows.
+
 ### 4. Enhanced Lexical Database
-- ✅ 24+ words with full data (was 5, now 24+)
-- ✅ Added 4 Hebrew words (create, covenant, YHWH, shepherd)
-- ✅ Smarter word matching (handles plurals, verb tenses)
-- ✅ Works for both Greek and Hebrew
+- ✅ 74 curated fallback entries (59 Greek, 15 Hebrew) — measured 2026-12-07
+- ✅ Covers both Greek (NT) and Hebrew (OT)
+- ✅ Smart matching for word variations
+
+The fallback is used when the verse's own original-language rows cannot answer
+the click. The earlier "5, now 24+" sequence is history; the current map is
+larger than either figure.
 
 ### 5. UI Improvements
-- ✅ Added timers to all analysis panels (Exegesis, Systematic, Historical)
-- ✅ Markdown rendering in all text displays (bold text now works!)
-- ✅ Removed "DeepSeek" mentions from user-facing text
-- ✅ Better loading states with elapsed time display
+- ✅ Timers on analysis panels
+- ✅ Markdown rendering
+- ✅ Provider names removed from user-facing text
+- ✅ Loading states with elapsed time
 
-## 📊 Current Statistics
+## 📊 Current Statistics (measured 2026-12-07)
 
-### Lexical Database
-- **24+ words** with full Greek/Hebrew data
-- Handles both Greek (NT) and Hebrew (OT)
-- Smart matching for word variations
+### Lexical Data
+- **Corpus**: 5,599 Greek words / 8,723 Hebrew words (the Hebrew table includes
+  Aramaic), 142,096 Greek occurrences / 305,507 Hebrew occurrences
+- **Fallback map**: 74 entries
 
 ### Cross-References
-- **18 verses** with curated connections
-- Thematic, parallel, fulfillment connections
-- More accurate relationship types
+- **21 distinct curated verses** in the fallback
+- **341,057** stored rows in `cross_references`, mostly the imported OpenBible
+  compilation
+- Thematic, parallel and direct-quote types
 
 ### Original Language Support
-- **Unfolding Word API** integrated
-- Works for any verse (not just John 1:14)
-- Real-time parsing with morphological data
+- Stored occurrence tables first, UnfoldingWord second
+- Works for any verse
 
 ## 🎯 What Works Now
 
 1. ✅ **Search any verse** → Gets verse text + AI analysis
-2. ✅ **Click any word** → See Greek/Hebrew original + definition
-3. ✅ **Original Language tab** → Real API data for any verse
-4. ✅ **Cross-References** → 18 verses with connections
+2. ✅ **Click any word** → Sees the stored original-language token and its lexicon entry
+3. ✅ **Original Language tab** → Stored data with an UnfoldingWord fallback
+4. ✅ **Cross-References** → Stored compilation plus generated rows
 5. ✅ **All panels** → Markdown rendering, timers, better UX
 
 ## 🚀 Next Potential Features
 
-1. **Concept Tracer** - Trace themes across Scripture
-2. **Enhanced Cross-Reference Graph** - Interactive network visualization
-3. **More AI Theologians** - Add Calvin, Luther, Aquinas, etc.
-4. **Better Historical Parsing** - Smarter timeline extraction from AI
-5. **Search Improvements** - Better query understanding
-6. **Export Features** - Download research as PDF/Markdown
+1. **Concept Tracer** — since built (`/api/research/concept`)
+2. **Enhanced Cross-Reference Graph** — since built and mounted
+3. **More AI Theologians** — six now
+4. **Better Historical Parsing** — since built
+5. **Search Improvements** — since built
+6. **Export Features** — since built
 
 ---
 
-**Status**: Platform is now highly functional with real data integration! 🎉
+**Original status line**: "Platform is now highly functional with real data
+integration." Re-measured 2026-12-07; the features above were checked, and the
+counts corrected.

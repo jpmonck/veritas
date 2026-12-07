@@ -1,146 +1,107 @@
 # Placeholder Features Audit
 
-This document lists all features in the Veritas project that are currently placeholder-only implementations (not fully functional).
+> **Status (2026-12-07):** written on 2025-01-07 and re-measured on 2026-12-07.
+> Four of its seven findings have been built since (embeddings, transliteration,
+> and both research agents). Three remain: Bible SuperSearch, word-based
+> cross-references, and the curated cross-reference fallback. Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
 
-## 🔴 Critical Placeholders (Non-Functional)
+This document lists the features in the project that are still placeholder-only
+implementations, and records the findings that are no longer true.
 
-### 1. **Semantic Search / Embeddings**
-- **Location**: `app/api/generate-embedding/route.ts`
-- **Status**: Returns mock embeddings (all zeros)
-- **Impact**: Semantic search features are non-functional
-- **Note**: DeepSeek doesn't provide embeddings. Need to implement:
-  - Local embedding model (sentence-transformers, BGE)
-  - Free embedding service (OpenAI, Cohere, etc.)
-  - Client-side embeddings
+## 🔴 Still placeholders (confirmed 2026-12-07)
 
-### 2. **Transliteration Logic**
-- **Location**: `app/api/translation/ai/route.ts` (line 249)
-- **Status**: Returns original text unchanged
-- **Impact**: No transliteration for Greek/Hebrew/Aramaic text
-- **Note**: Needs proper transliteration library implementation
-
-### 3. **Bible SuperSearch Integration**
-- **Location**: `lib/services/bible-data-service.ts` (line 684)
-- **Status**: Returns `null` - not implemented
+### 1. **Bible SuperSearch Integration**
+- **Location**: `lib/services/bible-data-service.ts` (`fetchFromBibleSuperSearch`)
+- **Status**: Fetches from `api.biblesupersearch.com`, then returns `null` at the
+  "implement based on actual API response" comment
 - **Impact**: Missing fallback source for original language data
 - **Note**: API format parsing not implemented
 
-### 4. **Word-Based Cross-References**
-- **Location**: `lib/services/bible-data-service.ts` (line 2281)
-- **Status**: Returns empty array - placeholder comment
+### 2. **Word-Based Cross-References**
+- **Location**: `lib/services/bible-data-service.ts` (`findWordBasedCrossReferences`)
+- **Status**: Returns empty array — placeholder comment
 - **Impact**: Can't find cross-references based on shared words
-- **Note**: Would need word-indexed Bible database
+- **Note**: The occurrence tables that would answer this exist (142,096 Greek,
+  305,507 Hebrew rows on 2026-12-07); the query does not.
 
-## 🟡 Partial Placeholders (Mock Data Returned)
+### 3. **Cross-Reference Curated Fallback**
+- **Location**: `lib/services/bible-data-service.ts` (`curatedReferenceRows`)
+- **Status**: 23 hardcoded verse blocks covering **21 distinct verses**
+  (measured 2026-12-07; two blocks — Philippians 4:13 and Isaiah 53:5 — are
+  duplicated and the second copy is unreachable)
+- **Impact**: Works only for pre-programmed verses when the other sources miss
+- **Note**: This is a deliberate last resort, not a data source; it is described
+  as such in the code.
 
-### 5. **Historical Agent Tools**
+## 🟡 Built since this document was written
+
+### 4. **Semantic Search / Embeddings** — no longer a placeholder
+- **Location**: `app/api/generate-embedding/route.ts`
+- **Status**: Calls `api.mistral.ai/v1/embeddings` with `mistral-embed`
+  (1024 dimensions) when `MISTRAL_API_KEY` is set. Without a key, or if Mistral
+  fails, it returns a zero vector labelled `provider: 'mock'` with a warning.
+  The mock path is a disclosed fallback, not the feature's state.
+- **Corrected 2026-12-07**: the original "returns mock embeddings (all zeros)"
+  line described the pre-Mistral implementation.
+
+### 5. **Transliteration Logic** — no longer a placeholder
+- **Location**: `app/api/translation/ai/route.ts`
+- **Status**: Uses `greek-transliteration`, `hebrew-transliteration` and the
+  `transliteration` fallback, and stores the result on the translated row.
+
+### 6. **Historical Agent Tools** — no longer mock
 - **Location**: `lib/agents/historical-agent.ts`
-- **Status**: Returns hardcoded mock data
-- **Tools Affected**:
-  - `get_church_father_commentary`: Returns hardcoded Augustine quote
-  - `get_creedal_connections`: Returns hardcoded Nicene Creed entry
-- **Impact**: Historical research uses AI-generated context but no real database queries
-- **Note**: Comment says "Would connect to CCEL or historical database"
+- **Status**: `get_church_father_commentary` queries `historical_texts`
+  (10,440 rows on 2026-12-07) and filters by topic, work title and author. No
+  hardcoded Augustine quote remains in the path.
+- **Corrected 2026-12-07**.
 
-### 6. **Systematic Agent Tools**
+### 7. **Systematic Agent Tools** — no longer mock
 - **Location**: `lib/agents/systematic-agent.ts`
-- **Status**: Returns hardcoded mock connections
-- **Tool Affected**:
-  - `find_thematic_connections`: Returns hardcoded Ephesians 2:8 and Romans 3:24
-- **Impact**: Thematic connections are not actually searched from database
-- **Note**: Comment says "Would search across entire Bible for thematic connections"
+- **Status**: `find_thematic_connections` queries `thematic_connections` and
+  upserts generated connections. The table held 0 rows on 2026-12-07 because no
+  run has stored one, not because the query is absent.
+- **Corrected 2026-12-07**.
 
-### 7. **Cross-Reference Fallbacks**
-- **Location**: `lib/services/bible-data-service.ts` (line 2447)
-- **Status**: Uses curated hardcoded lists for popular verses
-- **Impact**: Only works for pre-programmed verses (e.g., John 1:1)
-- **Note**: Falls back to curated list after Open Bible API fails
+## 🟢 Working Features (checked 2026-12-07)
 
-## 🟢 Working Features (Not Placeholders)
-
-The following features are **fully functional**:
-
-✅ **Bible Verse Fetching**
-- ESV API integration (working)
-- Bible API fallback (working)
-- Chapter-level fetching (working)
-
-✅ **Original Language Data**
-- Database queries (working)
-- Unfolding Word API fallback (working)
-- STEP Bible API fallback (working)
-
-✅ **AI Translation (AIV)**
-- DeepSeek API integration (working)
-- Original language data processing (working)
-
+✅ **Bible Verse Fetching** — provider fetches plus the 31,290-row
+`cached_translations` corpus
+✅ **Original Language Data** — the Greek (142,096) and Hebrew (305,507)
+occurrence tables are the primary source
+✅ **AI Translation (AIV)** — implemented
 ✅ **Devotional System**
-- Subscription management (working)
-- Email service (Resend integration) (working)
-- Daily cron job (working)
-- Settings UI (working)
-
 ✅ **Content Generation**
-- Sermon generator (working)
-- Blog generator (working)
-- Podcast generator (working)
-- Email generator (working)
-- Social media generator (working)
-- Devotional generator (working)
-- All content generators use real AI (DeepSeek)
-
 ✅ **User Authentication**
-- Supabase auth (working)
-- User profiles (working)
-
 ✅ **Internationalization**
-- Multi-language support (EN, ES, FR, ZH) (working)
-- Translation system (working)
-
-✅ **Theologian Chat**
-- Individual theologian endpoints (working)
-- Generic theologian chat (working)
-- All use real AI (DeepSeek)
-
+✅ **Theologian Chat** — six theologians (Augustine, Calvin, Luther, Aquinas,
+Athanasius, Origen)
 ✅ **Research Features**
-- Exegetical analysis (working)
-- Historical timeline (working)
-- Systematic analysis (working)
-- Concept tracing (working)
-- Cross-reference graphs (working)
-
 ✅ **UI Components**
-- All dropdowns and forms (working)
-- Navigation (working)
-- Bible reader (working)
 
 ## 📋 Summary
 
-**Total Placeholder Features**: 7
-- **Critical (Non-Functional)**: 4
-- **Partial (Mock Data)**: 3
+**Still placeholder**: 3 (Bible SuperSearch, word-based cross-references, curated
+cross-reference fallback)
+**Built since the original audit**: 4 (embeddings, transliteration, historical
+agent, systematic agent)
 
-**Fully Functional Features**: ~50+ features across the application
+The earlier line "Fully Functional Features: ~50+" was not a measurement and is
+not repeated.
 
 ## 🔧 Implementation Priority
 
-### High Priority (Core Functionality Broken)
-1. **Semantic Search Embeddings** - Blocks semantic search entirely
-2. **Transliteration** - Needed for proper AIV display
-3. **Bible SuperSearch** - Missing fallback for original language data
+### High Priority
+1. **Word-Based Cross-References** — the data exists; only the query is missing.
+2. **Bible SuperSearch** — parse the response or delete the branch.
 
-### Medium Priority (Limited Functionality)
-4. **Word-Based Cross-References** - Nice-to-have feature
-5. **Historical Agent Database** - Currently AI-only (less reliable)
-6. **Systematic Agent Database** - Currently AI-only (less reliable)
-
-### Low Priority (Fallback Works)
-7. **Cross-Reference Curated Lists** - Has API fallback, curated list is backup
+### Low Priority
+3. **Curated cross-reference list** — keep as the documented last resort.
 
 ## 💡 Recommendations
 
-1. **Embeddings**: Implement using a free service (OpenAI embeddings, Cohere, or Hugging Face) or local model
-2. **Transliteration**: Use a library like `transliteration` (npm) or `greek-transliteration`
-3. **Historical/Systematic Agents**: Connect to CCEL (Christian Classics Ethereal Library) API or similar
-4. **Word-Based Cross-Refs**: Build a word-indexed database table from existing Greek/Hebrew data
-
+1. **Word-Based Cross-Refs**: query the occurrence tables by Strong's number and
+   rank by shared lemmas; the corpus already supports it.
+2. **Bible SuperSearch**: either finish the parser or remove the call so the
+   fallback chain does not advertise a source that cannot answer.

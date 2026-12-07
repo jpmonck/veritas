@@ -1,14 +1,23 @@
 # Missing/Incomplete Features Audit
 
-Based on comprehensive codebase analysis, here are the features that are **missing**, **incomplete**, or **unused**:
+> **Status (2026-12-07):** written on 2025-01-07, re-measured on 2026-12-07. Two
+> of its three findings still hold (Bible SuperSearch and word-based
+> cross-references are placeholders). The third — "Semantic Bible Map 3D is not
+> imported/used anywhere" — is false: the component is rendered on the search
+> page's Semantic Map tab through `components/semantic-bible-map-integrated.tsx`.
+> Evidence:
+> [`docs/audits/2026-12-07-status-document-audit.md`](audits/2026-12-07-status-document-audit.md).
+
+Based on codebase analysis, here are the features that are **missing**,
+**incomplete**, or **unused**:
 
 ---
 
 ## 🟡 **Low Priority - Working Fallbacks Exist**
 
 ### 1. **Bible SuperSearch Integration**
-- **Location**: `lib/services/bible-data-service.ts` (line ~684)
-- **Status**: Returns `null` - not implemented
+- **Location**: `lib/services/bible-data-service.ts` (`fetchFromBibleSuperSearch`)
+- **Status**: Fetches, then returns `null` — the response is never parsed
 - **Impact**: Low - Has multiple other fallbacks (Unfolding Word, STEP Bible, database)
 - **Why Missing**: API format parsing not implemented
 - **Priority**: Low - Current fallbacks work well
@@ -16,75 +25,78 @@ Based on comprehensive codebase analysis, here are the features that are **missi
 ---
 
 ### 2. **Word-Based Cross-References**
-- **Location**: `lib/services/bible-data-service.ts` (line ~2281)
-- **Status**: Returns empty array `[]` - placeholder
+- **Location**: `lib/services/bible-data-service.ts` (`findWordBasedCrossReferences`)
+- **Status**: Returns empty array `[]` — placeholder
 - **Impact**: Medium - Would significantly increase cross-reference quality by finding verses with same Greek/Hebrew words
 - **Note**: Comment says "For now, return a subset - in production, you'd search a database of all verses with these words"
-- **Why Missing**: Would need word-indexed Bible database (Strong's numbers, lemma-based search)
-- **Priority**: Medium - Waiting for more word data (currently 30% complete per user)
+- **Why Missing**: The query is not written. The corpus it needs now exists:
+  142,096 Greek and 305,507 Hebrew occurrence rows (measured 2026-12-07), so the
+  remaining work is code.
+- **Priority**: Medium
 - **Current Workaround**: Uses AI-powered and API-based cross-references (working well)
 
 ---
 
-## 🟢 **Unused But Complete Components**
+## ✅ **Used, contra the original finding**
 
 ### 3. **Semantic Bible Map 3D**
 - **Location**: `components/semantic-bible-map-3d.tsx`
-- **Status**: Fully implemented with Three.js
-- **Impact**: Medium - Missing visualization feature
-- **Why Unused**: Not imported/used anywhere in the app
-- **Fix**: Add to search page as a tab/view option, or integrate into cross-reference visualization
-- **Priority**: Low - Nice-to-have visualization feature
+- **Status**: Implemented with Three.js, and **used**. The search page renders
+  `components/semantic-bible-map-integrated.tsx` (which imports the 3D map) on
+  the "Semantic Map" tab, and `semantic-map` is in the study tab set.
+- **Measured 2026-12-07**: `app/search/page.tsx` imports `SemanticMapIntegrated`;
+  `components/semantic-bible-map-integrated.tsx` imports
+  `semantic-bible-map-3d`.
 
 ---
-
-## ✅ **Already Integrated (No Action Needed)**
 
 ### 4. **Export Research Component**
 - **Location**: `components/export-research.tsx`
-- **Status**: ✅ **USED** in `components/exegetical-analysis-panel.tsx`
-- **Note**: Previous audit was incorrect - it IS integrated!
+- **Status**: ✅ **USED** in `components/exegetical-analysis-panel.tsx`,
+  `components/interactive-results-panel.tsx` and
+  `components/theologian-chat-generic.tsx` (measured 2026-12-07)
+- **Note**: An earlier audit said it was unused; that is incorrect.
 
 ---
 
-## 📊 **Summary**
+## 📊 **Summary (re-measured 2026-12-07)**
 
-**Total Missing/Incomplete**: 3 features
-- **Low Priority**: 2 (Bible SuperSearch, Word-Based Cross-Refs)
-- **Unused Component**: 1 (Semantic Map 3D)
+**Total missing/incomplete**: 2 features
+- **Low Priority**: 1 (Bible SuperSearch)
+- **Medium Priority**: 1 (Word-Based Cross-References)
 
-**Status**: ✅ **PRODUCTION READY** - All critical features are functional!
+**No unused component remains from this list.** The Semantic Map is mounted, and
+Export Research is mounted in three panels.
 
 ---
 
 ## 🎯 **Recommendations**
 
 ### High Priority: None
-All critical features are working!
+The placeholder features have working fallbacks.
 
 ### Medium Priority:
-1. **Integrate Semantic Bible Map 3D** - If keeping, add to UI; if not, remove from codebase
-2. **Word-Based Cross-Refs** - Implement when more word data is available (user said 30% complete)
+1. **Word-Based Cross-Refs** - The occurrence tables can answer this now; the
+   function still returns `[]`.
 
 ### Low Priority:
-3. **Bible SuperSearch Integration** - Only needed if other fallbacks fail (unlikely)
+2. **Bible SuperSearch Integration** - Only needed if other fallbacks fail.
 
 ---
 
-## ✨ **What's Working Excellently**
+## ✨ **What's Working**
 
-✅ **All 50+ core features functional**
-✅ **Historical texts integration** (just completed)
-✅ **Academic/exegesis features** (just updated to query database first)
-✅ **Content generation suite** (12+ generators)
+✅ **Core research surfaces** — the counts in the original "50+ features" line
+were never measured and are not repeated here
+✅ **Historical texts integration** — 10,440 rows in `historical_texts`
+✅ **Academic/exegesis features** — query the database first
+✅ **Content generation suite**
 ✅ **AI agents** (Historical, Systematic, Orchestrator)
-✅ **Cross-references** (database-backed with API fallbacks)
-✅ **Devotional system** (complete with email, cron, settings)
-✅ **Voice generation** (ElevenLabs integration)
-✅ **Export functionality** (already integrated)
+✅ **Cross-references** — 341,057 stored rows plus live generation
+✅ **Devotional system**
+✅ **Voice generation** (ElevenLabs integration, with audio cache)
+✅ **Export functionality**
 
 ---
 
-**Last Updated**: 2025-01-07
-**Status**: Production-ready with minor enhancements available
-
+**Original date**: 2025-01-07. **Re-measured**: 2026-12-07.
