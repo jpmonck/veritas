@@ -77,6 +77,20 @@ Psalms-heavy, which is what a reader asking for "psalms for when I am sad"
 wanted, so the gate fix lands on a genuinely good answer rather than on an
 honest blank.
 
+**Correction, 2026-12-07, after the fix shipped.** The paragraph above is
+right about `I am sad` and wrong to attribute what `psalms for when I am sad`
+gets once the book gate is removed. Measured on the shipped gate fix
+(`541c85b`, one process per question): `isComfortDisclosure` is **false** and
+`matchPastoralThemes` returns `[]` for `I am sad`, `when I am sad` and
+`I feel sad all the time`; the arm they reach is `classifierTopicPassage`, the
+bounded model call that runs only when the lexical plan has **no** candidate.
+`psalms for when I am sad` selects `psalms`, its anchor read succeeds, and the
+plan returns before the classifier, so the shipped answer is the lexical packet
+(`These are the verses in Scripture that match for psalms.`) — the brief's
+allowed fall-through, not the comfort set. Evidence:
+`docs/audits/2026-12-07-bare-book-and-event-names.md` §"The gate over-fires on
+concept questions".
+
 ## Controls that must not move
 
 Measured correct on `6f83c37` and pinned for the fix:

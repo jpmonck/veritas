@@ -584,12 +584,23 @@ the spelling rather than the outcome.
 
 ### Found, not fixed
 
-- **`sad` is not a pastoral cue.** After the fix, `psalms for when I am sad`
-  gets a lexical packet about the word *psalms*, not the comfort verses the
-  reader's state asks for. `grief` is cued (`grieving`, `loss of my …`) and the
-  shape fallback covers `I am crushed`/`I am at my limit`, but a bare `I am sad`
-  matches neither. Adding it is a `lib/services/pastoral-index.ts` data change
-  with its own 26-control measurement, outside this gate fix.
+- **`sad` is not a pastoral cue, and the comfort answer for it is a model
+  call.** After the fix, `psalms for when I am sad` gets a lexical packet about
+  the word *psalms*, not the comfort verses the reader's state asks for.
+  Measured on this tree: `I am sad`, `when I am sad` and `I feel sad all the
+  time` do reach `These are the verses in Scripture chosen for a heavy heart.`,
+  but not through a cue — `isComfortDisclosure('I am sad')` is **false** and
+  `matchPastoralThemes('I am sad')` is `[]`. They reach it through
+  `classifierTopicPassage`, the bounded model call that runs only when the
+  lexical plan has **no** candidate. `psalms for when I am sad` has one
+  (`psalms`), so the anchor read succeeds and the plan returns before the
+  classifier is reached — which is why the fix lands on the lexical packet, not
+  on the comfort set. The brief allowed either; adding `sad` to the cue list
+  would be a `lib/services/pastoral-index.ts` data change with its own
+  26-control measurement, outside this gate fix. This also narrows a sentence
+  in `docs/audits/2026-12-07-curated-arm-overfire-census.md` §"What the fix
+  must fall through to": the comfort set is what `I am sad` gets by itself, not
+  what the psalms question gets once the gate is removed.
 - **`why are there numbers in the Bible` answers with the same eight verses
   `Tell me about Numbers` returned before the book index existed.** The pointer
   is gone, but `numbers` is still an ordinary plural noun in those rows, so the
