@@ -29,6 +29,7 @@ import { BibleDataService } from '@/lib/services/bible-data-service'
 import { isQuarantinedRow } from '@/lib/services/aiv-cache'
 import { namesRequestedEdition } from '@/lib/services/edition-verse-cache'
 import { corpusClient, lookupLexiconEntries } from '@/lib/services/study-context'
+import { termStartsAtWord } from '@/lib/services/word-boundary'
 
 export const GENERAL_TOOL_NAMES = [
   'search_scripture',
@@ -383,6 +384,11 @@ async function displaySearchHits(
  * Keyword or phrase search over the stored AIV English verses. The read is
  * bounded at 200 candidate rows before ranking, so a common word cannot make
  * one tool call page the whole table.
+ *
+ * Every hit must print its term at a word start, so a row whose only match is
+ * inside a hyphenated word (`sons-in-law` for `law`) is not served and never
+ * becomes evidence. The rule is `lib/services/word-boundary.ts`'s — the topic
+ * path's own — and the shared read keeps its substring semantics.
  */
 export async function searchScripture(
   rawQuery: string,
@@ -400,7 +406,20 @@ export async function searchScripture(
   if (!read) {
     return { payload: { error: 'The verse search could not be read.' }, evidence: [] }
   }
-  return searchOutcome(read.hits, rawQuery, limit, version)
+  // Every queried term must begin at a word start. `readStoredVerses` matches
+  // `%term%` as a substring, and that stays substring-based for the callers
+  // whose measured behaviour depends on it (the exact-quote arm's rarity count
+  // reads `burnt offering` as 269 literal rows and 191 word-start rows); here
+  // the hit becomes evidence a reply may cite, so a substring match is not
+  // evidence. Measured 2026-12-08 before this filter: `search_scripture` with
+  // `law` returned eight verses and seven of them printed only `sons-in-law`,
+  // `daughter-in-law` or `father-in-law`. This tool searches one term — the
+  // model's `query` string — so the read's AND quantifier is this one test; the
+  // rule is the topic path's own (`lib/services/word-boundary.ts`) applied to
+  // the same string the SQL searched for. The ranking, the row cap, the
+  // clipping and the evidence shape are untouched: this filters candidates.
+  const hits = read.hits.filter((hit) => termStartsAtWord(hit.text, query))
+  return searchOutcome(hits, rawQuery, limit, version)
 }
 
 /**
@@ -1021,6 +1040,18 @@ function diversifyHistoricalRows(
  * Augustine's rows because the author was never filtered and the four-row slice
  * favoured the most prolific work. See
  * `docs/audits/2026-12-03-ask-question-battery.md` §9.
+ *
+ * **Deliberately not word-start filtered, measured 2026-12-08.** The read is
+ * `full_text.ilike.%term%` ANDed, the same substring shape that made
+ * `search_scripture` serve Genesis 19:14, and hyphenated artefacts do exist in
+ * this corpus (`war-song`, `love-songs`, `ninety-three`, `sea-goddess`). But
+ * applying the rule changes none of the four results on five realistic queries
+ * (`grace`, `baptism`, `regeneration`, `one God in three persons`, `Song of
+ * Songs allegory bridegroom`) while dropping 32 of 200 `grace` candidates
+ * (`disgrace`), one of 200 `regeneration` (`unregeneration`) and five of 200 on
+ * the trinity query — recall removed for no defect. The ranker already prefers
+ * a whole word over a term inside a longer one, which is why no artefact
+ * reaches the four-row slice. Do not add the filter without a measured case.
  */
 export async function searchChurchWriters(
   rawQuery: string,

@@ -4,6 +4,7 @@ import { BIBLE_BOOKS, type BibleBook } from '@/lib/constants/books'
 import { BibleDataService, orderCrossReferences } from '@/lib/services/bible-data-service'
 import { namesRequestedEdition } from '@/lib/services/edition-verse-cache'
 import { isUsableVerse } from '@/lib/bible/verse-text'
+import { termStartsAtWord } from '@/lib/services/word-boundary'
 import { getChapterLexicon } from '@/lib/services/chapter-lexicon'
 import { glossTier, locateGlossMatch, locatePhraseGloss } from '@/lib/services/lexicon-ranking'
 import {
@@ -4293,55 +4294,26 @@ function quoteNote(references: readonly string[]): string {
 /**
  * Does this term occur in this stored text at a word start?
  *
- * A word start is the beginning of the text or a character immediately before
- * a letter that is **neither a letter nor a hyphen**. That second exclusion is
- * the whole point: `\b` in JavaScript (and in PostgreSQL's `~` boundary, which
- * this deliberately does not use) treats a hyphen as a word boundary, so
- * `law` is "found" in `sons-in-law` and `the law of the Lord` served Genesis
- * 19:14 — a verse about Lot's sons-in-law — beside seven verses that are
- * actually about the Law. A hyphen is part of a word, so a term may only begin
- * where a word begins.
- *
- * The rule is left-hand only, deliberately. Right-hand inflection is a real
- * topic hit: `kingdom` matching `kingdoms`, `offering` matching `offerings`
- * and `prophet` matching `prophets` all stay, because the term starts at a
- * word start. The cost is that a term inside a hyphenated compound is refused
- * even when the compound is a legitimate spelling (`guilt-offering` does not
- * match `offering`); one such row was measured and accepted, because a hyphen
- * cannot be both part of a word and a boundary. This is the same asymmetry the
- * exact-quote arm's boundary rule documents, applied to the lexical path
- * instead of the quotation path.
- *
- * It tests every occurrence, not just the first: a verse that prints the term
- * once inside a hyphenated compound and once on its own is a hit. The check is
- * case-insensitive and nothing else is folded.
+ * The rule itself lives in `lib/services/word-boundary.ts`, because general
+ * mode's `search_scripture` applies the same test to its hits. This re-export
+ * keeps the topic pass's own tests and imports on the module they were written
+ * against.
  */
-export function termStartsAtWord(text: string, term: string): boolean {
-  const haystack = text.toLowerCase()
-  const needle = term.toLowerCase()
-  if (!needle) return false
-  let from = 0
-  for (;;) {
-    const at = haystack.indexOf(needle, from)
-    if (at < 0) return false
-    if (at === 0) return true
-    const before = haystack[at - 1] ?? ''
-    if (!/[a-z]/.test(before) && before !== '-') return true
-    from = at + 1
-  }
-}
+export { termStartsAtWord }
 
 /**
  * Keep only the topic read's hits whose terms sit at a word start.
  *
  * This is a post-filter over `readStoredVerses`'s hits, not a change to the
- * read: the general-mode `search_scripture` tool, the exact-quote arm and the
- * collocation floor keep the substring semantics they were measured with
- * (`burnt offering` matching `burnt offerings` is exactly what the quote arm's
- * rarity count depends on). The predicate mirrors the read's own containment:
- * every term for an AND read, any term for the packet's OR'd practice and
- * promise reads, so those arms keep the rows that contain at least one term at
- * a word start instead of being narrowed to rows that contain all of them.
+ * read: the exact-quote arm and the collocation floor keep the substring
+ * semantics they were measured with (`burnt offering` matching `burnt
+ * offerings` is exactly what the quote arm's rarity count depends on), and
+ * general mode's `search_scripture` applies the same word-start test at its own
+ * call site rather than narrowing the shared read. The predicate mirrors the
+ * read's own containment: every term for an AND read, any term for the packet's
+ * OR'd practice and promise reads, so those arms keep the rows that contain at
+ * least one term at a word start instead of being narrowed to rows that contain
+ * all of them.
  *
  * `safeLikeTerm` is applied here because it is the string the read searched
  * for: a term the SQL saw as `o clock` must be tested as `o clock`, not as the

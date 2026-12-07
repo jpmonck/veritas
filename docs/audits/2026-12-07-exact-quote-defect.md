@@ -2164,10 +2164,20 @@ another qualifier.
   `%law of the Lord%` does not match `sons-in-law` — but it is reachable. Not
   fixed here because closing it means changing the shared read the quote arm's
   rarity count depends on, which this pass was scoped to leave alone.
+  **Fixed 2026-12-08 without changing the read** — the tool applies the same
+  word-start test to its hits at its own call site, so the read stays
+  substring-based for the quote arm. The reachable case turned out to be the
+  one-term call (`law`), not the ANDed pair. Measured, with the served rows and
+  the verifier's `verified` → `partial` move, in "General mode no longer reads
+  evidence inside a hyphenated word (fixed 2026-12-08)".
 - **`searchChurchWriters` has the same class over `historical_texts`.**
   `full_text.ilike.%term%` ANDed over the query's content terms, so a patristic
   sentence about "sons-in-law" can match a search for `law`. Not measured,
   because no guard reaches it; recorded with the general-mode item above.
+  **Measured 2026-12-08, left unchanged:** the artefacts exist (`war-song`,
+  `love-songs`, `ninety-three`, `sea-goddess`) but the rule changes none of the
+  four results on five realistic queries while dropping up to 32 of 200
+  candidates (`grace` → `disgrace`). The counts are in the section above.
 - **The quote arm's punctuation normalisation still folds a hyphen to a space.**
   `quoteTextContains` compares `normaliseQuoteText` output, so `sons-in-law`
   becomes `sons in law`, and a **one-word** quotation `law` would still be
@@ -2182,7 +2192,248 @@ another qualifier.
   `mother-in-law` and every other compound head are no longer reachable through
   the compound's parts. One measured row (`Leviticus 14:28`), accepted.
 - **The named-passage and reference reads are not filtered.** `readStoredVerses`
-  is still substring-based for the quote arm, `search_scripture` and
-  `searchChurchWriters`, and `readStoredVersesByReference` reads coordinates and
-  has no term to test. Only the topic path changed.
+  is still substring-based for the quote arm, and `readStoredVersesByReference`
+  reads coordinates and has no term to test; `search_scripture` now filters the
+  hits it serves (2026-12-08) but the read underneath it is unchanged, and
+  `searchChurchWriters` is unfiltered by measurement. The topic path's filter is
+  the second of the two.
 
+## General mode no longer reads evidence inside a hyphenated word (fixed 2026-12-08)
+
+The section above closed the topic path and recorded two general-mode reads as
+`Found, not fixed`. One of them builds the evidence a reply may cite, so its
+defect is the more serious kind: `search_scripture` calls `readStoredVerses`
+directly, and every row the read returns enters `verifyGeneralAnswer`'s evidence
+list, where the whole test is "was this retrieved". A model that searched `law`
+could therefore cite Genesis 19:14 — Lot's **sons-in-law** — as teaching about
+the Law, and the verifier would certify it.
+
+The previous note named the ANDed call (`['law', 'lord']`) as the reachable
+shape. It is not: the tool's schema is `query: { type: 'string' }`
+(`lib/services/general-chat.ts`) and `executeGeneralTool` passes
+`String(args.query)`, so an array arrives as `law,lord`, `safeLikeTerm` folds
+the comma to a space, and the read receives the single term `law lord` —
+measured, it answers **0** rows ("No stored English verse contains \"law
+lord\"."). The ANDed pair is a property of `readStoredVerses` (91 rows,
+Genesis 19:14 among them), not of the tool. The reachable defect is the
+single-term call, and it is much worse than one row.
+
+### The artifact, before and after
+
+`search_scripture('law')`, the real tool path, one process each, AIV. Before the
+fix, seven of the eight served verses print `law` only as the tail of a
+hyphenated kinship word:
+
+| # | reference | stored text (AIV) | `law` occurs as | verdict |
+| ---: | --- | --- | --- | --- |
+| 1 | `Genesis 11:31` | `And Terah took Abram his son, and Lot the son of Haran his grandson, and Sarai his daughter-in-law, the wife of Abram his son; …` | `daughter-in-law` | not about the Law |
+| 2 | `Genesis 19:12` | `Then the men said to Lot, 'Who else is here with you? Bring out your sons-in-law, your sons, your daughters, …'` | `sons-in-law` | not about the Law |
+| 3 | `Genesis 19:14` | `So Lot went out and spoke to his sons-in-law, who were to marry his daughters, and said, 'Arise, get out of this place, for the LORD is about to destroy the city.' But he seemed like one who jests in the eyes of his sons-in-law.` | `sons-in-law` (twice) | not about the Law — this is the row that certified the verifier |
+| 4 | `Genesis 26:5` | `Because Abraham obeyed my voice and kept my charge—my commandments, my statutes, and my laws.` | `laws` (word start) | about the Law |
+| 5 | `Genesis 38:11` | `Then Judah said to Tamar his daughter-in-law, 'Remain as a widow in your father's house …'` | `daughter-in-law` | not about the Law |
+| 6 | `Genesis 38:13` | `And it was told to Tamar, saying, 'Behold, your father-in-law is going up to Timnah to shear his sheep.'` | `father-in-law` | not about the Law |
+| 7 | `Exodus 3:1` | `Now Moses was shepherding the flock of Jethro his father-in-law, the priest of Midian; …` | `father-in-law` | not about the Law |
+| 8 | `Exodus 4:18` | `So Moses went and returned to Jethro his father-in-law and said, 'Please let me go …'` | `father-in-law` | not about the Law |
+
+After the fix the tool serves eight verses and all eight are about the Law:
+
+| # | reference | stored text (AIV) | `law` occurs as |
+| ---: | --- | --- | --- |
+| 1 | `Genesis 26:5` | `…my commandments, my statutes, and my laws.` | `laws` |
+| 2 | `Exodus 12:49` | `There shall be one law for the native-born and for the stranger who sojourns among you.` | `law` |
+| 3 | `Exodus 16:4` | `…that I may test them, whether they will walk in my law or not.` | `law` |
+| 4 | `Exodus 16:28` | `How long will you refuse to keep my commandments and my laws?` | `laws` |
+| 5 | `Exodus 18:16` | `…and I make known the statutes of God and His laws.` | `laws` |
+| 6 | `Exodus 23:3` | `Do not show partiality to a poor person in their lawsuit.` | `lawsuit` |
+| 7 | `Exodus 23:6` | `You shall not pervert the justice due to your poor in his lawsuit.` | `lawsuit` |
+| 8 | `Exodus 24:12` | `…that I may give you the tablets of stone, and the law, and the commandment …` | `law` |
+
+Rows 6 and 7 are retained because the rule is left-hand only: `lawsuit` begins
+with `law`, which is the same accepted asymmetry that keeps `lawgiver` (and that
+the topic section records as the cost of `guilt-offering`). The alternative —
+examining the right-hand side — would refuse `kingdoms`, `offerings`, `prophets`
+and `disciples`, which are the hits the rule exists to keep.
+
+The ranking, the 200-row cap, the 400-character clipping and the evidence shape
+are unchanged: this is a filter over the candidates the read returned, before
+`searchOutcome` ranks and clips them. The count in the note moves with the
+served rows (`Showing 8 stored verses matching "law"`, unchanged here only
+because the filter left eight), and a query whose every match was a compound now
+answers the honest miss ("No stored English verse contains \"law\".").
+
+### Where the rule lives
+
+`termStartsAtWord` moved out of `lib/services/study-context.ts` into its own
+module, `lib/services/word-boundary.ts`, so both callers use one function and not
+two copies:
+
+- `study-context.ts` imports it and re-exports it, which keeps the topic pass's
+  test and every existing import on the module they were written against;
+  `readTopicVerses` is otherwise untouched.
+- `general-tools.ts` imports it and `searchScripture` filters `read.hits` before
+  handing them to `searchOutcome`.
+
+`readStoredVerses` is unchanged. That is deliberate and was the topic pass's
+reason for a post-filter: `readQuoteCandidates` reads `%phrase%` through it and
+the exact-quote arm refuses a phrase above `TOPIC_QUOTE_RARITY_CEILING = 5`, so
+`burnt offering` must keep counting **269** literal rows against **191**
+word-start rows. Nothing in this pass touches that path.
+
+### The verifier consequence, measured
+
+`verifyGeneralAnswer` was called with one reply and one question — "What does
+the law of the Lord mean?" and *"The law of the Lord is his instruction to his
+people. Genesis 19:14 shows the Lord destroying the city, which is a picture of
+the Law's judgment."* — against the evidence the tool returned on each tree. No
+model call was made; this is the evidence input changing, not a turn-level run.
+
+| | evidence references | Genesis 19:14 | verifier status | its reference status |
+| --- | --- | --- | --- | --- |
+| before | `Genesis 11:31, Genesis 19:12, Genesis 19:14, Genesis 26:5, Genesis 38:11, Genesis 38:13, Exodus 3:1, Exodus 4:18` | present | **`verified`** | `retrieved` |
+| after | `Genesis 26:5, Exodus 12:49, Exodus 16:4, Exodus 16:28, Exodus 18:16, Exodus 23:3, Exodus 23:6, Exodus 24:12` | absent | **`partial`** | `not_retrieved` |
+
+`unverified` carries `{ kind: 'reference', text: 'Genesis 19:14' }` after, and
+the reply is not deleted or rewritten — the verifier annotates, as its contract
+says. The only input that changed is the evidence list. `general-verification.ts`
+was not edited.
+
+### `searchChurchWriters`: measured, deliberately not changed
+
+The same class exists over `historical_texts` (`full_text.ilike.%term%`, ANDed),
+and hyphenated artefacts do occur there — `war-song`, `love-songs`,
+`ninety-three`, `sea-goddess` — so the rule *could* be applied. It was measured
+before changing anything. Full-table counts over all **10,440** rows:
+
+| term | literal rows | word-start rows | refused |
+| --- | ---: | ---: | ---: |
+| `grace` | 2,481 | 2,324 | 157 (`disgrace`, `disgracefully` — letter prefix, no hyphen) |
+| `baptism` | 655 | 655 | 0 |
+| `regeneration` | 215 | 214 | 1 (`unregeneration`) |
+| `one` | 8,524 | 7,430 | 1,094 (`anyone`, `alone`, `none`, `gone`) |
+| `god` | 7,222 | 7,205 | 17 (`sea-goddess`, `ungodly`) |
+| `three` | 2,016 | 2,009 | 7 (`ninety-three`, `forty-three`, `sixty-three`) |
+| `persons` | 1,828 | 1,828 | 0 |
+| `song` | 328 | 320 | 8 (`war-song`, `love-songs`) |
+| `songs` | 128 | 127 | 1 (`love-songs`) |
+| `allegory` | 52 | 52 | 0 |
+| `bridegroom` | 105 | 105 | 0 |
+
+The rule was then applied at the call site in a working tree and the tool run on
+the five realistic queries, four results each, before and after:
+
+| query | content terms | candidate rows | kept by the rule | read | results changed |
+| --- | --- | ---: | ---: | --- | ---: |
+| `grace` | `grace` | 200 | 168 | all-terms | **0 of 4** |
+| `baptism` | `baptism` | 200 | 200 | all-terms | **0 of 4** |
+| `regeneration` | `regeneration` | 200 | 199 | all-terms | **0 of 4** |
+| `one God in three persons` | `one, god, three, persons` | 200 | 195 | all-terms | **0 of 4** |
+| `Song of Songs allegory bridegroom` | `song, songs, allegory, bridegroom` | 120 | 120 | OR fallback | **0 of 4** |
+
+The code's own OR-widening path was exercised by the last query (the all-terms
+read is empty, so `readHistoricalRows` widens to 120 rows across body and title)
+and its four results are unchanged. Net effect of the filter: zero results moved,
+32 of 200 `grace` candidates lost to `disgrace`. That is recall removed for no
+measured defect, so the filter was backed out and the function is unchanged. The
+ranker already prefers a whole word (`whole.length * 10`) to a term inside a
+longer one (`partial.length * 5`), which is why no artifact reaches the four-row
+slice. The decision is recorded in `searchChurchWriters`'s own docstring so the
+next pass does not re-derive it.
+
+### The inflections do not regress
+
+Counts over `cached_translations` (`ui_language = 'en'`,
+`translation_style = 'theological'`, `generation_mode = 'auto'`) are the topic
+section's figures, re-measured here: 372/372, 695/694, 453/453, 259/259. The
+general-mode payload is byte-identical before and after for all four terms,
+because every row in the served window prints the singular at a word start or
+the plural (`kingdoms`, `offerings`, `prophets`, `disciples`) continues it:
+
+| term | literal rows | boundary rows | `search_scripture` references before | after |
+| --- | ---: | ---: | --- | --- |
+| `kingdom` | 372 | 372 | `Genesis 10:10, Genesis 20:9, Exodus 19:6, Deuteronomy 3:4, 3:10, 3:13, 3:21, 17:18` | identical |
+| `offering` | 695 | 694 | `Exodus 10:25, 18:12, 20:24, 24:5, 25:2, 29:14, 29:18, 29:24` | identical |
+| `prophet` | 453 | 453 | `Exodus 7:1, 15:20, Deuteronomy 13:1, 13:3, 13:5, 18:15, 18:18, 18:20` | identical |
+| `disciple` | 259 | 259 | `Isaiah 8:16, Matthew 10:1, 10:24, 10:25, 10:42, 11:1, 11:2, 12:1` | identical |
+
+A multi-term AND read still returns rows: `readStoredVerses(['jesus', 'born'],
+200)` is **10** rows, **8** of them stay under the rule, and the two it refuses
+(`Matthew 1:25`, `Revelation 1:5`) print `born` only inside `firstborn`:
+
+| | rows | references |
+| --- | ---: | --- |
+| read | 10 | `1 John 5:1, 1 Peter 1:3, John 18:37, John 3:3, John 3:5, John 8:58, Matthew 1:16, Matthew 1:25, Matthew 2:1, Revelation 1:5` |
+| kept | 8 | `1 John 5:1, 1 Peter 1:3, John 18:37, John 3:3, John 3:5, John 8:58, Matthew 1:16, Matthew 2:1` |
+
+That ANDed read is not reachable through `search_scripture` (one string term),
+so the table documents the rule's behaviour rather than a tool payload.
+
+### Guard exposure: all five fields, five processes each
+
+The ten ranking guards and `Tell me about God` are packet-path questions, and
+this change does not reach that path: `buildStudyPacket` reads through
+`readTopicVerses` (unchanged apart from the import) and never calls
+`searchScripture`. Confirmed by measurement rather than by inspection —
+`scripts/pastoral-retrieval-probe.ts`, one question per process, five processes
+each, comparing reference, note, `passageSha`, `crossRefSha` and `lexiconSha`:
+
+| # | question | reference | passage sha | cross-refs | lexicon sha |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `Why does God allow suffering in the world?` | 5/5 `James 5:10; Hebrews 2:9; Philippians 3:10; Job 2:13; 1 Peter 4:13; 2 Corinthians 1:5; 2 Peter 2:13; 2 Timothy 3:11` | `35e25d5acdf568b0` | 6 / `bd33f4301c887308` | `382d2ae4ae8e94cd` |
+| 2 | `I feel anxious all the time` | 5/5 | `c37ad3086ae95042` | 6 / `3d26b11bf2fe42b2` | `f59ebc856cd90bd2` |
+| 3 | `Tell me about Jesus` | 5/5 | `457561d6d217321b` | 6 / `ef4498b22efe93b6` | `3d5688e9d9fb31f7` |
+| 4 | `How can I find rest?` | 5/5 | `f6fc35524de00eb7` | 6 / `c3067b2b6c026516` | `6b6db39fdfb0ec72` |
+| 5 | `the Holy Spirit` | 5/5 | `5fb8c6756c7f3f20` | 6 / `d5eb610ed65aa9ec` | `ea0c20ed14094e69` |
+| 6 | `burnt offering` | 5/5 | `c7d0584f181bbe01` | 6 / `c54064de52810a39` | `d9b6ba9a30f9b9ba` |
+| 7 | `What does dianoia mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `a93e8751c82bfb6f` |
+| 8 | `What does reshit mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `5de384529ec9a439` |
+| 9 | `What does hesed mean?` | — | `e3b0c44298fc1c14` | 0 / `e3b0c44298fc1c14` | `562faf08395ee091` |
+| 10 | `What does John 1:14 say about the Word becoming flesh?` | `John 1:14` 5/5 | `f9b5787826f402fa` | 6 / `3e5f1e320c293199` | `3ba95c38cf26125f` |
+
+Every row is one variant across its five processes and equals the value the
+topic section recorded. `Tell me about God` has two by-design variants; the
+semantic one is `91d64df2742f9ce2` / `6` / `a53cd9a9d4fd3110` /
+`e26d5e029e309810` (4 of 5 runs here) and the lexical fallback is
+`7d06adf4aed29736` / `6` / `eebe86c9df44708d` / `34070bba1acc4483` (1 of 5).
+Five processes on the pre-change tree returned the semantic variant 5/5 with the
+same five fields, and the lexical fallback's three hashes are the ones the topic
+section records, so neither variant moved.
+
+### Tests and gates
+
+- `tests/services/general-tools-search-boundary.test.ts` is new: **6 tests**. It
+  pins the refused hyphen row (`sons-in-law`), a refused letter-prefixed word
+  (`disgrace`), two kept plurals (`kingdoms`, `burnt offerings` for `offering`),
+  the honest miss when every match was a compound, and — as a deliberate
+  no-regression guard — that `readStoredVerses` itself still returns the
+  `sons-in-law` row, because the quote arm's rarity count depends on it.
+- Four of the six **fail** on `7a4507f` (the test file copied into a worktree;
+  the two that pass are the plural and shared-read guards). They pass after.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,017 tests in 335 files** (baseline 5,011 / 334; +6 tests,
+  +1 file). `tests/services/study-topic-passage.test.ts` **79** and
+  `general-tools-gaps` **9**, `general-tools-edition` **4**,
+  `general-chat` **38**, `general-chat-parallel` **8**, `stored-verse-read`
+  **6**, all unchanged.
+- `npm run lint` **57 errors / 242 warnings** — the baseline; `npx eslint` on
+  the four changed/added files reports nothing.
+- `npx vitest run tests/seo/` **154**.
+
+### Found, not fixed
+
+- **`lawsuit` is served for `law`, and `firstborn` is refused for `born`.** Both
+  are the left-hand rule working as designed, and both are recorded rather than
+  fixed because the right-hand side is what keeps `kingdoms` and `offerings`.
+  Neither is a defect of the filter: `lawsuit` is a real English word about law,
+  and `firstborn` is a different lexeme from `born`.
+- **`searchChurchWriters` remains substring-based.** Measured above: no result
+  moves, so no reason to narrow recall. A future query whose four-row slice is
+  actually reached by an artifact is the case that would justify it.
+- **The quote arm's punctuation fold is unchanged.** `quoteTextContains` still
+  normalises a hyphen to a space, so a one-word quotation `law` would be
+  "contained" in `sons-in-law`; the rarity ceiling refuses `law` (372 rows). The
+  topic section records this and this pass does not touch it.
+- **The tool still searches one term.** `search_scripture`'s schema is a single
+  `query` string, so the ANDed read the previous note named was never reachable
+  from a model call; a future schema that admits an array would need the filter
+  extended from one term to the read's term list (the topic path's `every` /
+  `any` quantifiers are the shape to copy).
