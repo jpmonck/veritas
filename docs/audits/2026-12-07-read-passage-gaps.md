@@ -117,12 +117,14 @@ the three underlying rows are recorded for regeneration in `docs/OPEN_TASKS.md`.
 
 - `npx tsc --noEmit`: clean, 0 errors.
 - `npx vitest run tests/services/`: **1,333 passed in 84 files** before this change;
-  **1,343 in 85 files** measured after. The new file contributes 9 tests; the
-  tenth is one test the concurrent worker added to the untracked
-  `tests/services/study-story-index.test.ts` during measurement, not part of
-  this change.
-- `npx vitest run` (full): **4,907 passed in 330 files**, including the same
-  concurrent untracked test edit.
+  **1,342 in 85 files** immediately after the 9 new tests. A later run measured
+  1,343 because the concurrent worker had added one more test to the untracked
+  `tests/services/study-story-index.test.ts`, which is not part of this change.
+- `npx vitest run` (full): **4,906 tests in 330 files** on a clean worktree of
+  `61db94f` — 4,899 passed and 7 skipped, the skips being
+  `tests/bible/textus-receptus.test.ts`, which skips when the gitignored
+  `data/stepbible/` corpus is absent. The main checkout holds that corpus, so
+  the same tree passes all 4,906 there.
 - `npm run lint`: **57 errors / 247 warnings**, the same as the baseline; `npx
   eslint lib/services/general-tools.ts tests/services/general-tools-gaps.test.ts`
   reports **0 problems**.
