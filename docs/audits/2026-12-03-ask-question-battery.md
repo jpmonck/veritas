@@ -300,13 +300,21 @@ It calls `askGeneral` / `buildStudyPacket` + `askDeepSeek` directly, needs no
 probe user and no authentication, and writes no `study_conversations` row. The
 2026-12-11 addendum (§12) is a 12-question run with it.
 
-**Dated correction, 2026-12-11.** The runner prints one pretty-printed JSON
-object (`JSON.stringify(record, null, 2)`), so a shell loop that appends with
-`>>` produces concatenated multi-line objects, not JSONL, and that file cannot
-be read back by `--baseline`/`--compare` (which accept a JSON array or one
-object per line). The 2026-12-11 run compacted each record to one line before
-appending. The mismatch between the header's "appending to a JSONL file" and
-the output is recorded here, not fixed in this pass.
+**Dated correction, 2026-12-11, the runner's output is JSONL now.** The runner
+printed one pretty-printed JSON object (`JSON.stringify(record, null, 2)`), so a
+shell loop that appends with `>>` produced concatenated multi-line objects, not
+JSONL, and that file could not be read back by `--baseline`/`--compare` (which
+accept a JSON array or one object per line). The 2026-12-11 run compacted each
+record to one line before appending. Fixed on 2026-12-11: the per-record stdout
+is `serialiseRecord(record)`, which is `JSON.stringify(record)` with no
+indentation, so the header's loop is the intended invocation and the writer and
+the reader now share one contract in `scripts/lib/ask-battery-record.ts`.
+`--baseline` still rewrites a file as a pretty JSON array and `--compare` still
+prints a pretty report, because those are read by a person rather than appended
+to; only the per-record stdout is one line.
+`tests/scripts/ask-battery-record.test.ts` pins the writer side (one line, two
+appended records parse back as two, order preserved), which the reader-side test
+alone did not cover.
 
 ## 8. Addendum, 2026-12-03: the cross-reference prompt, and two §6 flaws
 

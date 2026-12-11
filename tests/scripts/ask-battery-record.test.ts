@@ -4,6 +4,7 @@ import {
   compareWithBaseline,
   parseBaselineText,
   parseBatteryArgs,
+  serialiseRecord,
   snapshot,
   unverifiedLabels,
   upsertBaseline,
@@ -185,6 +186,17 @@ describe('parseBaselineText', () => {
   it('reads JSONL, which is what a shell loop appends', () => {
     const text = `${JSON.stringify(record())}\n${JSON.stringify(record({ question: 'the lamb of God' }))}\n`
     expect(parseBaselineText(text)).toHaveLength(2)
+  })
+
+  it('serialises a record as one line, so a `>>` loop appends JSONL', () => {
+    const first = record()
+    const second = record({ question: 'the lamb of God' })
+    const line = serialiseRecord(first)
+    expect(line).not.toContain('\n')
+    const appended = `${line}\n${serialiseRecord(second)}\n`
+    expect(appended.split('\n').filter(Boolean)).toHaveLength(2)
+    expect(parseBaselineText(appended)).toHaveLength(2)
+    expect(parseBaselineText(appended)[0].question).toBe(first.question)
   })
 
   it('returns nothing for an empty file and drops objects that are not records', () => {

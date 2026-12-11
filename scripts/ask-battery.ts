@@ -64,6 +64,7 @@ import {
   compareWithBaseline,
   parseBaselineText,
   parseBatteryArgs,
+  serialiseRecord,
   upsertBaseline,
   type BatteryArgs,
   type BatteryEvidence,
@@ -246,7 +247,10 @@ async function main(): Promise<number> {
     return 0
   }
 
-  console.log(JSON.stringify(record, null, 2))
+  // One compact object per line, so the header's `>>` loop produces JSONL that
+  // `--baseline`/`--compare` can read back. A pretty-printed object would make
+  // concatenated multi-line records that `parseBaselineText` rejects.
+  console.log(serialiseRecord(record))
   return 0
 }
 

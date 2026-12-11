@@ -245,6 +245,15 @@ export function upsertBaseline(records: readonly BatteryRecord[], record: Batter
 }
 
 /**
+ * One record as one line, which is the form a `>>` loop appends and
+ * `parseBaselineText` reads back. Pretty-printing here would make concatenated
+ * multi-line objects that the baseline reader rejects.
+ */
+export function serialiseRecord(record: BatteryRecord): string {
+  return JSON.stringify(record)
+}
+
+/**
  * Parse a baseline file: a JSON array, or one JSON object per line (JSONL).
  * Both are accepted so a shell loop can append with `>>` or the runner can
  * rewrite an array.
