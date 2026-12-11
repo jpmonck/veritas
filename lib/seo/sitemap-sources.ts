@@ -5,6 +5,7 @@ import { ERA_ORDER } from '@/lib/library/eras'
 import { authorPath, eraPath, sectionPath, slugify, workPath } from '@/lib/library/paths'
 import { DOCS_SLUGS } from '@/lib/seo'
 import { lexiconBrowsePaths } from '@/lib/seo/lexicon-ranges'
+import { tolerateSitemapSourceFailure } from '@/lib/seo/sitemap-offline'
 import { curatedLatinIds } from '@/lib/services/latin-lexicon'
 import { normalizeStrongsId } from '@/lib/services/strongs'
 
@@ -343,6 +344,11 @@ export function librarySectionRoutesForRows(
  * terms, so the only honest outcomes are a complete document or no
  * regeneration; a static route keeps serving its last complete copy when a
  * regeneration throws.
+ *
+ * CI's offline build sets `SITEMAP_OFFLINE_BUILD=1` (see
+ * `lib/seo/sitemap-offline.ts`): under that explicit flag the failure is
+ * logged and the caller omits the source, because the CI artifact is a
+ * discarded smoke test. Every other build still throws here.
  */
 function readFailure(source: string, message: string): never {
   throw new Error(`Sitemap: could not read ${source}: ${message}`)
@@ -375,7 +381,10 @@ export async function libraryCorpusRoutes(): Promise<SitemapRoute[]> {
       .order('id')
       .range(from, from + PAGE_SIZE - 1)
 
-    if (error) readFailure('historical_texts (works)', error.message)
+    if (error) {
+      if (tolerateSitemapSourceFailure('historical_texts (works)', error.message)) return []
+      readFailure('historical_texts (works)', error.message)
+    }
     if (!data || data.length === 0) break
 
     for (const row of data as Array<{ author: string | null; work_title: string | null; updated_at?: string | null }>) {
@@ -425,7 +434,10 @@ export async function librarySectionRoutes(): Promise<SitemapRoute[]> {
       .order('id')
       .range(from, from + PAGE_SIZE - 1)
 
-    if (error) readFailure('historical_texts (sections)', error.message)
+    if (error) {
+      if (tolerateSitemapSourceFailure('historical_texts (sections)', error.message)) return []
+      readFailure('historical_texts (sections)', error.message)
+    }
     if (!data || data.length === 0) break
 
     for (const row of data as HistoricalSectionRow[]) rows.push(row)
@@ -486,7 +498,10 @@ async function lexiconTableIds(
       .order('strongs_number', { ascending: true })
       .range(from, from + PAGE_SIZE - 1)
 
-    if (error) readFailure(table, error.message)
+    if (error) {
+      if (tolerateSitemapSourceFailure(table, error.message)) return []
+      readFailure(table, error.message)
+    }
     if (!data || data.length === 0) break
 
     for (const row of data as Array<{ strongs_number: string | null; updated_at?: string | null }>) {

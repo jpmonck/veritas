@@ -419,4 +419,13 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:1
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          # `/sitemap.xml` is an ISR route (`revalidate = 86400`), so prerendering
+          # it reads the corpus. In production a failed read MUST throw, so a
+          # short sitemap is never published (AGENTS.md, "sitemap determinism").
+          # This job builds with an unreachable Supabase by design and its
+          # artifact is discarded, so it opts into the one offline escape hatch:
+          # the throwing readers log loudly and omit the unreadable source
+          # instead. DO NOT set this in a deployed environment — production with
+          # it unset is what keeps the published sitemap complete.
+          SITEMAP_OFFLINE_BUILD: '1'
         run: npm run build

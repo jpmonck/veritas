@@ -755,6 +755,31 @@ byte-identical to production. Evidence:
 `tests/seo/sitemap-sources-reads.test.ts` and
 `tests/seo/lexicon-index-cache-fallback.test.ts`.
 
+**Dated correction, 2026-12-11, the offline build gate (after the paragraph
+above).** That change made the `Production build (blocking)` job unsatisfiable
+when it has no database, which is exactly how CI runs it: `app/sitemap.ts` is
+ISR (`revalidate = 86400`), so `next build` prerenders `/sitemap.xml`, and the
+workflow supplies an unreachable Supabase (`127.0.0.1:1`) by design. The job has
+been red since `bb965d4` (2026-12-03) and was hidden only because Actions
+stopped executing for billing reasons on 2026-12-07. The throw is the correct
+production behaviour and stays; the build gate gets one explicit, auditable
+opt-in: `SITEMAP_OFFLINE_BUILD=1`, set **only** in the CI build step
+(`.github/workflows/ci.yml`) and read in `lib/seo/sitemap-offline.ts`. Under the
+flag `tolerateSitemapSourceFailure` logs a line that names the source, the
+reason and the flag, and the caller omits that source; with the flag unset every
+reader still throws, so a production read failure still leaves the last complete
+sitemap serving. Do not set the flag in a deployed environment: doing so turns a
+read failure into a published sitemap missing a whole source. CI's artifact is a
+discarded smoke test, never the document `www.veritasapp.au` serves. Measured on
+2026-12-11 with `.env` and `.env.local` removed and only the six CI placeholders
+plus the flag: `npm run build` exited **0**, prerendering **3,213/3,213** static
+pages (13.0 s after the compile, 34 s wall on a warm `.next`); the only failing
+sources were the sitemap's, and no other DB-backed route failed. The production
+path is pinned by `tests/seo/sitemap-sources-reads.test.ts` (unchanged) and the
+new `tests/seo/sitemap-offline-build.test.ts` (flag unset throws, `true` is not
+accepted, `1` omits and logs). `npx tsc --noEmit` clean; `npx vitest run` passes
+5,044 tests in 339 files.
+
 **Dated correction, 2026-12-04, five fabricated surfaces removed (after the
 numbers above).** The nonsense pass deleted `/scholarly-papers`,
 `/scholarly-papers/ai-theological-exegesis`, `/for-scholars`,

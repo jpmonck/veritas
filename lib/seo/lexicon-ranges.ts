@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { seoCorpusClient } from '@/lib/seo/corpus-client'
 
 import { headGloss, lexiconPath } from '@/lib/seo/lexicon'
+import { tolerateSitemapSourceFailure } from '@/lib/seo/sitemap-offline'
 import {
   curatedLatinIds,
   getLatinLexiconEntry,
@@ -610,7 +611,14 @@ export async function lexiconBrowsePaths(): Promise<string[]> {
     // every one of its window URLs (19 for Hebrew, 20 for Greek) with no
     // signal. The page-facing `loadLexiconBrowseSummary` keeps the softer
     // "omit the language" behaviour; the sitemap must be complete or absent.
-    if (!ids) throw new Error(`Sitemap: could not read the ${language} lexicon ids`)
+    // The lone exception is the CI offline build, whose discarded artifact
+    // cannot read the corpus; see `lib/seo/sitemap-offline.ts`.
+    if (!ids) {
+      if (tolerateSitemapSourceFailure(`the ${language} lexicon ids`, 'the browse read returned no ids')) {
+        continue
+      }
+      throw new Error(`Sitemap: could not read the ${language} lexicon ids`)
+    }
     for (const range of buildLexiconRanges(language, ids)) paths.push(range.path)
   }
   return paths
