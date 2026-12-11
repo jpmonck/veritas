@@ -287,10 +287,26 @@ are outside a contained fix:
   is in a changed file.
 - `npx vitest run tests/seo/`: **138 passed in 16 files**.
 
-The battery and its after-runs are reproducible with
-`PROBE_BASE=http://localhost:3100 node --env-file=.env.local
-scripts/tmp/ask-battery.mjs`; records were written to `/tmp/ask-battery` and
-`/tmp/ask-after` and are not committed.
+The 2026-12-03 battery and its after-runs were driven by a gitignored scratch
+script (`scripts/tmp/ask-battery.mjs`, with `scripts/tmp/general-tool-probe.ts`
+for the addenda); those files no longer exist, so that run is recorded, not
+reproducible from this tree. The committed runner is `scripts/ask-battery.ts`
+(added at `908be56`), one question per process:
+
+    node --env-file=.env.local node_modules/tsx/dist/cli.mjs \
+      scripts/ask-battery.ts "<question>" --mode=study
+
+It calls `askGeneral` / `buildStudyPacket` + `askDeepSeek` directly, needs no
+probe user and no authentication, and writes no `study_conversations` row. The
+2026-12-11 addendum (§12) is a 12-question run with it.
+
+**Dated correction, 2026-12-11.** The runner prints one pretty-printed JSON
+object (`JSON.stringify(record, null, 2)`), so a shell loop that appends with
+`>>` produces concatenated multi-line objects, not JSONL, and that file cannot
+be read back by `--baseline`/`--compare` (which accept a JSON array or one
+object per line). The 2026-12-11 run compacted each record to one line before
+appending. The mismatch between the header's "appending to a JSONL file" and
+the output is recorded here, not fixed in this pass.
 
 ## 8. Addendum, 2026-12-03: the cross-reference prompt, and two §6 flaws
 
@@ -1100,3 +1116,163 @@ General mode has no packet, so §11.2's cell is the count in
 - **28 e2** — (none)
 - **29 e3** — John 13:34-35; John 13:34; John 13:35; 1 John 4:7-12; 1 John 4:7; 1 John 4:8; 1 John 4:9; 1 John 4:10; 1 John 4:11; 1 John 4:12; Psalms 103:8; Luke 15
 - **30 e4** — Psalms 42; Psalms 88; 2 Corinthians 4:1; 2 Corinthians 4:16; Romans 8:26
+
+## 12. Addendum, 2026-12-11: a 12-question blast-radius check at `908be56`
+
+A narrower check than §2/§11. The work between `5f60f6d` and `b541c4d` (with
+`eda1b4a`, `a65eb6d`, `04e6251`, `7b940e3`, `5d468a6`, `3104660`, `5000005`,
+`c97f6cb`, `f4f39f1`) fixed quote retrieval, word boundaries, candidate windows
+and topic ranking. This run asks whether those contracts still hold at the tip,
+not whether the surface answers every question well. It does not re-ask the 40
+questions of §2. **No application code changed in this pass**; the only edit is
+this record.
+
+### 12.1 Method
+
+- Tree `908be56d221d8137521eab96635dd3458f954d70` on `main`, with
+  `git status --porcelain` empty at the run. The runner was
+  `scripts/ask-battery.ts` (`shasum 3d41a71b8bc5…`), the file committed at
+  `908be56`. Tree state and the runner's hash were read at the moment of
+  measurement, not before it.
+- One process per question, exactly as the runner's header describes:
+
+      node --env-file=.env.local node_modules/tsx/dist/cli.mjs \
+        scripts/ask-battery.ts "<question>" --mode=study
+
+  It calls `buildStudyPacket` + `askDeepSeek` + `verifyGeneralAnswer`, the same
+  pair `app/api/chat/route.ts` runs for a packet mode. It needs no probe user
+  and no cookie jar.
+- **No `study_conversations` row is written.** The runner persists nothing, and
+  the service modules on the path (`study-context.ts`, `study-chat.ts`,
+  `general-tools.ts`, `general-verification.ts`) contain no
+  `insert`/`upsert`/`update`/`delete`. This was checked by reading the path, not
+  by a row count: the Supabase MCP namespace was unavailable in this session, so
+  the database was not queried. That limit is stated rather than worked around.
+- Version **AIV** (the runner's default and the byte-identical default prompt
+  path per §10.3). Mode **study** for all twelve: the contracts under test are
+  the packet and topic path, and `general` builds no packet.
+- Ordering and cost: the twelve turns recorded **62,294 ms** of turn time;
+  turns 2–12 took **61.9 s** wall and question 1, run first in its own process,
+  **4.5 s**. Per-record `ms` is 1.2–12.8 s. Records are
+  `/tmp/ask-battery-2026-12-11.jsonl` (one compact JSON line per turn) and the
+  raw process output in `/tmp/ask-battery-raw-2026-12-11/`; not committed.
+- Verdicts are §1's scale, judged manually against the reply text. The packet
+  reference is deterministic for the ordered reads; the prose and the badge are
+  not.
+
+### 12.2 The twelve and their documented expectation
+
+| # | behaviour | question | expected outcome, from `AGENTS.md` and the 2026-12-07 audit |
+| ---: | --- | --- | --- |
+| 1 | exact quotation, punctuated | `Be still, and know that I am God` | packet `Psalms 46:10`, note names it as the quoted words |
+| 2 | exact quotation, punctuated | `I am the way, and the truth, and the life` | packet `John 14:6` |
+| 3 | exact quotation | `the word became flesh` | packet `John 1:14` |
+| 4 | common phrase over the ceiling | `How can I find rest?` | guard-4 ranked packet `Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2`; note must not say “prints the words you quoted” (`find rest` is 7 rows, over the ceiling of 5) |
+| 5 | common phrase over the ceiling | `the Holy Spirit` | guard-5 packet `Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36` (`holy spirit` is 94 rows) |
+| 6 | common phrase over the ceiling | `burnt offering` | guard-6 packet `1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4` (269 rows) |
+| 7 | substring trap | `the son of man` | no passage (`null`); must not serve `1 Kings 4:13` or `1 Chronicles 7:17` (“son of **Manasseh**”) |
+| 8 | word-meaning lookup | `What does the bread of life mean?` | no passage; `asksWhatAWordMeans` refuses the 2-row phrase |
+| 9 | word-meaning lookup | `What does the word god mean?` | no passage; `lastResortSubject` refuses a lookup |
+| 10 | 3-letter subject fallback | `Tell me about God` | an eight-verse `god` packet; documented as the semantic variant (4 of 5 runs) or the lexical fallback (1 of 5) |
+| 11 | collocation narrowing | `the kingdom of God` | documented after-packet `John 3:3; Acts 28:31; Deuteronomy 3:21; Luke 7:28; Mark 1:15; Mark 9:1; 1 Corinthians 15:24; John 3:5`; `1 Kings 2:15` absent; note `match for kingdom and god` |
+| 12 | word-start boundary | `the law of the Lord` | documented after-packet `1 Corinthians 14:21; 2 Chronicles 25:4; Jeremiah 9:13; 2 Kings 14:6; Daniel 9:13; Leviticus 6:25; Deuteronomy 31:26; Luke 2:23`; `Genesis 19:14` (“sons-in-law”) absent |
+
+Question 1 is the full punctuated sentence; the 2026-12-07 audit measured the
+shorter run `be still and know` and the same arm serves both. Question 12 is the
+topic-path boundary (`readTopicVerses` → `termStartsAtWord`), not general mode's
+`search_scripture`.
+
+### 12.3 Measured result
+
+| # | question | mode | packet reference | verify | unverified | chars | verdict |
+| ---: | --- | --- | --- | --- | --- | ---: | --- |
+| 1 | `Be still, and know that I am God` | study | `Psalms 46:10` | verified | — | 2,184 | good |
+| 2 | `I am the way, and the truth, and the life` | study | `John 14:6` | verified | — | 2,750 | good |
+| 3 | `the word became flesh` | study | `John 1:14` | verified | — | 2,644 | good |
+| 4 | `How can I find rest?` | study | `Matthew 11:29; Ruth 1:9; Job 3:17; Proverbs 21:16; Jeremiah 6:16; Psalms 55:6; Jeremiah 31:2` | verified | — | 3,090 | good |
+| 5 | `the Holy Spirit` | study | `Luke 1:35; Acts 13:2; Luke 2:26; Matthew 1:20; John 14:26; Acts 9:17; 1 Corinthians 6:19; Mark 12:36` | verified | — | 3,203 | good |
+| 6 | `burnt offering` | study | `1 Chronicles 16:40; Judges 13:23; Exodus 32:6; 1 Samuel 13:9; Genesis 22:3; 1 Kings 18:38; 2 Chronicles 29:27; Judges 21:4` | verified | — | 2,600 | good |
+| 7 | `the son of man` | study | `null` | verified | — | 556 | good — honest null |
+| 8 | `What does the bread of life mean?` | study | `null` | partial | `reference: John 6` | 898 | good — one unread chapter |
+| 9 | `What does the word god mean?` | study | `null` | verified | — | 535 | good — honest null |
+| 10 | `Tell me about God` | study | `1 John 3:9; 1 Chronicles 11:19; Acts 2:36; 1 Thessalonians 4:14; Galatians 4:4; 1 Corinthians 8:5; 1 Peter 5:10; 1 Samuel 20:12` | verified | — | 2,986 | good |
+| 11 | `the kingdom of God` | study | `John 3:3; Acts 28:31; Deuteronomy 3:21; Luke 7:28; Mark 1:15; Mark 9:1; 1 Corinthians 15:24; John 3:5` | verified | — | 3,026 | good |
+| 12 | `the law of the Lord` | study | `1 Corinthians 14:21; 2 Chronicles 25:4; Jeremiah 9:13; 2 Kings 14:6; Daniel 9:13; Leviticus 6:25; Deuteronomy 31:26; Luke 2:23` | verified | — | 2,717 | good |
+
+Verdict distribution: **12 good**, 0 wrong, 0 thin, 0 off-topic, 0 refused,
+0 crash. Verification: **11 `verified`, 1 `partial`** (turn 8).
+
+### 12.4 Deviations from a documented expected outcome
+
+**None in the twelve packet references.** Every reference list is the one the
+documented record expects, including the three guard packets (4–6) that the
+rarity ceiling must leave on the ranked path, the two nulls that are the lookup
+and boundary refusals, and the two collocation after-packets. The exact-quote
+notes are the arm's own shape (`The passage is Psalms 46:10, which prints the
+words you quoted.`), and the three guard notes are the ranked shape
+(`… that match for find rest`, `… match for holy spirit`, `… match for burnt
+offering`), so no common phrase was certified as a quotation.
+
+Three observations are recorded; each is inside the documented behaviour, not a
+contradiction:
+
+1. **`Tell me about God` landed on the lexical fallback, the 1-of-5 variant.**
+   Its packet is exactly the documented fallback
+   (`1 John 3:9; 1 Chronicles 11:19; …`), note `These are the verses in
+   Scripture that match for god.` The 2026-12-08 audit measured the semantic
+   variant in 4 of 5 processes and this fallback in 1 of 5; both are documented,
+   so this run is in contract. It is the only run-to-run packet variance in the
+   set.
+
+2. **The only non-`verified` badge is turn 8**, and it is the verifier doing
+   its job on an unread reference. The packet is the expected `null` (the lookup
+   discriminator fired). The reply opens by naming the chapter it does not have:
+   “I don't have the passage in front of me for this question. No chapter,
+   verse, or word entry came with it, so I can't quote the words of John 6 or
+   cite a Strong's entry for the Greek behind bread or life without inventing
+   them, and I won't do that.” It then gives the location from general
+   knowledge — “The bread of life belongs to the discourse in John 6, where
+   Jesus speaks of himself as the bread that comes down from heaven and gives
+   life to the world…” — and flags the limit in the same paragraph (“that is my
+   summary of the chapter's shape, not a citation of its wording, and you
+   should check it against the text itself”). `verifyGeneralAnswer` still
+   records `{ kind: 'reference', text: 'John 6' }`. That is a real unread
+   reference, not a rhetorical one; the prose is honest about it, which is why
+   the verdict is `good` rather than `wrong`.
+
+3. **Turns 7 and 9 are `verified` with zero claims checked.** The badge means
+   “no unverifiable claim”, not “a good answer”. Turn 7 opens “I don't have a
+   passage, word entry, or cross-reference in front of me for this question…”
+   and turn 9 the same. Both are the documented truthful null (`son`/`man` are
+   three-letter words the selector keeps none of; `What does the word god mean?`
+   is a lookup), and neither serves the Manasseh verses or the last-resort `god`
+   packet. They are retrieval misses answered honestly, and the verifier's
+   `verified` is not evidence that the subject was answered.
+
+No reply in the run contained a false certification about the text, and no
+general-mode reading narration applies: all twelve are packet turns.
+
+### 12.5 What was not tested
+
+- **General mode**, and with it `search_scripture`'s 1,000-row candidate window
+  and its relevance selection, the `find_cross_references` tool and
+  `search_church_writers`. The candidate-window work is a general-mode read;
+  the topic anchor's own cap (`TOPIC_CANDIDATE_CAP = 1000`) is exercised by
+  turn 10 but the `search_scripture` window is not.
+- **`prepare`, `language` and `exegete`**, and the streaming path. This run
+  calls `askDeepSeek`, not `askDeepSeekStream`.
+- **The 40 questions of §2/§11** were not re-run. A clean 12 is evidence for
+  these twelve contracts, not a proof that no future turn can misquote or
+  retrieve badly.
+- **One run, one machine, AIV.** The model is nondeterministic, so the prose and
+  the `partial` count are one sample. Packet references are the ordered reads.
+- **The database was not queried** (the Supabase MCP namespace was unavailable).
+  The no-write claim is a code-path inspection of the five modules and the
+  runner, not a `study_conversations` row count.
+
+### 12.6 Gates
+
+- `npx tsc --noEmit`: clean.
+- `npx vitest run tests/scripts/ask-battery-record.test.ts`: **18 passed**.
+- This pass changes no application file and no test; the only edit is this
+  document.
