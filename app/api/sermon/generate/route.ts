@@ -471,9 +471,16 @@ ${responseFormat}`;
         },
         body: JSON.stringify({
           model: model,
+          // The user message is the built prompt, not the base one: the schema
+          // and the lexical/concept addendum live in `augmentedPrompt`. Sending
+          // `userPrompt` left the model with no instruction to answer in JSON,
+          // so every parse missed and `outline`, `congregationalHandout` and
+          // `discussionGuide` were stored null on every sermon. The added text
+          // is input tokens (schema + at most the lexical summary and concept
+          // block), which is intended and bounded.
           messages: [
             { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
+            { role: 'user', content: augmentedPrompt },
           ],
           temperature: 0.7, // Slightly higher for creative sermon development
           max_tokens: budget.maxTokens,
