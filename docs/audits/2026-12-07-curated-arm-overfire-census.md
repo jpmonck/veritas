@@ -287,3 +287,48 @@ curated read errors).
   book arm, so the precedence residual this document recorded at line 85 is
   closed only for questions that carry a sadness cue. A distress with no cue
   (`psalms for when I am up against a wall`) still reaches the lexical plan.
+
+## The three missed spellings (closed 2026-12-13)
+
+`Found, not fixed` above listed three spellings the `sadness` cue missed. Two
+cues were widened in place, so the theme still holds **nine** cues:
+
+- feeling frame, before
+  `\b(?:feeling|feel|am) (?:so |very |really )?(?:down|low|blue)\b(?!\s+(?:on|to|for|of)\b)`,
+  after
+  `\b(?:feeling|feel|am) (?:so |very |really |a bit )?(?:down|low|blue)\b(?!\s+(?:on|to|for|of)\b)`
+  — the qualifier group gained `a bit`.
+- cast down, before `\bcast down\b`, after `\b(?:cast down|downcast)\b` — the
+  one-word spelling.
+
+Measured one process per question through `matchPastoralThemes` (AIV, no
+packet): `I am downcast`, `I feel a bit down` and `I am feeling a bit blue` now
+return `['sadness']`, and `I feel down in the dumps` still does. Every guard in
+the table above keeps its classification: `I am low on cash`,
+`I am down to my last dollar`, `I am down for that`, `down to Egypt`,
+`low in the ground`, `I am grateful`, `I feel anxious all the time`,
+`Why was Satan cast down from heaven?`, `What does the Bible say about sadness?`
+and `the walls came down` stay `(none)`; `I am sad about my marriage` stays
+`['marriage']`, `I am sad because I lost my job` stays `['poverty']`, and
+`I feel sad and lonely` stays `['loneliness', 'sadness']`. A second pass put the
+new qualifier through the guard itself — `I am a bit low on cash`,
+`I am a bit down to my last dollar` and `I am a bit down for that` are `(none)`.
+
+**The `to` trade stands as recorded.** `I feel down to my bones` still misses,
+because the `to` guard was not touched. Making it match while keeping
+`down to my last dollar` out would need a phrase-specific exception, which is
+the guessing this census refused; the miss is pinned as the trade, not as
+desired behaviour.
+
+**One residual, measured and unchanged.** The guard excludes `on|to|for|of`,
+never `the`, so `down the road` was already read as sadness before this change
+(`I feel down the road` → `['sadness']`). The `a bit` widening reaches one more
+spelling of that same pre-existing hole (`I am a bit down the road on that`).
+Adding `the` to the guard was not measured and is not done here.
+
+The three positives and every guard above are pinned in
+`tests/services/pastoral-index-sadness.test.ts` (four new tests). Each was
+mutated to show it is live: `cast down` without `downcast`, the qualifier
+without `a bit`, and the cue without its fiscal guard each fail their own
+assertion. tsc clean, vitest **5,106 tests in 349 files** (+4), lint 57/242
+unchanged.

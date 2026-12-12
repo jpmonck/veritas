@@ -562,12 +562,16 @@ export const PASTORAL_THEMES: readonly PastoralTheme[] = [
       // a lamp or a bank balance also prints, so each is bound to a
       // first-person feeling frame and refused when a following preposition
       // makes it locative or fiscal (`I am low on cash`, `down to Egypt`).
-      /\b(?:feeling|feel|am) (?:so |very |really )?(?:down|low|blue)\b(?!\s+(?:on|to|for|of)\b)/i,
+      /\b(?:feeling|feel|am) (?:so |very |really |a bit )?(?:down|low|blue)\b(?!\s+(?:on|to|for|of)\b)/i,
       /\bheavy ?hearted\b/i,
       /\bheartbroken\b/i,
       /\bdiscouraged\b/i,
       /\b(?:a )?broken heart\b/i,
-      /\bcast down\b/i,
+      // `downcast` is the one-word spelling of the same affect (`I am
+      // downcast`); `I am cast down` still matches. The third-person
+      // `Why was Satan cast down from heaven?` is refused by the first-person
+      // gate, not by this cue.
+      /\b(?:cast down|downcast)\b/i,
     ],
     verses: [
       { reference: 'Psalms 42:11', quote: 'Why are you cast down, O my soul' },

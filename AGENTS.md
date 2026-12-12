@@ -1863,6 +1863,35 @@ are byte-identical on reference, note and three hashes.
 Evidence: `docs/audits/2026-12-07-curated-arm-overfire-census.md` §"The missing
 sadness theme (added 2026-12-08)".
 
+**Dated correction, 2026-12-13, three missed sadness spellings now match (after
+the paragraph above).** The census's three recorded misses are closed by
+widening two cues **in place**, so the theme still holds nine cues:
+
+- the feeling frame is now
+ `\b(?:feeling|feel|am) (?:so |very |really |a bit )?(?:down|low|blue)\b(?!\s+(?:on|to|for|of)\b)`
+ (the qualifier group gained `a bit`), and
+- the cast-down cue is now `\b(?:cast down|downcast)\b` (the one-word spelling).
+
+Measured one process per question through `matchPastoralThemes`:
+`I am downcast`, `I feel a bit down` and `I am feeling a bit blue` now return
+`['sadness']`, and `I feel down in the dumps` still does. Every census guard
+keeps its classification — `I am low on cash`, `I am down to my last dollar`,
+`I am down for that`, `down to Egypt`, `low in the ground`, `I am grateful`,
+`I feel anxious all the time`, `Why was Satan cast down from heaven?`,
+`What does the Bible say about sadness?` and `the walls came down` stay `(none)`;
+`I am sad about my marriage` stays `['marriage']`, `I am sad because I lost my
+job` stays `['poverty']`, and `I feel sad and lonely` stays
+`['loneliness', 'sadness']`. The new qualifier was also put through the guard:
+`I am a bit low on cash`, `I am a bit down to my last dollar` and
+`I am a bit down for that` are `(none)`. **The `to` guard was not touched**:
+`I feel down to my bones` still misses, which is the trade the census recorded
+rather than guessed at. The three positives and every guard are pinned in
+`tests/services/pastoral-index-sadness.test.ts` (four new tests), each shown
+live by breaking its cue. tsc clean, vitest **5,106 tests in 349 files** (+4),
+lint 57/242 unchanged. Evidence:
+`docs/audits/2026-12-07-curated-arm-overfire-census.md` §"The three missed
+spellings (closed 2026-12-13)".
+
 **Dated addition, 2026-12-04, the semantic arm.** The embedding tier §12.10 said
 would close the remainder is built, and it is deliberately *narrower* than the
 brief that asked for it:

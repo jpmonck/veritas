@@ -40,9 +40,11 @@ const NON_FIRING = [
   // A third-person question that prints the same words.
   'Why was Satan cast down from heaven?',
   'What does the Bible say about sadness?',
-  // The fiscal and locative senses the feeling frame alone does not exclude.
+  // The fiscal, locative and non-feeling senses the feeling frame does not exclude.
   'I am low on cash',
   'I am down to my last dollar',
+  'I am down for that',
+  'the walls came down',
 ]
 
 /** A narrower theme keeps its question, in match order, with sadness added. */
@@ -50,6 +52,8 @@ const NARROWER: Array<[string, string]> = [
   ['I am grieving', 'grief'],
   ['I feel hopeless', 'despair'],
   ['I feel abandoned', 'abandonment'],
+  ['I am sad about my marriage', 'marriage'],
+  ['I am sad because I lost my job', 'poverty'],
 ]
 
 function theme(id: string) {
@@ -126,15 +130,56 @@ describe('routing plain sadness', () => {
       'I am unhappy',
       'I feel down',
       'I feel so low',
+      'I feel very low',
+      'I feel really down',
       'I am feeling blue',
       'I am heavy hearted',
       'I am heartbroken',
       'I am discouraged',
       'I have a broken heart',
       'I am cast down',
+      'I feel down in the dumps',
     ]) {
       expect(matchPastoralTheme(question)?.id, question).toBe('sadness')
     }
+  })
+
+  it('matches the one-word spelling “downcast”', () => {
+    // `\bcast down\b` does not match `downcast`; the cue lists both spellings.
+    for (const question of ['I am downcast', 'I am feeling downcast', 'I am deeply downcast']) {
+      expect(matchPastoralTheme(question)?.id, question).toBe('sadness')
+    }
+  })
+
+  it('accepts the “a bit” qualifier before down, low and blue', () => {
+    for (const question of [
+      'I feel a bit down',
+      'I am feeling a bit blue',
+      'I am a bit low',
+      'I am feeling a bit down',
+    ]) {
+      expect(matchPastoralTheme(question)?.id, question).toBe('sadness')
+    }
+  })
+
+  it('keeps the fiscal and locative guard when the qualifier is present', () => {
+    // The qualifier widening must not tunnel through the `(?! on|to|for|of)`
+    // guard that the census measured the narrowing for.
+    for (const question of [
+      'I am a bit low on cash',
+      'I am a bit down to my last dollar',
+      'I am a bit down for that',
+    ]) {
+      expect(matchPastoralThemes(question), question).toEqual([])
+    }
+  })
+
+  it('still refuses the bodily “down to” idiom, the recorded trade', () => {
+    // The census measured `down to my last dollar` as the fiscal hijack and
+    // never measured `down to my bones`, so the `to` guard was kept rather
+    // than guessed at. Pinned as the documented trade, not as wished-for
+    // behaviour: closing it needs its own over-fire measurement first.
+    expect(matchPastoralThemes('I feel down to my bones')).toEqual([])
   })
 
   it('does not fire on a bare adjective, a positive state, or a teaching question', () => {
@@ -153,6 +198,11 @@ describe('routing plain sadness', () => {
     // Explicitly not a regression: two statements are two themes by design,
     // and sadness is last so the narrower theme still leads.
     expect(matchPastoralThemes('I am lonely and I feel sad').map((item) => item.id)).toEqual([
+      'loneliness',
+      'sadness',
+    ])
+    // The census's own guard keeps its two-theme classification.
+    expect(matchPastoralThemes('I feel sad and lonely').map((item) => item.id)).toEqual([
       'loneliness',
       'sadness',
     ])
