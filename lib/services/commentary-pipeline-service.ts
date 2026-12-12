@@ -11,6 +11,11 @@ import { logger } from '@/lib/logger'
 import { verseLanguage } from '@/lib/bible/verse-language'
 import { parseVerseReference } from '@/lib/utils/verse-parser'
 import {
+  isProviderTimeout,
+  providerTimeoutMessage,
+  providerTimeoutSignal,
+} from '@/lib/services/provider-timeout'
+import {
   commentaryReportIsCurrent,
   createSupabaseOracle,
   tokensFromRouteWords,
@@ -56,6 +61,61 @@ if (!supabaseServiceKey) {
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey)
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || ''
+
+/**
+ * The commentary output cap, named so the failure below can say what it is.
+ * Deliberately unchanged: the 1,800-token truncation was measured and raising
+ * the cap or switching the model were both refused (the prompt and model are out
+ * of scope). `tests/fixtures/commentary-claims.jsonl` records the measurement.
+ */
+const COMMENTARY_MAX_TOKENS = 1800
+
+/**
+ * A stalled reasoner must not hold the invocation until the platform kills it.
+ *
+ * The whole response is capped at `COMMENTARY_MAX_TOKENS`, so this is a much
+ * smaller generation than a sermon's: 180 s is seven times the final-answer
+ * budget the chat path gives a non-reasoning model (`GENERAL_FINAL_TIMEOUT_MS`,
+ * 25 s), which is the tightest honest comparison for a reasoner that deliberates
+ * before writing. It leaves the last two minutes of the route's 240 s
+ * `maxDuration` for the verifier and the row write, so the timeout is answered,
+ * not killed.
+ *
+ * Not retried: the commentary is generated once and the turn is already minutes
+ * long, so a second attempt would extend the wait rather than recover it.
+ */
+export const COMMENTARY_TIMEOUT_MS = 180_000
+
+/**
+ * The provider did not answer inside `COMMENTARY_TIMEOUT_MS`. Thrown rather than
+ * swallowed into the seed draft: a timeout is a failure with a cause, and the
+ * caller must be able to name it. The long-standing degrade path still covers a
+ * missing key and a transient provider error (see `requestCommentaryDraft`).
+ */
+export class CommentaryProviderTimeoutError extends Error {
+  readonly code = 'timeout'
+
+  constructor() {
+    super(providerTimeoutMessage('Commentary generation', COMMENTARY_TIMEOUT_MS))
+    this.name = 'CommentaryProviderTimeoutError'
+  }
+}
+
+/**
+ * The completion came back empty or cut off at the output cap. Measured
+ * production behaviour (`tests/fixtures/commentary-claims.jsonl`): with
+ * `deepseek-reasoner` all 1,800 tokens were reasoning tokens and `content` was
+ * empty, with `finish_reason: 'length'`. The pipeline used to fall through to
+ * the seed template, which is a success-shaped answer to a failure.
+ */
+export class CommentaryCompletionError extends Error {
+  readonly code = 'empty-completion'
+
+  constructor(detail: string) {
+    super(`DeepSeek returned no usable commentary: ${detail}`)
+    this.name = 'CommentaryCompletionError'
+  }
+}
 
 /**
  * Read-only occurrence oracle for the pre-display verifier. Built from the same
@@ -547,7 +607,7 @@ export class CommentaryPipelineService {
       const body = {
         model: 'deepseek-reasoner',
         temperature: 0.25,
-        max_tokens: 1800,
+        max_tokens: COMMENTARY_MAX_TOKENS,
         messages: [
           {
             role: 'system',
@@ -594,6 +654,10 @@ JSON Schema:
           Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
         },
         body: JSON.stringify(body),
+        // The bounded wall budget. Without it a stalled reasoner holds the
+        // invocation until the platform kills it, which is the same to the
+        // reader as the connection failing, and no row is written.
+        signal: providerTimeoutSignal(COMMENTARY_TIMEOUT_MS),
       })
 
       if (!response.ok) {
@@ -601,8 +665,38 @@ JSON Schema:
         throw new Error(`DeepSeek commentary request failed: ${response.status} ${errText}`)
       }
 
-      const json = (await response.json()) as any
-      const raw = json?.choices?.[0]?.message?.content ?? ''
+      const json = (await response.json()) as {
+        choices?: Array<{
+          finish_reason?: string
+          message?: { content?: string; reasoning_content?: string }
+        }>
+      }
+      const choice = json?.choices?.[0]
+      const raw = choice?.message?.content ?? ''
+
+      // The reasoner bills reasoning tokens against the same output cap. When
+      // deliberation spends all of it the provider says `finish_reason:
+      // 'length'` and returns an empty `content`, and this pipeline used to
+      // throw while parsing `{}`, catch itself, and serve the seed draft — a
+      // failure reported as a success. Name the cause instead. Neither the cap
+      // nor the model is changed to hide it: the measurement is in
+      // `tests/fixtures/commentary-claims.jsonl`.
+      if (choice?.finish_reason === 'length') {
+        const spent = choice?.message?.reasoning_content
+          ? 'the reasoning pass consumed the whole budget'
+          : 'the completion was cut off before the JSON closed'
+        throw new CommentaryCompletionError(
+          `the ${COMMENTARY_MAX_TOKENS}-token output budget was exhausted (finish_reason: "length"; ${spent}). ` +
+            'With deepseek-reasoner the reasoning tokens count against that budget, so no commentary was written. ' +
+            'This is a failed run, not an empty commentary, and no seeded draft is substituted for it.',
+        )
+      }
+      if (!raw.trim()) {
+        throw new CommentaryCompletionError(
+          'the provider returned an empty message with no finish_reason explaining it, so no commentary was written.',
+        )
+      }
+
       const parsed = this.parseJsonPayload(raw)
       const normalized = CommentaryDraftSchema.parse(parsed) as CommentaryDraftPayload
 
@@ -614,6 +708,20 @@ JSON Schema:
         risks: normalized.risks,
       }
     } catch (error) {
+      // A timeout and an exhausted output budget are failures the caller must
+      // see. Everything else — a missing key, a non-2xx answer, a transient
+      // network error, an unparseable body — keeps the long-standing degrade
+      // path that serves the seed draft, which is a documented behaviour of
+      // this pipeline rather than a silent success.
+      if (
+        error instanceof CommentaryProviderTimeoutError ||
+        error instanceof CommentaryCompletionError
+      ) {
+        throw error
+      }
+      if (isProviderTimeout(error)) {
+        throw new CommentaryProviderTimeoutError()
+      }
       logger.warn('Commentary draft generation fell back to seed template', error)
       return this.buildFallbackDraft(envelope)
     }

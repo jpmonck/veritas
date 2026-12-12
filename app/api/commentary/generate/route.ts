@@ -1,7 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
-import { commentaryPipeline } from '@/lib/services/commentary-pipeline-service'
+import {
+  CommentaryProviderTimeoutError,
+  commentaryPipeline,
+} from '@/lib/services/commentary-pipeline-service'
+
+/**
+ * The commentary call's bounded wall budget is `COMMENTARY_TIMEOUT_MS` (180 s),
+ * so the route must be allowed to outlive it: this is the last two minutes for
+ * the verifier and the row write after a timed-out provider call, so the reader
+ * gets the timeout message instead of a platform kill.
+ */
+export const maxDuration = 240
 
 const RequestSchema = z.object({
   reference: z.string().min(3),
@@ -53,12 +64,18 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Commentary generation error:', error)
     const message = error instanceof Error ? error.message : 'Failed to generate commentary.'
+    // A timeout is the provider not answering, so it answers 504 with the
+    // timeout message; a completion the reasoning pass consumed answers 500 with
+    // the cause named. Both keep the route's existing `{ success, error }` shape,
+    // and `code` makes the distinction machine-readable rather than prose-only.
+    const timedOut = error instanceof CommentaryProviderTimeoutError
     return NextResponse.json(
       {
         success: false,
         error: message,
+        ...(timedOut ? { code: 'timeout' } : {}),
       },
-      { status: 500 },
+      { status: timedOut ? 504 : 500 },
     )
   }
 }

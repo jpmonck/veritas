@@ -9,10 +9,31 @@ import {
 import { isUsableVerse } from '@/lib/bible/verse-text';
 import { extractVerseFromQuery, formatVerseForApi } from '@/lib/utils/verse-parser';
 import { buildConceptMap } from '@/lib/services/concept-mapper-service';
+import {
+  isProviderTimeout,
+  providerTimeoutMessage,
+  providerTimeoutSignal,
+} from '@/lib/services/provider-timeout';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
+
+/**
+ * A stalled reasoner must not hold the invocation until the platform kills it.
+ *
+ * A 30–60 minute sermon is the largest generation in the product: the prompt
+ * asks for up to 9,000 words (~12,000 output tokens) and `deepseek-reasoner`
+ * deliberates before it writes any of them, so a chat-sized budget would cut
+ * real sermons off. 240 s is the smallest budget that still gives a full-length
+ * reasoner sermon room, sits 60 s under this route's 300 s `maxDuration`, and
+ * therefore expires while the handler can still answer with a timeout message
+ * rather than leaving the reader with a killed connection.
+ */
+export const SERMON_TIMEOUT_MS = 240_000;
+
+/** The platform ceiling for this route; keep it above `SERMON_TIMEOUT_MS`. */
+export const maxDuration = 300;
 
 const SermonRequestSchema = z.object({
   passage: z.string().min(1),
@@ -232,32 +253,60 @@ ${responseFormat}`;
     const useReasoner = parseInt(duration) >= 30;
     const model = useReasoner ? 'deepseek-reasoner' : 'deepseek-chat';
     
-    // Call DeepSeek
-    const response = await fetch('https://api.deepseek.com/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        temperature: 0.7, // Slightly higher for creative sermon development
-      }),
-    });
+    // Call DeepSeek. The signal is the whole point: without it a stalled socket
+    // holds this handler until the platform kills it, and the reader cannot tell
+    // that from any other failure. The timeout is not retried — one reasoner
+    // sermon can already take minutes, and a second attempt would spend the
+    // route's remaining wall budget re-doing work the reader is still waiting on.
+    //
+    // The body read is inside the same guard because the abort covers it too: a
+    // provider that sends headers and then stalls mid-body is the same failure,
+    // and `response.json()` is where that one surfaces.
+    let data: { choices?: Array<{ message?: { content?: string } }> };
+    try {
+      const response = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          temperature: 0.7, // Slightly higher for creative sermon development
+        }),
+        signal: providerTimeoutSignal(SERMON_TIMEOUT_MS),
+      });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      return NextResponse.json(
-        { success: false, error: `DeepSeek error: ${response.status} ${errText}` },
-        { status: 500 }
-      );
+      if (!response.ok) {
+        const errText = await response.text();
+        return NextResponse.json(
+          { success: false, error: `DeepSeek error: ${response.status} ${errText}` },
+          { status: 500 }
+        );
+      }
+
+      data = await response.json();
+    } catch (fetchError) {
+      // A timeout is the model not answering, not a bad request: say that, and
+      // answer 504 so a caller can separate it from the `DeepSeek error: 401`
+      // body above without parsing prose.
+      if (isProviderTimeout(fetchError)) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'timeout',
+            error: providerTimeoutMessage('Sermon generation', SERMON_TIMEOUT_MS),
+          },
+          { status: 504 }
+        );
+      }
+      throw fetchError;
     }
 
-    const data = await response.json();
     const aiContent: string = data?.choices?.[0]?.message?.content ?? '';
 
     const parsed = safeParseSermonResponse(aiContent);
