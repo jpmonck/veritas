@@ -126,8 +126,12 @@ const SWEPT_FILES = [...DOCS_PAGES, ...DOCS_MARKDOWN]
 
 describe('the docs make no fabricated capability claims', () => {
   it('sweeps every docs page and the Markdown those pages render', () => {
-    // A broken walk must not turn this suite into a no-op. The baseline was 17
-    // pages under app/docs plus 2 rendered Markdown files on 2026-12-13.
+    // A broken walk must not turn this suite into a no-op: it must find 18
+    // pages under app/docs plus the 2 rendered Markdown files (measured
+    // 2026-12-13). The floor sits two below the page count on purpose — it
+    // catches a walk that stops finding directories, without failing when a
+    // docs page is deliberately removed. A floor at the exact count would make
+    // every legitimate deletion a test failure.
     expect(DOCS_PAGES.length, 'no app/docs/**/page.tsx files were found').toBeGreaterThanOrEqual(16)
     expect(DOCS_MARKDOWN.length, 'no content/docs/*.md files were found').toBeGreaterThanOrEqual(2)
   })
