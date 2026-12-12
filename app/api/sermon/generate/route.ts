@@ -35,6 +35,165 @@ export const SERMON_TIMEOUT_MS = 240_000;
 /** The platform ceiling for this route; keep it above `SERMON_TIMEOUT_MS`. */
 export const maxDuration = 300;
 
+/**
+ * The two numbers the output budget is derived from: the speaking rate the word
+ * target is built on (150 words/minute, shared by the prompt and this sizing)
+ * and the tokens-per-word ratio the route already relies on — a 9,000-word
+ * 60-minute manuscript is ~12,000 output tokens, so 4/3 tokens per word.
+ */
+export const SERMON_WORDS_PER_MINUTE = 150;
+export const SERMON_TOKENS_PER_WORD = 4 / 3;
+
+/**
+ * The manuscript is the largest member of a JSON reply, not the whole reply.
+ *
+ * `sermonManuscript` travels beside `outline`, `congregationalHandout`,
+ * `discussionGuide` and `lexicalIntegrations`; the prompt sizes only the
+ * manuscript, so a cap equal to the manuscript's own tokens would cut the
+ * envelope off. 20% is the allowance for those members.
+ */
+export const SERMON_ENVELOPE_ALLOWANCE = 0.2;
+
+/**
+ * How much extra `deepseek-reasoner` spends before it writes.
+ *
+ * Reasoning tokens are billed against the same output budget. Planning a
+ * structured 9,000-word sermon and then writing it is deliberation-heavy, so a
+ * fixed small reserve is not enough. This reserves one further manuscript's
+ * worth (2× the manuscript-plus-envelope estimate). It is deliberately
+ * generous because a `max_tokens` cap is a ceiling, not a reservation: an
+ * answer that finishes early costs nothing extra, while a tight cap is exactly
+ * what produced `finish_reason: 'length'`.
+ */
+export const SERMON_REASONER_REASONING_MULTIPLIER = 2;
+
+/**
+ * The prompt's accepted range is the target ±10%, and the cap is sized from the
+ * top of that range — not the target. A cap that covered only the target would
+ * still cut off a reply the prompt explicitly asked for ("MUST be between X and
+ * Y words"), which is the same prompt/cap disagreement in a smaller form.
+ */
+export const SERMON_PROMPT_TOLERANCE = 0.1;
+
+/**
+ * The models' documented maximum output tokens (DeepSeek API reference:
+ * `deepseek-chat` max output 8,192; `deepseek-reasoner` max output 65,536).
+ * Not verified by a live call in this pass — tests must not need network or
+ * credentials — so the values are pinned here as the provider contract the
+ * request must respect. A request may never ask for more than these.
+ */
+export const DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS = 8_192;
+export const DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS = 65_536;
+
+export type SermonModel = 'deepseek-chat' | 'deepseek-reasoner';
+
+/** The model rule: the reasoner for 30 minutes and up, chat below that. */
+export function sermonModelFor(durationMinutes: number): SermonModel {
+  return durationMinutes >= 30 ? 'deepseek-reasoner' : 'deepseek-chat';
+}
+
+export function deepseekMaxOutputTokens(model: SermonModel): number {
+  return model === 'deepseek-reasoner'
+    ? DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS
+    : DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS;
+}
+
+/** The word target the prompt asks for: 150 words per requested minute. */
+export function sermonTargetWords(durationMinutes: number): number {
+  return Math.max(1, Math.round(durationMinutes)) * SERMON_WORDS_PER_MINUTE;
+}
+
+/** The word range the prompt states, from the same tolerance it prints. */
+export function sermonPromptRange(targetWords: number): { floor: number; ceiling: number } {
+  return {
+    floor: Math.round(targetWords * (1 - SERMON_PROMPT_TOLERANCE)),
+    ceiling: Math.round(targetWords * (1 + SERMON_PROMPT_TOLERANCE)),
+  };
+}
+
+/** Output tokens needed to deliver `words`, including envelope and reasoning. */
+export function sermonTokensForWords(words: number, model: SermonModel): number {
+  const multiplier =
+    SERMON_TOKENS_PER_WORD *
+    (1 + SERMON_ENVELOPE_ALLOWANCE) *
+    (model === 'deepseek-reasoner' ? SERMON_REASONER_REASONING_MULTIPLIER : 1);
+  return Math.ceil(words * multiplier);
+}
+
+/** The largest word target that fits inside `tokens` for `model`. */
+export function sermonWordsForTokens(tokens: number, model: SermonModel): number {
+  const multiplier =
+    SERMON_TOKENS_PER_WORD *
+    (1 + SERMON_ENVELOPE_ALLOWANCE) *
+    (model === 'deepseek-reasoner' ? SERMON_REASONER_REASONING_MULTIPLIER : 1);
+  return Math.max(0, Math.floor(tokens / multiplier));
+}
+
+export interface SermonBudget {
+  model: SermonModel;
+  providerMaxOutputTokens: number;
+  /** What the duration asks for (duration × 150). */
+  requestedWords: number;
+  /** What the prompt asks for; below `requestedWords` only when the cap cannot serve it. */
+  targetWords: number;
+  /** The `max_tokens` value sent to the provider; never above the provider maximum. */
+  maxTokens: number;
+  /** True when the provider ceiling forced a smaller word target. */
+  reduced: boolean;
+}
+
+/**
+ * Turn a requested duration into a word target and an output cap that agree.
+ *
+ * The original defect was a prompt demanding 9,000 words while the request sent
+ * no `max_tokens` at all, so the provider's default ceiling cut the sermon off.
+ * Sizing the cap from the top of the prompt's accepted word range fixes that as
+ * long as the two are checked against the provider maximum. When they are not,
+ * the word target gives: a clamp alone would keep the prompt demanding text the
+ * cap forbids, which is the contradiction, not the fix. Every supported duration
+ * (15/30/45/60) fits comfortably — the guard exists so a future longer setting
+ * cannot reintroduce the bug silently.
+ */
+export function planSermonBudget(durationMinutes: number): SermonBudget {
+  const model = sermonModelFor(durationMinutes);
+  const providerMaxOutputTokens = deepseekMaxOutputTokens(model);
+  const requestedWords = sermonTargetWords(durationMinutes);
+  const idealTokens = sermonTokensForWords(sermonPromptRange(requestedWords).ceiling, model);
+
+  if (idealTokens <= providerMaxOutputTokens) {
+    return {
+      model,
+      providerMaxOutputTokens,
+      requestedWords,
+      targetWords: requestedWords,
+      maxTokens: idealTokens,
+      reduced: false,
+    };
+  }
+
+  // The provider maximum is fixed, so the word target is what gives. Invert the
+  // sizing for the largest range top that fits, then step down for rounding —
+  // the loop runs at most a couple of times.
+  const deliverableWords = sermonWordsForTokens(providerMaxOutputTokens, model);
+  let targetWords = Math.max(1, Math.floor(deliverableWords / (1 + SERMON_PROMPT_TOLERANCE)));
+  while (targetWords > 1 && sermonPromptRange(targetWords).ceiling > deliverableWords) {
+    targetWords -= 1;
+  }
+  const maxTokens = Math.min(
+    providerMaxOutputTokens,
+    Math.max(1, sermonTokensForWords(sermonPromptRange(targetWords).ceiling, model)),
+  );
+
+  return {
+    model,
+    providerMaxOutputTokens,
+    requestedWords,
+    targetWords,
+    maxTokens,
+    reduced: true,
+  };
+}
+
 const SermonRequestSchema = z.object({
   passage: z.string().min(1),
   duration: z.enum(['15', '30', '45', '60']).optional().default('30'),
@@ -134,9 +293,15 @@ Maintain:
 - Theological faithfulness
 - Practical relevance`;
 
-    // Calculate target word count based on duration (average speaking rate: 150 words/min)
+    // One budget decides both what the prompt asks for and what `max_tokens`
+    // permits, so the two can never disagree. See `planSermonBudget`.
     const durationMinutes = parseInt(duration);
-    const targetWords = durationMinutes * 150;
+    const budget = planSermonBudget(durationMinutes);
+    const model = budget.model;
+    const targetWords = budget.targetWords;
+    // The cap covers the top of this range, so every number the prompt prints
+    // below is deliverable by the request that carries it.
+    const promptRange = sermonPromptRange(targetWords);
     
     // Calculate word counts for each section
     const introWords = Math.max(150, Math.floor(targetWords * 0.05)); // ~5% for introduction
@@ -146,7 +311,7 @@ Maintain:
     const userPrompt = `Prepare a ${duration}-minute ${style} sermon on ${passage}.
 
 ⚠️ CRITICAL WORD COUNT REQUIREMENT ⚠️
-Based on 150 words per minute speaking rate, this sermon MUST be between ${Math.round(targetWords * 0.9)} and ${Math.round(targetWords * 1.1)} words (${targetWords} words target, ±10% acceptable range).
+Based on 150 words per minute speaking rate, this sermon MUST be between ${promptRange.floor} and ${promptRange.ceiling} words (${targetWords} words target, ±10% acceptable range).
 
 BREAKDOWN BY SECTION:
 - Introduction: ${introWords} words (~${Math.round(introWords / 150 * 10) / 10} minutes)
@@ -154,7 +319,7 @@ BREAKDOWN BY SECTION:
 - Conclusion: ${conclusionWords} words (~${Math.round(conclusionWords / 150 * 10) / 10} minutes)
 
 ⚠️ MANDATORY REQUIREMENTS:
-1. The TOTAL word count MUST be between ${Math.round(targetWords * 0.9)}-${Math.round(targetWords * 1.1)} words
+1. The TOTAL word count MUST be between ${promptRange.floor}-${promptRange.ceiling} words
 2. Write a FULL, COMPLETE manuscript - NOT an outline or summary
 3. Every point needs FULL development with complete sentences and paragraphs
 4. If you find yourself below the target, EXPAND your content:
@@ -186,12 +351,12 @@ SERMON STRUCTURE:
    - ${includeApplication ? 'Provides specific, actionable application points\n   - ' : ''}Calls for response and commitment
 
 ⚠️ FINAL WORD COUNT REMINDER ⚠️
-The sermon manuscript MUST be between ${Math.round(targetWords * 0.9)} and ${Math.round(targetWords * 1.1)} words total (target: ${targetWords} words). 
+The sermon manuscript MUST be between ${promptRange.floor} and ${promptRange.ceiling} words total (target: ${targetWords} words). 
 
 Before you finish writing:
 - Count your words
-- If below ${Math.round(targetWords * 0.9)} words: EXPAND your content significantly - add more detail, examples, explanation
-- If above ${Math.round(targetWords * 1.1)} words: Trim unnecessary repetition, but keep all essential content
+- If below ${promptRange.floor} words: EXPAND your content significantly - add more detail, examples, explanation
+- If above ${promptRange.ceiling} words: Trim unnecessary repetition, but keep all essential content
 - This needs to fill ${duration} full minutes when delivered at a normal speaking pace (150 words/minute)
 
 Write a complete, ready-to-preach sermon manuscript with full paragraphs and complete thoughts. Every section must be fully developed, not abbreviated.`;
@@ -248,10 +413,8 @@ ${responseFormat}`
 
 ${responseFormat}`;
 
-    // Use DeepSeek Reasoner for longer, more comprehensive sermons (better for 30+ minutes)
-    // Use deepseek-chat for shorter sermons (15 minutes)
-    const useReasoner = parseInt(duration) >= 30;
-    const model = useReasoner ? 'deepseek-reasoner' : 'deepseek-chat';
+    // Model selection is `sermonModelFor`: DeepSeek Reasoner for longer, more
+    // comprehensive sermons (30 minutes and up), `deepseek-chat` below that.
     
     // Call DeepSeek. The signal is the whole point: without it a stalled socket
     // holds this handler until the platform kills it, and the reader cannot tell
@@ -263,8 +426,13 @@ ${responseFormat}`;
     // provider that sends headers and then stalls mid-body is the same failure,
     // and `response.json()` is where that one surfaces.
     // `finish_reason` and `reasoning_content` are read below to tell a finished
-    // sermon from a completion that stopped at the provider's output budget;
-    // nothing about the request itself changes.
+    // sermon from a completion that stopped at the provider's output budget.
+    //
+    // `max_tokens` is the budget that makes that distinction meaningful: it is
+    // sized from the same word target the prompt states (see
+    // `planSermonBudget`), so the prompt never asks for more than the cap can
+    // deliver. Omitting it left the ceiling to the provider's default, which is
+    // below a 60-minute manuscript — the defect this constant pair fixes.
     let data: { choices?: SermonCompletionChoice[] };
     try {
       const response = await fetch('https://api.deepseek.com/chat/completions', {
@@ -280,6 +448,7 @@ ${responseFormat}`;
             { role: 'user', content: userPrompt },
           ],
           temperature: 0.7, // Slightly higher for creative sermon development
+          max_tokens: budget.maxTokens,
         }),
         signal: providerTimeoutSignal(SERMON_TIMEOUT_MS),
       });
@@ -682,10 +851,10 @@ function summarizeConceptMap(term: string, conceptMap: Awaited<ReturnType<typeof
  * answer.
  *
  * Mirrors the `CommentaryCompletionError` classification added in 5de0fa8 but
- * answers in this route's own `{ success: false, error }` shape. The absence of
- * a `max_tokens` cap here is intentional and unchanged — a 60-minute sermon asks
- * for roughly 12,000 output tokens — so the budget that runs out is the
- * provider's own ceiling, and the point is to name it, not to lower it.
+ * answers in this route's own `{ success: false, error }` shape. The request now
+ * carries a `max_tokens` sized from the same word target the prompt states, so
+ * this message should only be reachable when the provider stops early despite
+ * the budget — the point is to name it, not to hide it.
  */
 function describeCompletionFailure(
   data: { choices?: SermonCompletionChoice[] } | undefined
