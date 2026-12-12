@@ -39,6 +39,31 @@ unfalsifiable. The value is in the 10, not in a general "faithfulness score".
 `overallConfidence = 0.4 + avgScore*0.35 + dataRichRatio*0.25` (`:131`). `lib/agents/historical-agent.ts`,
 `lib/agents/systematic-agent.ts` and `lib/agents/debate-simulator.ts` are unwired; live routes inline their own prompts.
 
+**Dated correction, 2026-12-11, the two reasoner call sites now have a wall budget.** The
+Commentary (pipeline) and Sermon rows above were the only two callers that fetched
+`api.deepseek.com` with **no timeout and no abort signal**, so a stalled socket held the
+invocation until the platform killed it — which is indistinguishable from "the connection
+keeps failing", and left no row and no message. Both now pass
+`AbortSignal.timeout()` into the provider fetch through `providerTimeoutSignal`
+(`lib/services/provider-timeout.ts`), with the budget exported beside the caller:
+`COMMENTARY_TIMEOUT_MS = 180_000` (seven times `GENERAL_FINAL_TIMEOUT_MS`, under a new
+`maxDuration = 240`) and `SERMON_TIMEOUT_MS = 240_000` (under a new `maxDuration = 300`;
+the team is on Vercel Pro, where 300 s is allowed). Neither retries: one reasoner turn is
+already minutes long, so a second attempt extends the wait rather than recovering it.
+A timeout answers **504** with `code: 'timeout'` and a sentence naming the budget; every
+other provider failure keeps its previous shape (`500` with the provider text, or the
+commentary pipeline's long-standing seed-draft degrade path). Everything else in this
+table is unchanged and still has no wall budget — that is recorded, not fixed.
+
+The same pass closed a measured failure-as-success in the commentary pipeline. With
+`deepseek-reasoner` the reasoning tokens are billed against the 1,800-token output cap
+(`tests/fixtures/commentary-claims.jsonl` records it), so a draft can return empty
+`content` with `finish_reason: 'length'`; the pipeline then threw while parsing `{}`,
+caught itself, and served the **seed draft** — a success-shaped answer to a failure.
+`finish_reason: 'length'` and an empty message now throw `CommentaryCompletionError`,
+which the route reports as `500` with the cause named. The cap and the model are
+unchanged: both were measured and refused.
+
 ### 1.2 Three concrete failure paths
 
 Recorded as they stood when this document was written; each entry now names what changed.
