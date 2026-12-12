@@ -11,7 +11,7 @@ import { BibleDataService } from '@/lib/services/bible-data-service'
  * never achievable. These tests pin the budget that makes it achievable:
  *
  *   - the cap sent is the one the sizing function derives, for every duration;
- *   - the cap never exceeds the chosen model's documented maximum output;
+ *   - the cap never exceeds the chosen model's measured maximum output;
  *   - the word range the prompt demands fits inside the cap that is sent;
  *   - a duration the ceiling cannot serve reduces the word target instead of
  *     leaving the prompt demanding text the cap forbids.
@@ -31,6 +31,9 @@ let deepseekMaxOutputTokens: RouteModule['deepseekMaxOutputTokens']
 let SERMON_TOKENS_PER_WORD: number
 let SERMON_ENVELOPE_ALLOWANCE: number
 let SERMON_REASONER_REASONING_MULTIPLIER: number
+let DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS: number
+let DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS: number
+let DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS: number
 
 beforeAll(async () => {
   const routeModule = await import('@/app/api/sermon/generate/route')
@@ -43,6 +46,9 @@ beforeAll(async () => {
   SERMON_TOKENS_PER_WORD = routeModule.SERMON_TOKENS_PER_WORD
   SERMON_ENVELOPE_ALLOWANCE = routeModule.SERMON_ENVELOPE_ALLOWANCE
   SERMON_REASONER_REASONING_MULTIPLIER = routeModule.SERMON_REASONER_REASONING_MULTIPLIER
+  DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS
+  DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS
+  DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS
 })
 
 let fetchSpy: MockInstance<typeof globalThis.fetch>
@@ -124,8 +130,8 @@ function promptWordRange(prompt: string): { floor: number; ceiling: number } {
 /**
  * Tokens `words` need inside a cap: manuscript tokens, the JSON envelope that
  * carries the manuscript, and — for the reasoner — the deliberation pass.
- * Written from the documented multipliers rather than from the route's helper,
- * so the consistency assertion is an independent check.
+ * Written from the route's exported multipliers rather than from its sizing
+ * helper, so the consistency assertion is an independent check.
  */
 function tokensNeeded(words: number, model: string): number {
   const reasoning = model === 'deepseek-reasoner' ? SERMON_REASONER_REASONING_MULTIPLIER : 1
@@ -133,6 +139,25 @@ function tokensNeeded(words: number, model: string): number {
 }
 
 describe('sermon output budget sizing', () => {
+  it('pins the provider maximum measured from /models at 393,216 for both aliases', () => {
+    // `GET https://api.deepseek.com/models` on 2026-12-12 reports
+    // `max_output_tokens: 393216`, and both aliases resolve to `deepseek-flash`.
+    // The constants used to be 8,192 / 65,536 from an API reference this
+    // endpoint does not enforce; a future edit that reintroduces a stale
+    // ceiling must fail here.
+    expect(DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS).toBe(393_216)
+    expect(DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS).toBe(393_216)
+    expect(deepseekMaxOutputTokens('deepseek-chat')).toBe(393_216)
+    expect(deepseekMaxOutputTokens('deepseek-reasoner')).toBe(393_216)
+  })
+
+  it('pins the measured 8,192 default that an omitted max_tokens falls back to', () => {
+    // Measured 2026-12-12: no `max_tokens` plus a 20,000-word prompt returned
+    // `finish_reason: 'length'` at `completion_tokens: 8192`. This is the
+    // ceiling the explicit cap exists to escape, so it is pinned, not used.
+    expect(DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS).toBe(8_192)
+  })
+
   it('sizes the cap from the duration and keeps it under the provider maximum', () => {
     expect(planSermonBudget(15)).toMatchObject({
       model: 'deepseek-chat',
@@ -165,7 +190,10 @@ describe('sermon output budget sizing', () => {
       expect(plan.maxTokens).toBe(
         sermonTokensForWords(sermonPromptRange(plan.targetWords).ceiling, plan.model),
       )
-      expect(plan.maxTokens).toBeLessThanOrEqual(plan.providerMaxOutputTokens)
+      // 393,216 is far above every cap below, so the clamp is inert: no
+      // supported duration has its word target reduced or its cap truncated.
+      expect(plan.reduced).toBe(false)
+      expect(plan.maxTokens).toBeLessThan(plan.providerMaxOutputTokens)
       expect(plan.maxTokens).toBeLessThanOrEqual(deepseekMaxOutputTokens(plan.model))
     }
   })
@@ -173,8 +201,9 @@ describe('sermon output budget sizing', () => {
   it('pins the cap table those rules produce', () => {
     // 60 minutes: 9,900 words is the top of the prompt's range (9,000 + 10%),
     // × 4/3 = 13,200 manuscript tokens, × 1.2 envelope × 2 reasoning = 31,680.
-    // These are the documented values a future change to the multipliers or
-    // the ceiling must deliberately re-derive.
+    // These values are unchanged by the measured 393,216 ceiling, which is
+    // ~12× the largest — a future change to the multipliers or the ceiling
+    // must deliberately re-derive them.
     expect(planSermonBudget(15).maxTokens).toBe(3_960)
     expect(planSermonBudget(30).maxTokens).toBe(15_840)
     expect(planSermonBudget(45).maxTokens).toBe(23_760)
@@ -194,7 +223,7 @@ describe('sermon output budget sizing', () => {
     }
   })
 
-  it('never asks the provider for more than its documented maximum output', async () => {
+  it('never asks the provider for more than its measured maximum output', async () => {
     for (const duration of DURATIONS) {
       const sent = await sendFor(duration)
       const model = sent.model as 'deepseek-chat' | 'deepseek-reasoner'
@@ -232,15 +261,17 @@ describe('sermon output budget sizing', () => {
   })
 
   it('reduces the word target when the provider ceiling cannot serve the duration', () => {
-    // 600 minutes asks for 90,000 words (~144,000 tokens with allowance), which
-    // no model can deliver. The prompt must ask for what the cap permits rather
-    // than demanding the impossible and failing at `finish_reason: 'length'`.
-    const plan = planSermonBudget(600)
+    // 1,000 minutes asks for 150,000 words; the top of the prompt's range is
+    // 165,000 words ≈ 528,000 tokens with the envelope and reasoning pass,
+    // which exceeds the measured 393,216 ceiling. The prompt must ask for what
+    // the cap permits rather than demanding the impossible and failing at
+    // `finish_reason: 'length'`.
+    const plan = planSermonBudget(1_000)
 
     expect(plan.reduced).toBe(true)
-    expect(plan.requestedWords).toBe(90_000)
+    expect(plan.requestedWords).toBe(150_000)
     expect(plan.targetWords).toBeLessThan(plan.requestedWords)
-    expect(plan.maxTokens).toBeLessThanOrEqual(plan.providerMaxOutputTokens)
+    expect(plan.maxTokens).toBe(plan.providerMaxOutputTokens)
     expect(sermonTokensForWords(plan.targetWords, plan.model)).toBeLessThanOrEqual(plan.maxTokens)
   })
 })

@@ -76,18 +76,44 @@ export const SERMON_REASONER_REASONING_MULTIPLIER = 2;
 export const SERMON_PROMPT_TOLERANCE = 0.1;
 
 /**
- * The models' documented maximum output tokens (DeepSeek API reference:
- * `deepseek-chat` max output 8,192; `deepseek-reasoner` max output 65,536).
- * Not verified by a live call in this pass — tests must not need network or
- * credentials — so the values are pinned here as the provider contract the
- * request must respect. A request may never ask for more than these.
+ * The provider's maximum output tokens, measured rather than read from a
+ * reference: `GET https://api.deepseek.com/models` on 2026-12-12 reports
+ * `max_output_tokens` 393,216 for both model names this route can request
+ * (`deepseek-flash` and `deepseek-v4-pro`). The earlier pair here — 8,192 for
+ * `deepseek-chat` and 65,536 for `deepseek-reasoner` — were historical
+ * API-reference figures that this endpoint does not report, so the cap was
+ * being sized against a ceiling a fraction of the real one. A request may
+ * never ask for more than these.
  */
-export const DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS = 8_192;
-export const DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS = 65_536;
+export const DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS = 393_216;
+export const DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS = 393_216;
+
+/**
+ * The provider's default output ceiling when a request omits `max_tokens`,
+ * measured on 2026-12-12: a prompt asking for 20,000 words with no
+ * `max_tokens` returned `finish_reason: 'length'` at
+ * `completion_tokens: 8192` (39,223 characters), while a 6,000-word request
+ * finished at 3,922 tokens with `finish_reason: 'stop'`. That 8,192 default —
+ * not a model limit — is what cut a 60-minute sermon off. It is named here as
+ * the evidence for why every generation request must carry an explicit cap.
+ */
+export const DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS = 8_192;
 
 export type SermonModel = 'deepseek-chat' | 'deepseek-reasoner';
 
-/** The model rule: the reasoner for 30 minutes and up, chat below that. */
+/**
+ * The model rule: the reasoner for 30 minutes and up, chat below that.
+ *
+ * These two names are aliases, not distinct underlying models. `GET
+ * https://api.deepseek.com/models` (2026-12-12) lists only `deepseek-flash`
+ * and `deepseek-v4-pro`, and a request naming either alias resolves to
+ * `deepseek-flash` (the response body's `model` field says so). The alias
+ * still selects behaviour: `deepseek-reasoner` returns
+ * `message.reasoning_content`, `deepseek-chat` does not. The reasoning
+ * multiplier in `sermonTokensForWords` therefore keys off the requested alias,
+ * not off a second model, and the aliases must not be renamed here without
+ * re-measuring that behaviour.
+ */
 export function sermonModelFor(durationMinutes: number): SermonModel {
   return durationMinutes >= 30 ? 'deepseek-reasoner' : 'deepseek-chat';
 }
@@ -150,9 +176,11 @@ export interface SermonBudget {
  * Sizing the cap from the top of the prompt's accepted word range fixes that as
  * long as the two are checked against the provider maximum. When they are not,
  * the word target gives: a clamp alone would keep the prompt demanding text the
- * cap forbids, which is the contradiction, not the fix. Every supported duration
- * (15/30/45/60) fits comfortably — the guard exists so a future longer setting
- * cannot reintroduce the bug silently.
+ * cap forbids, which is the contradiction, not the fix. With the measured
+ * 393,216 ceiling every supported duration fits with an order of magnitude to
+ * spare — the 60-minute cap is 31,680 tokens, ~8% of it — so the clamp is
+ * inert here; it stays so a future longer setting cannot reintroduce the bug
+ * silently.
  */
 export function planSermonBudget(durationMinutes: number): SermonBudget {
   const model = sermonModelFor(durationMinutes);
