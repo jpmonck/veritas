@@ -2189,6 +2189,48 @@ if a future pass wants more quotations per timeline, is the per-era cap and the
 candidate ceiling, not the corpus. Evidence:
 `docs/audits/2026-12-04-nonsense-audit.md` §14.9.
 
+**Dated addition, 2026-12-12, what the DeepSeek endpoint actually allows (measured).**
+Three facts, measured against the live API with the project key on 2026-12-12, that
+correct beliefs held elsewhere in this file and in the code:
+
+- **The endpoint serves two models, not a family of versioned names.**
+  `GET https://api.deepseek.com/models` returns exactly `deepseek-flash`
+  (DeepSeek-V4.1-Flash) and `deepseek-v4-pro` (DeepSeek-V4-Pro), both
+  `context_window` 1,048,576 and `max_output_tokens` **393,216**. There is no
+  `deepseek-chat` and no `deepseek-reasoner` in that list: both are **aliases that
+  resolve to `deepseek-flash`** (the response body's `model` field says
+  `deepseek-flash` for either request). The alias still selects behaviour — a
+  request naming `deepseek-reasoner` returns `message.reasoning_content`, one
+  naming `deepseek-chat` does not — so the model rule in
+  `app/api/sermon/generate/route.ts` still means something, but it does not select
+  a distinct underlying model. Do not read a `65,536` or `8,192` ceiling from any
+  historical DeepSeek-v3 documentation as this provider's limit.
+- **An omitted `max_tokens` falls back to 8,192.** Measured: a prompt demanding
+  20,000 words with **no** `max_tokens` returned `finish_reason: 'length'` at
+  `completion_tokens: 8192` (39,223 characters), while a 6,000-word request in the
+  same condition finished at 3,922 tokens with `finish_reason: 'stop'`. That
+  default — not a model limit — is what truncated long sermons, and it is why
+  **every** generation call site in this repo now sets `max_tokens` explicitly;
+  the sermon route was the last one that did not. Pinned by
+  `tests/api/sermon-output-budget.test.ts`.
+- **Thinking mode is the same mechanism behind two unrelated-looking failures.**
+  Because `deepseek-reasoner` returns `reasoning_content`, and DeepSeek's thinking
+  mode requires that field to be echoed back on a follow-up turn, a client that
+  drops it gets HTTP 400 `The 'reasoning_content' in the thinking mode must be
+  passed back to the API`.
+  That is the error a Cursor session routed through `api.deepseek.com` with a
+  reasoning model produces, and it is **not** a defect in this app: it was
+  measured on 2026-12-11 while production logged zero `4xx`/`5xx` and answered
+  `200` in 0.13–0.92 s. The fix is client-side (do not use a thinking model for
+  the agent, or preserve the field); `deepseek-flash` avoids it.
+
+The sermon budget this produced: `SERMON_TOKENS_PER_WORD = 4/3`,
+`SERMON_REASONER_REASONING_MULTIPLIER = 2`, sized from the **top** of the prompt's
+±10% range so a reply the prompt explicitly asked for cannot be cut off, giving
+**3,960 / 15,840 / 23,760 / 31,680** tokens for 15/30/45/60 minutes. All four sit
+far under 393,216, so the clamp path is inert today; it exists so a future ceiling
+change reduces the word target instead of failing.
+
 **Dated correction, 2026-12-11, the lint baseline is 57 errors, not 61.** `npm run
 lint` now reports **300 problems (57 errors, 243 warnings)**, measured on
 `b4432a6`. Every figure of **61 errors** in this file is a historical statement of
