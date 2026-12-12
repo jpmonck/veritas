@@ -2188,3 +2188,14 @@ boundaries (Bernard *Sermons*, Chrysostom *Homilies on Matthew*, Luther
 if a future pass wants more quotations per timeline, is the per-era cap and the
 candidate ceiling, not the corpus. Evidence:
 `docs/audits/2026-12-04-nonsense-audit.md` §14.9.
+
+**Dated correction, 2026-12-11, the lint baseline is 57 errors, not 61.** `npm run
+lint` now reports **300 problems (57 errors, 243 warnings)**, measured on
+`b4432a6`. Every figure of **61 errors** in this file is a historical statement of
+the count at the commit it describes (the 257-warning one at `e34e1a8` is the
+clearest), so none was rewritten — but do not quote 61 as the current baseline,
+and do not treat a drop from 61 to 57 as four fixes: the count moved across the
+2026-12-04 deletions and the later passes without a burn-down record, and the
+job is `continue-on-error`, so nothing forced it to be reconciled. Use **57
+errors / 243 warnings** as the baseline a change is measured against, and confirm
+the figure at the moment of measurement rather than trusting this line either.
