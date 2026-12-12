@@ -2224,12 +2224,31 @@ correct beliefs held elsewhere in this file and in the code:
   `200` in 0.13–0.92 s. The fix is client-side (do not use a thinking model for
   the agent, or preserve the field); `deepseek-flash` avoids it.
 
-The sermon budget this produced: `SERMON_TOKENS_PER_WORD = 4/3`,
-`SERMON_REASONER_REASONING_MULTIPLIER = 2`, sized from the **top** of the prompt's
-±10% range so a reply the prompt explicitly asked for cannot be cut off, giving
-**3,960 / 15,840 / 23,760 / 31,680** tokens for 15/30/45/60 minutes. All four sit
-far under 393,216, so the clamp path is inert today; it exists so a future ceiling
-change reduces the word target instead of failing.
+The sermon budget this produced: `SERMON_TOKENS_PER_WORD = 4/3`, sized from the
+**top** of the prompt's ±10% range so a reply the prompt explicitly asked for
+cannot be cut off. The reasoner's allowance is **flat**, not a multiplier of that
+range (corrected 2026-12-12 after three measured runs on Philippians 2:1-11):
+
+- `SERMON_REASONER_REASONING_ALLOWANCE = 24_000`, added to the content envelope,
+  gives **3,960 / 31,920 / 35,880 / 39,840** tokens for 15/30/45/60 minutes
+  (15 is `deepseek-chat` and carries no allowance). The old
+  `SERMON_REASONER_REASONING_MULTIPLIER = 2` gave 15,840 for 30 minutes, and one
+  measured 30-minute run spent **all 15,840** on `reasoning_content`, wrote no
+  content and returned `finish_reason: 'length'`; an identical request reasoned
+  for 4,936 and finished. Deliberation does not scale with manuscript length (the
+  finished 60-minute run reasoned for 5,604), so a multiple ties the allowance to
+  the wrong quantity.
+- A cap is a **ceiling, not a reservation**: the 24,000 costs nothing when the
+  model finishes early, while the old tight cap manufactured an empty answer.
+- The cap is reachable inside `SERMON_TIMEOUT_MS = 240_000`: at the slowest
+  measured rate (171 tokens/second) the largest cap, 39,840, takes at most
+  ≈233.0 s (31,920 ≈186.7 s; 35,880 ≈209.8 s). The timeout was not raised; it
+  stays 60 s under `maxDuration = 300`.
+
+All four caps sit far under 393,216 (~10% for the largest), so the clamp path is
+inert today; it exists so a future ceiling change reduces the word target instead
+of failing at `finish_reason: 'length'`. Pinned by
+`tests/api/sermon-output-budget.test.ts`.
 
 **Dated correction, 2026-12-11, the lint baseline is 57 errors, not 61.** `npm run
 lint` now reports **300 problems (57 errors, 243 warnings)**, measured on

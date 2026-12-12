@@ -29,6 +29,17 @@ const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
  * reasoner sermon room, sits 60 s under this route's 300 s `maxDuration`, and
  * therefore expires while the handler can still answer with a timeout message
  * rather than leaving the reader with a killed connection.
+ *
+ * The cap is reachable inside this budget, arithmetically, at the slowest
+ * output rate measured (171 tokens/second: 15,840 reasoning tokens in 92.6 s,
+ * measured 2026-12-12). The largest cap is the 60-minute one — 15,840
+ * manuscript+envelope tokens plus the 24,000 reasoning allowance = 39,840 —
+ * which a full-length answer can spend in at most 39,840 / 171 ≈ 233.0 s, 7.0 s
+ * inside 240 s. The 30- and 45-minute caps are 31,920 (≈186.7 s) and 35,880
+ * (≈209.8 s). The timeout was not raised: every supported cap (the request
+ * schema tops out at 60 minutes) fits, `maxDuration` is 300 s if a future
+ * setting ever did not, and 240 s keeps a 60 s margin for the 504 the handler
+ * still has to write.
  */
 export const SERMON_TIMEOUT_MS = 240_000;
 
@@ -55,17 +66,27 @@ export const SERMON_TOKENS_PER_WORD = 4 / 3;
 export const SERMON_ENVELOPE_ALLOWANCE = 0.2;
 
 /**
- * How much extra `deepseek-reasoner` spends before it writes.
+ * How much flat headroom `deepseek-reasoner` gets for its deliberation pass.
  *
- * Reasoning tokens are billed against the same output budget. Planning a
- * structured 9,000-word sermon and then writing it is deliberation-heavy, so a
- * fixed small reserve is not enough. This reserves one further manuscript's
- * worth (2× the manuscript-plus-envelope estimate). It is deliberately
- * generous because a `max_tokens` cap is a ceiling, not a reservation: an
- * answer that finishes early costs nothing extra, while a tight cap is exactly
- * what produced `finish_reason: 'length'`.
+ * Reasoning tokens are billed against the same output budget as the manuscript,
+ * and deliberation does not scale with manuscript length. Measured 2026-12-12 on
+ * Philippians 2:1-11, expository: a 60-minute sermon reasoned for 5,604 tokens
+ * before writing 16,458; one 30-minute request spent its *entire* 15,840-token
+ * cap on reasoning and wrote nothing (`finish_reason: 'length'`, 0 content),
+ * while an identical 30-minute request reasoned for 4,936 and finished. So a
+ * multiplier of the manuscript estimate ties the allowance to the wrong
+ * quantity: the old 2× gave a 30-minute sermon exactly 15,840 tokens, which is
+ * the cap that run consumed and kept going. Any fixed multiple of the envelope
+ * (3,960 / 7,920 / 11,880 / 15,840 for 15/30/45/60 minutes) can be too small.
+ *
+ * A flat 24,000 covers the largest observed trace (≥15,840 tokens and still
+ * unfinished) with ~52% headroom, and costs nothing when it is not used:
+ * `max_tokens` is a ceiling, not a reservation, so a reasoner that finishes in
+ * 5,604 tokens is billed only for those. The bound on raising it is the
+ * timeout, not the bill — see `SERMON_TIMEOUT_MS` for the 171 tokens/second
+ * check that keeps every cap reachable.
  */
-export const SERMON_REASONER_REASONING_MULTIPLIER = 2;
+export const SERMON_REASONER_REASONING_ALLOWANCE = 24_000;
 
 /**
  * The prompt's accepted range is the target ±10%, and the cap is sized from the
@@ -110,7 +131,7 @@ export type SermonModel = 'deepseek-chat' | 'deepseek-reasoner';
  * `deepseek-flash` (the response body's `model` field says so). The alias
  * still selects behaviour: `deepseek-reasoner` returns
  * `message.reasoning_content`, `deepseek-chat` does not. The reasoning
- * multiplier in `sermonTokensForWords` therefore keys off the requested alias,
+ * allowance in `sermonTokensForWords` therefore keys off the requested alias,
  * not off a second model, and the aliases must not be renamed here without
  * re-measuring that behaviour.
  */
@@ -137,22 +158,24 @@ export function sermonPromptRange(targetWords: number): { floor: number; ceiling
   };
 }
 
+/** The reasoning headroom a model's output budget carries; chat has no pass. */
+export function sermonReasoningAllowance(model: SermonModel): number {
+  return model === 'deepseek-reasoner' ? SERMON_REASONER_REASONING_ALLOWANCE : 0;
+}
+
 /** Output tokens needed to deliver `words`, including envelope and reasoning. */
 export function sermonTokensForWords(words: number, model: SermonModel): number {
-  const multiplier =
-    SERMON_TOKENS_PER_WORD *
-    (1 + SERMON_ENVELOPE_ALLOWANCE) *
-    (model === 'deepseek-reasoner' ? SERMON_REASONER_REASONING_MULTIPLIER : 1);
-  return Math.ceil(words * multiplier);
+  const envelopeTokens = Math.ceil(
+    words * SERMON_TOKENS_PER_WORD * (1 + SERMON_ENVELOPE_ALLOWANCE),
+  );
+  return envelopeTokens + sermonReasoningAllowance(model);
 }
 
 /** The largest word target that fits inside `tokens` for `model`. */
 export function sermonWordsForTokens(tokens: number, model: SermonModel): number {
-  const multiplier =
-    SERMON_TOKENS_PER_WORD *
-    (1 + SERMON_ENVELOPE_ALLOWANCE) *
-    (model === 'deepseek-reasoner' ? SERMON_REASONER_REASONING_MULTIPLIER : 1);
-  return Math.max(0, Math.floor(tokens / multiplier));
+  const envelopeTokens = tokens - sermonReasoningAllowance(model);
+  const tokensPerWord = SERMON_TOKENS_PER_WORD * (1 + SERMON_ENVELOPE_ALLOWANCE);
+  return Math.max(0, Math.floor(envelopeTokens / tokensPerWord));
 }
 
 export interface SermonBudget {
@@ -178,7 +201,7 @@ export interface SermonBudget {
  * the word target gives: a clamp alone would keep the prompt demanding text the
  * cap forbids, which is the contradiction, not the fix. With the measured
  * 393,216 ceiling every supported duration fits with an order of magnitude to
- * spare — the 60-minute cap is 31,680 tokens, ~8% of it — so the clamp is
+ * spare — the 60-minute cap is 39,840 tokens, ~10% of it — so the clamp is
  * inert here; it stays so a future longer setting cannot reintroduce the bug
  * silently.
  */
@@ -207,10 +230,11 @@ export function planSermonBudget(durationMinutes: number): SermonBudget {
   while (targetWords > 1 && sermonPromptRange(targetWords).ceiling > deliverableWords) {
     targetWords -= 1;
   }
-  const maxTokens = Math.min(
-    providerMaxOutputTokens,
-    Math.max(1, sermonTokensForWords(sermonPromptRange(targetWords).ceiling, model)),
-  );
+  // `targetWords` above is the largest word target whose range top fits the
+  // ceiling, so a cap derived from it would sit within one token of the
+  // provider maximum. Send the maximum itself: a cap is not a reservation, and
+  // the reduced plan is already the most the provider can deliver.
+  const maxTokens = providerMaxOutputTokens;
 
   return {
     model,

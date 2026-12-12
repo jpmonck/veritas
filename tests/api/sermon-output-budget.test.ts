@@ -11,6 +11,14 @@ import { BibleDataService } from '@/lib/services/bible-data-service'
  * never achievable. These tests pin the budget that makes it achievable:
  *
  *   - the cap sent is the one the sizing function derives, for every duration;
+ *   - the reasoner's cap is its content envelope plus a flat reasoning
+ *     allowance, not a multiple of the envelope (a multiplier is the defect
+ *     measured on 2026-12-12: a 30-minute run spent its whole 15,840-token cap
+ *     deliberating and wrote nothing);
+ *   - the allowance covers that measured trace and the cap it produces is still
+ *     reachable inside `SERMON_TIMEOUT_MS` at the slowest measured rate;
+ *   - the 15-minute `deepseek-chat` path, which has no reasoning pass, keeps its
+ *     content-envelope cap;
  *   - the cap never exceeds the chosen model's measured maximum output;
  *   - the word range the prompt demands fits inside the cap that is sent;
  *   - a duration the ceiling cannot serve reduces the word target instead of
@@ -27,10 +35,12 @@ let planSermonBudget: RouteModule['planSermonBudget']
 let sermonTokensForWords: RouteModule['sermonTokensForWords']
 let sermonPromptRange: RouteModule['sermonPromptRange']
 let sermonModelFor: RouteModule['sermonModelFor']
+let sermonReasoningAllowance: RouteModule['sermonReasoningAllowance']
 let deepseekMaxOutputTokens: RouteModule['deepseekMaxOutputTokens']
 let SERMON_TOKENS_PER_WORD: number
 let SERMON_ENVELOPE_ALLOWANCE: number
-let SERMON_REASONER_REASONING_MULTIPLIER: number
+let SERMON_REASONER_REASONING_ALLOWANCE: number
+let SERMON_TIMEOUT_MS: number
 let DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS: number
 let DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS: number
 let DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS: number
@@ -42,10 +52,12 @@ beforeAll(async () => {
   sermonTokensForWords = routeModule.sermonTokensForWords
   sermonPromptRange = routeModule.sermonPromptRange
   sermonModelFor = routeModule.sermonModelFor
+  sermonReasoningAllowance = routeModule.sermonReasoningAllowance
   deepseekMaxOutputTokens = routeModule.deepseekMaxOutputTokens
   SERMON_TOKENS_PER_WORD = routeModule.SERMON_TOKENS_PER_WORD
   SERMON_ENVELOPE_ALLOWANCE = routeModule.SERMON_ENVELOPE_ALLOWANCE
-  SERMON_REASONER_REASONING_MULTIPLIER = routeModule.SERMON_REASONER_REASONING_MULTIPLIER
+  SERMON_REASONER_REASONING_ALLOWANCE = routeModule.SERMON_REASONER_REASONING_ALLOWANCE
+  SERMON_TIMEOUT_MS = routeModule.SERMON_TIMEOUT_MS
   DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS
   DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS
   DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS
@@ -79,6 +91,13 @@ function request(body: Record<string, unknown>): NextRequest {
 }
 
 const DURATIONS = ['15', '30', '45', '60'] as const
+
+/**
+ * The slowest output rate measured on 2026-12-12 (run 2: 15,840 reasoning
+ * tokens in 92.6 s). The timeout check uses the slowest rate on purpose: a cap
+ * that is only reachable at the average rate is not reachable.
+ */
+const SLOWEST_MEASURED_TOKENS_PER_SECOND = 171
 
 function successfulCompletion(): Response {
   return new Response(
@@ -128,14 +147,22 @@ function promptWordRange(prompt: string): { floor: number; ceiling: number } {
 }
 
 /**
- * Tokens `words` need inside a cap: manuscript tokens, the JSON envelope that
- * carries the manuscript, and — for the reasoner — the deliberation pass.
- * Written from the route's exported multipliers rather than from its sizing
- * helper, so the consistency assertion is an independent check.
+ * The manuscript-plus-envelope tokens `words` need, independent of the route's
+ * `sermonTokensForWords`: the ceiling the prompt asks for is what must fit.
+ */
+function contentEnvelope(words: number): number {
+  return Math.ceil(words * SERMON_TOKENS_PER_WORD * (1 + SERMON_ENVELOPE_ALLOWANCE))
+}
+
+/**
+ * Tokens `words` need inside a cap: the content envelope plus — for the
+ * reasoner — the flat deliberation allowance. Written from the route's exported
+ * constants rather than from its sizing helper, so the consistency assertion is
+ * an independent check.
  */
 function tokensNeeded(words: number, model: string): number {
-  const reasoning = model === 'deepseek-reasoner' ? SERMON_REASONER_REASONING_MULTIPLIER : 1
-  return Math.ceil(words * SERMON_TOKENS_PER_WORD * (1 + SERMON_ENVELOPE_ALLOWANCE) * reasoning)
+  const reasoning = model === 'deepseek-reasoner' ? SERMON_REASONER_REASONING_ALLOWANCE : 0
+  return contentEnvelope(words) + reasoning
 }
 
 describe('sermon output budget sizing', () => {
@@ -199,15 +226,69 @@ describe('sermon output budget sizing', () => {
   })
 
   it('pins the cap table those rules produce', () => {
-    // 60 minutes: 9,900 words is the top of the prompt's range (9,000 + 10%),
-    // × 4/3 = 13,200 manuscript tokens, × 1.2 envelope × 2 reasoning = 31,680.
+    // Content envelopes: 9,900 words is the top of the 60-minute prompt's range
+    // (9,000 + 10%), × 4/3 = 13,200 manuscript tokens, × 1.2 for the JSON
+    // envelope = 15,840. The reasoner caps add the flat 24,000 allowance:
+    //   15 min chat            3,960
+    //   30 min reasoner  7,920 + 24,000 = 31,920
+    //   45 min reasoner 11,880 + 24,000 = 35,880
+    //   60 min reasoner 15,840 + 24,000 = 39,840
     // These values are unchanged by the measured 393,216 ceiling, which is
-    // ~12× the largest — a future change to the multipliers or the ceiling
-    // must deliberately re-derive them.
+    // ~10× the largest — a future change to the allowance or the ceiling must
+    // deliberately re-derive them.
     expect(planSermonBudget(15).maxTokens).toBe(3_960)
-    expect(planSermonBudget(30).maxTokens).toBe(15_840)
-    expect(planSermonBudget(45).maxTokens).toBe(23_760)
-    expect(planSermonBudget(60).maxTokens).toBe(31_680)
+    expect(planSermonBudget(30).maxTokens).toBe(31_920)
+    expect(planSermonBudget(45).maxTokens).toBe(35_880)
+    expect(planSermonBudget(60).maxTokens).toBe(39_840)
+  })
+
+  it('adds a flat reasoning allowance instead of multiplying the content envelope', () => {
+    for (const minutes of [30, 45, 60]) {
+      const plan = planSermonBudget(minutes)
+      const words = sermonPromptRange(plan.targetWords).ceiling
+      const envelope = contentEnvelope(words)
+
+      expect(plan.maxTokens).toBe(envelope + SERMON_REASONER_REASONING_ALLOWANCE)
+      // The defect was tying deliberation to manuscript length: the cap was
+      // twice the envelope, which a 30-minute run consumed entirely before
+      // writing anything. The cap must never be the envelope × 2.
+      expect(plan.maxTokens).not.toBe(envelope * 2)
+      expect(plan.maxTokens).toBeGreaterThan(envelope)
+    }
+
+    // The 15-minute chat path has no reasoning pass, so it carries no allowance.
+    const chat = planSermonBudget(15)
+    expect(sermonReasoningAllowance('deepseek-chat')).toBe(0)
+    expect(chat.maxTokens).toBe(contentEnvelope(sermonPromptRange(chat.targetWords).ceiling))
+  })
+
+  it('gives the 30-minute cap room for the measured reasoning trace', () => {
+    // Measured 2026-12-12, run 2: `deepseek-reasoner` spent all 15,840 tokens of
+    // the old 30-minute cap on `reasoning_content`, wrote no content, and was
+    // still deliberating when the provider stopped it (`finish_reason:
+    // 'length'`). That trace is a floor — the true need is unknown and larger.
+    // The flat allowance must exceed it outright, not merely match it, and the
+    // resulting cap must be strictly greater than that trace.
+    expect(SERMON_REASONER_REASONING_ALLOWANCE).toBeGreaterThan(15_840)
+    expect(planSermonBudget(30).maxTokens).toBeGreaterThan(24_000)
+    expect(planSermonBudget(30).maxTokens).toBeGreaterThan(15_840)
+  })
+
+  it('keeps every cap reachable inside the timeout at the slowest measured rate', () => {
+    // A cap the model cannot finish producing before the abort is a truncation
+    // by another name. Worst case is the whole cap emitted at the slowest rate
+    // observed (171 tokens/second), against the route's own 240 s budget.
+    for (const duration of DURATIONS) {
+      const cap = planSermonBudget(Number(duration)).maxTokens
+      const worstCaseSeconds = cap / SLOWEST_MEASURED_TOKENS_PER_SECOND
+      expect(worstCaseSeconds).toBeLessThanOrEqual(SERMON_TIMEOUT_MS / 1_000)
+    }
+
+    // Spelled out for the largest cap, so a future allowance change shows the
+    // arithmetic rather than a bare inequality.
+    const largest = planSermonBudget(60).maxTokens
+    expect(largest).toBe(39_840)
+    expect(largest / SLOWEST_MEASURED_TOKENS_PER_SECOND).toBeLessThanOrEqual(240)
   })
 
   it('sends the planned max_tokens and model in the DeepSeek request body', async () => {
@@ -221,6 +302,17 @@ describe('sermon output budget sizing', () => {
       expect(typeof sent.max_tokens).toBe('number')
       expect(sent.max_tokens).toBeGreaterThan(0)
     }
+  })
+
+  it('sends no reasoning allowance on the 15-minute chat path', async () => {
+    const sent = await sendFor('15')
+    const prompt = sent.messages.find((message) => message.role === 'user')?.content ?? ''
+    const range = promptWordRange(prompt)
+
+    expect(sent.model).toBe('deepseek-chat')
+    expect(sent.max_tokens).toBe(3_960)
+    expect(sent.max_tokens).toBe(contentEnvelope(range.ceiling))
+    expect(sent.max_tokens).toBeLessThan(4_000)
   })
 
   it('never asks the provider for more than its measured maximum output', async () => {
@@ -261,15 +353,15 @@ describe('sermon output budget sizing', () => {
   })
 
   it('reduces the word target when the provider ceiling cannot serve the duration', () => {
-    // 1,000 minutes asks for 150,000 words; the top of the prompt's range is
-    // 165,000 words ≈ 528,000 tokens with the envelope and reasoning pass,
-    // which exceeds the measured 393,216 ceiling. The prompt must ask for what
-    // the cap permits rather than demanding the impossible and failing at
-    // `finish_reason: 'length'`.
-    const plan = planSermonBudget(1_000)
+    // 2,000 minutes asks for 300,000 words; the top of the prompt's range is
+    // 330,000 words ≈ 528,000 manuscript tokens plus the 24,000 reasoning
+    // allowance, which exceeds the measured 393,216 ceiling. The prompt must ask
+    // for what the cap permits rather than demanding the impossible and failing
+    // at `finish_reason: 'length'`.
+    const plan = planSermonBudget(2_000)
 
     expect(plan.reduced).toBe(true)
-    expect(plan.requestedWords).toBe(150_000)
+    expect(plan.requestedWords).toBe(300_000)
     expect(plan.targetWords).toBeLessThan(plan.requestedWords)
     expect(plan.maxTokens).toBe(plan.providerMaxOutputTokens)
     expect(sermonTokensForWords(plan.targetWords, plan.model)).toBeLessThanOrEqual(plan.maxTokens)
