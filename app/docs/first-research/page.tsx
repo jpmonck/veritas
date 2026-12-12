@@ -90,7 +90,7 @@ export default function YourFirstResearchProjectGuide() {
                       <li>Historical timeline of grace doctrine development</li>
                       <li>Conversations with Augustine and Calvin on grace</li>
                       <li>Cross-reference map of grace themes in Paul&apos;s letters</li>
-                      <li>Exportable research paper or sermon outline</li>
+                      <li>Research paper or sermon outline you can copy</li>
                     </ul>
                   </CardContent>
                 </Card>
@@ -209,7 +209,7 @@ export default function YourFirstResearchProjectGuide() {
                         Click on key words: <em>grace, saved, faith, gift, works</em>
                       </li>
                       <li>Note the Greek terms and their definitions</li>
-                      <li>Save significant insights to your project notes</li>
+                      <li>Note significant insights for your paper</li>
                     </ol>
                   </div>
 
@@ -363,7 +363,7 @@ export default function YourFirstResearchProjectGuide() {
                     <h3 className="font-semibold text-foreground mb-4">Generate Research Paper</h3>
                     <ol className="list-decimal pl-6 space-y-3 text-muted-foreground">
                       <li>
-                        Go to <strong>Content → Research Paper Generator</strong>
+                        Go to <strong>Content → Academic Tools</strong>
                       </li>
                       <li>Select your project: &quot;Grace in Ephesians&quot;</li>
                       <li>
@@ -376,7 +376,7 @@ export default function YourFirstResearchProjectGuide() {
                         Click <strong>Generate Paper</strong>
                       </li>
                       <li>Review and edit the generated content</li>
-                      <li>Export as PDF or Word document</li>
+                      <li>Copy the generated paper into your editor</li>
                     </ol>
                   </div>
 
@@ -394,7 +394,7 @@ export default function YourFirstResearchProjectGuide() {
                         Set length: <strong>30-40 minutes</strong>
                       </li>
                       <li>Add illustrations and applications</li>
-                      <li>Export for your preaching platform</li>
+                      <li>Copy the generated outline for your preaching platform</li>
                     </ol>
                   </div>
                 </div>
@@ -448,7 +448,7 @@ export default function YourFirstResearchProjectGuide() {
                   <Button variant="outline">Deep Dive: Exegesis Lab</Button>
                 </Link>
                 <Link href="/community">
-                  <Button variant="outline">See Community Projects</Button>
+                  <Button variant="outline">Visit the Community</Button>
                 </Link>
               </div>
             </CardContent>

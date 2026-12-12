@@ -308,7 +308,6 @@ export default function PodcastScriptCreationGuide() {
                 <SearchControl category="content" tab="podcast">
                   <Button type="submit" className="bg-primary text-primary-foreground">Open Podcast Studio</Button>
                 </SearchControl>
-                <Button variant="outline">Browse Templates</Button>
                 <Link href="/community">
                   <Button variant="outline">Join Podcast Community</Button>
                 </Link>

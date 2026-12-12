@@ -264,7 +264,7 @@ export default function ExegesisLabGuide() {
                     <strong>Interpretive History:</strong> See how the passage has been understood
                   </li>
                   <li>
-                    <strong>Export Findings:</strong> Download analysis for papers or publications
+                    <strong>Export Findings:</strong> Download the analysis as Markdown, or copy it
                   </li>
                 </ol>
               </CardContent>
@@ -279,9 +279,7 @@ export default function ExegesisLabGuide() {
                   <h5 className="font-semibold text-foreground mb-3">Time-Saving Tips</h5>
                   <ul className="list-disc pl-6 text-sm text-muted-foreground space-y-1">
                     <li>Use keyboard shortcuts for faster navigation</li>
-                    <li>Save common analysis templates for repeated use</li>
-                    <li>Bookmark key word studies for quick reference</li>
-                    <li>Export analysis to your preferred format</li>
+                    <li>Export the analysis as Markdown</li>
                   </ul>
                 </CardContent>
               </Card>
@@ -311,7 +309,7 @@ export default function ExegesisLabGuide() {
                     <CardContent className="p-4">
                       <div className="text-2xl text-accent mb-2">📝</div>
                       <h5 className="font-semibold text-foreground">Content Generation</h5>
-                      <p className="text-xs text-muted-foreground">Export analysis to sermon or study guides</p>
+                      <p className="text-xs text-muted-foreground">Copy the analysis into a sermon or study guide</p>
                     </CardContent>
                   </Card>
                   <Card className="bg-background">

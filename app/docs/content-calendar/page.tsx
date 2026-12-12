@@ -91,9 +91,9 @@ export default function ContentCalendarPlanningGuide() {
                 <h4 className="font-semibold text-foreground mb-4">Calendar Features</h4>
                 <div className="space-y-4">
                   <div className="border-l-4 border-blue-500 pl-4">
-                    <h5 className="font-semibold text-blue-600 dark:text-blue-400">Monthly/Weekly Views</h5>
+                    <h5 className="font-semibold text-blue-600 dark:text-blue-400">Month, Quarter, or Year</h5>
                     <p className="text-sm text-muted-foreground">
-                      Switch between monthly and weekly views to plan at different levels of detail.
+                      Choose a planning period and the generator lays out dated entries for it.
                     </p>
                   </div>
                   <div className="border-l-4 border-green-500 pl-4">
@@ -150,7 +150,6 @@ export default function ContentCalendarPlanningGuide() {
                 <SearchControl category="content" tab="calendar">
                   <Button type="submit" className="bg-primary text-primary-foreground">Start Planning</Button>
                 </SearchControl>
-                <Button variant="outline">View Templates</Button>
               </div>
             </CardContent>
           </Card>

@@ -225,21 +225,16 @@ export default function QuickStartGuide() {
             <p className="text-muted-foreground leading-relaxed mb-4">Don&apos;t lose your discoveries! Use these features:</p>
             <Card className="bg-muted">
               <CardContent className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-center">
                   <div>
-                    <div className="text-2xl text-accent mb-2">📌</div>
-                    <h5 className="font-semibold text-foreground">Bookmark</h5>
-                    <p className="text-xs text-muted-foreground">Save any analysis or content for later</p>
-                  </div>
-                  <div>
-                    <div className="text-2xl text-accent mb-2">📁</div>
-                    <h5 className="font-semibold text-foreground">Projects</h5>
-                    <p className="text-xs text-muted-foreground">Organize research into sermon series or studies</p>
+                    <div className="text-2xl text-accent mb-2">📋</div>
+                    <h5 className="font-semibold text-foreground">Copy to Clipboard</h5>
+                    <p className="text-xs text-muted-foreground">Copy the current analysis text for another document</p>
                   </div>
                   <div>
                     <div className="text-2xl text-accent mb-2">📤</div>
                     <h5 className="font-semibold text-foreground">Export</h5>
-                    <p className="text-xs text-muted-foreground">Download content as PDF, Word, or Markdown</p>
+                    <p className="text-xs text-muted-foreground">Word-study notes download as Markdown or JSON</p>
                   </div>
                 </div>
               </CardContent>
@@ -258,7 +253,6 @@ export default function QuickStartGuide() {
                   <ul className="list-disc pl-6 text-sm text-muted-foreground space-y-1">
                     <li>Try the Sermon Generator for full sermons</li>
                     <li>Explore the Content Calendar for planning</li>
-                    <li>Use Illustration Database for stories</li>
                   </ul>
                 </CardContent>
               </Card>

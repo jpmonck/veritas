@@ -349,7 +349,7 @@ export default function AugustineChatGuide() {
                     <strong>Use theological terms:</strong> Augustine understands precise theological language
                   </li>
                   <li>
-                    <strong>Save important exchanges:</strong> Bookmark or export valuable conversations
+                    <strong>Save important exchanges:</strong> Export valuable conversations
                   </li>
                   <li>
                     <strong>Compare perspectives:</strong> Discuss the same topic with other theologians for balanced

@@ -263,9 +263,9 @@ export default function CrossReferenceMappingGuide() {
                           🔍
                         </span>
                         <div>
-                          <p className="text-sm font-semibold text-foreground">Zoom & Pan</p>
+                          <p className="text-sm font-semibold text-foreground">Full-Screen View</p>
                           <p className="text-xs text-muted-foreground">
-                            Navigate large connection maps with intuitive controls
+                            Open the graph full-screen to read a dense network
                           </p>
                         </div>
                       </div>
@@ -274,9 +274,9 @@ export default function CrossReferenceMappingGuide() {
                           🎨
                         </span>
                         <div>
-                          <p className="text-sm font-semibold text-foreground">Color Coding</p>
+                          <p className="text-sm font-semibold text-foreground">Colour Coding</p>
                           <p className="text-xs text-muted-foreground">
-                            Different colors for connection types and testament sources
+                            Different colours for each connection type
                           </p>
                         </div>
                       </div>
@@ -296,9 +296,9 @@ export default function CrossReferenceMappingGuide() {
                           🔗
                         </span>
                         <div>
-                          <p className="text-sm font-semibold text-foreground">Link Strength</p>
+                          <p className="text-sm font-semibold text-foreground">Strength Label</p>
                           <p className="text-xs text-muted-foreground">
-                            Thicker lines show stronger thematic relationships
+                            Each connection row shows the stored strength label beside its type
                           </p>
                         </div>
                       </div>
@@ -347,29 +347,29 @@ export default function CrossReferenceMappingGuide() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div>
-                    <h3 className="font-semibold text-foreground mb-4">Filtering & Analysis</h3>
+                    <h3 className="font-semibold text-foreground mb-4">Working with a Graph</h3>
                     <div className="space-y-3">
                       <Card className="bg-muted">
                         <CardContent className="p-4">
-                          <h4 className="font-semibold text-foreground text-sm mb-2">Testament Filter</h4>
+                          <h4 className="font-semibold text-foreground text-sm mb-2">Build from a Verse</h4>
                           <p className="text-xs text-muted-foreground">
-                            Show only OT-to-NT connections or focus on single testament relationships
+                            Enter a reference such as John 1:14 and press Build Graph to read its stored connections
                           </p>
                         </CardContent>
                       </Card>
                       <Card className="bg-muted">
                         <CardContent className="p-4">
-                          <h4 className="font-semibold text-foreground text-sm mb-2">Author Analysis</h4>
+                          <h4 className="font-semibold text-foreground text-sm mb-2">Click to Explore</h4>
                           <p className="text-xs text-muted-foreground">
-                            See how Paul, John, or specific prophets develop themes
+                            Select a node or a connection row to highlight the matching reference in both views
                           </p>
                         </CardContent>
                       </Card>
                       <Card className="bg-muted">
                         <CardContent className="p-4">
-                          <h4 className="font-semibold text-foreground text-sm mb-2">Time Period Focus</h4>
+                          <h4 className="font-semibold text-foreground text-sm mb-2">Clear the Selection</h4>
                           <p className="text-xs text-muted-foreground">
-                            Filter by historical periods and literary contexts
+                            Use Clear to return to the full connections list
                           </p>
                         </CardContent>
                       </Card>
@@ -377,29 +377,30 @@ export default function CrossReferenceMappingGuide() {
                   </div>
 
                   <div>
-                    <h3 className="font-semibold text-foreground mb-4">Export & Integration</h3>
+                    <h3 className="font-semibold text-foreground mb-4">Reading the Connections</h3>
                     <div className="space-y-3">
                       <Card className="bg-muted">
                         <CardContent className="p-4">
-                          <h4 className="font-semibold text-foreground text-sm mb-2">Image Export</h4>
+                          <h4 className="font-semibold text-foreground text-sm mb-2">Connection Types</h4>
                           <p className="text-xs text-muted-foreground">
-                            High-resolution maps for presentations and publications
+                            Each node and row is labelled with its connection type, and the graph colour matches that
+                            label
                           </p>
                         </CardContent>
                       </Card>
                       <Card className="bg-muted">
                         <CardContent className="p-4">
-                          <h4 className="font-semibold text-foreground text-sm mb-2">Data Export</h4>
+                          <h4 className="font-semibold text-foreground text-sm mb-2">Provenance</h4>
                           <p className="text-xs text-muted-foreground">
-                            CSV/JSON for custom analysis and visualization
+                            Every row is marked Verified or Unverified lead; a machine-generated lead is not evidence
                           </p>
                         </CardContent>
                       </Card>
                       <Card className="bg-muted">
                         <CardContent className="p-4">
-                          <h4 className="font-semibold text-foreground text-sm mb-2">Project Integration</h4>
+                          <h4 className="font-semibold text-foreground text-sm mb-2">Full-Screen View</h4>
                           <p className="text-xs text-muted-foreground">
-                            Automatically include maps in research projects and papers
+                            Expand the graph to read a dense network and its connections list side by side
                           </p>
                         </CardContent>
                       </Card>
@@ -431,9 +432,9 @@ export default function CrossReferenceMappingGuide() {
                             Use <strong>Thematic Links</strong> to find related virtue passages
                           </li>
                           <li>
-                            Filter by <strong>Pauline Epistles</strong> for consistent theology
+                            Note the connections to <strong>Paul&apos;s letters</strong> for consistent theology
                           </li>
-                          <li>Export map for sermon series visual aid</li>
+                          <li>Expand the graph for a sermon series visual aid</li>
                           <li>Generate content from discovered connections</li>
                         </ol>
                       </CardContent>
@@ -456,7 +457,7 @@ export default function CrossReferenceMappingGuide() {
                             Analyze <strong>Prophetic Fulfillment</strong> patterns
                           </li>
                           <li>Compare Old vs. New Covenant passages</li>
-                          <li>Include map in research paper appendix</li>
+                          <li>Note the verified connections in your research paper</li>
                         </ol>
                       </CardContent>
                     </Card>

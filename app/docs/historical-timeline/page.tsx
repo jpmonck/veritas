@@ -287,48 +287,6 @@ export default function HistoricalTimelineGuide() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-3xl font-serif text-foreground mb-4">Export and Sharing Options</h2>
-            <p className="text-muted-foreground leading-relaxed mb-4">
-              Multiple ways to use your timeline research:
-            </p>
-
-            <Card>
-              <CardContent className="p-6">
-                <h4 className="font-semibold text-foreground mb-4">Export Formats</h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                  <Card className="bg-muted">
-                    <CardContent className="p-4">
-                      <div className="text-2xl text-accent mb-2">🖼️</div>
-                      <h5 className="font-semibold text-foreground">Image Export</h5>
-                      <p className="text-xs text-muted-foreground">
-                        High-resolution timeline images for presentations
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-muted">
-                    <CardContent className="p-4">
-                      <div className="text-2xl text-accent mb-2">📊</div>
-                      <h5 className="font-semibold text-foreground">Data Export</h5>
-                      <p className="text-xs text-muted-foreground">
-                        CSV/JSON for further analysis or custom visualizations
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-muted">
-                    <CardContent className="p-4">
-                      <div className="text-2xl text-accent mb-2">🔗</div>
-                      <h5 className="font-semibold text-foreground">Shareable Links</h5>
-                      <p className="text-xs text-muted-foreground">
-                        Interactive timeline views to share with others
-                      </p>
-                    </CardContent>
-                  </Card>
-                </div>
-              </CardContent>
-            </Card>
-          </section>
-
-          <section className="mb-8">
             <h2 className="text-3xl font-serif text-foreground mb-4">Best Practices for Historical Research</h2>
             <Card className="border-l-4 border-destructive bg-destructive/10">
               <CardContent className="p-6">

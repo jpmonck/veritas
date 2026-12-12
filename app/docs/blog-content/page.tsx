@@ -76,14 +76,6 @@ export default function BlogArticleWritingGuide() {
                       </li>
                     </ol>
 
-                    <Card className="bg-blue-500/10 border-blue-500/20 mt-4">
-                      <CardContent className="p-4">
-                        <p className="text-sm text-blue-600 dark:text-blue-400">
-                          <strong>Pro Tip:</strong> Connect to your research projects to automatically include your
-                          exegetical findings and theologian conversations.
-                        </p>
-                      </CardContent>
-                    </Card>
                   </div>
 
                   <Card className="bg-muted">
@@ -385,38 +377,12 @@ export default function BlogArticleWritingGuide() {
           <section className="mb-8">
             <Card className="bg-white dark:bg-card rounded-2xl shadow-sm border border-border p-8 mb-8">
               <CardContent className="p-0">
-                <h2 className="text-2xl font-serif font-bold text-foreground mb-6">Export & Publishing Options</h2>
-
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                  <Card className="bg-muted">
-                    <CardContent className="p-4">
-                      <div className="text-2xl text-accent mb-2">📄</div>
-                      <p className="text-sm font-semibold text-foreground">HTML</p>
-                      <p className="text-xs text-muted-foreground">Web-ready formatting</p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-muted">
-                    <CardContent className="p-4">
-                      <div className="text-2xl text-accent mb-2">📝</div>
-                      <p className="text-sm font-semibold text-foreground">Markdown</p>
-                      <p className="text-xs text-muted-foreground">Static site generators</p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-muted">
-                    <CardContent className="p-4">
-                      <div className="text-2xl text-accent mb-2">📘</div>
-                      <p className="text-sm font-semibold text-foreground">Word Document</p>
-                      <p className="text-xs text-muted-foreground">Editing and formatting</p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-muted">
-                    <CardContent className="p-4">
-                      <div className="text-2xl text-accent mb-2">📱</div>
-                      <p className="text-sm font-semibold text-foreground">Platform-Specific</p>
-                      <p className="text-xs text-muted-foreground">WordPress, Medium, Substack</p>
-                    </CardContent>
-                  </Card>
-                </div>
+                <h2 className="text-2xl font-serif font-bold text-foreground mb-6">Publishing Your Draft</h2>
+                <p className="text-muted-foreground leading-relaxed">
+                  The Blog &amp; Articles studio writes the draft in Markdown, shows the rendered article, and offers a
+                  Copy button for the Markdown source. There is no Word, PDF, or platform-specific download; paste the
+                  copied Markdown into your own editor, WordPress, Medium, or Substack.
+                </p>
               </CardContent>
             </Card>
           </section>

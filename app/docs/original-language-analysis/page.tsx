@@ -299,7 +299,7 @@ export default function OriginalLanguageAnalysisGuide() {
                     <strong>Statistical Data:</strong> Use frequency and distribution information
                   </li>
                   <li>
-                    <strong>Citation Preparation:</strong> Export findings with proper academic formatting
+                    <strong>Citation Preparation:</strong> Export your word-study notes as Markdown or JSON
                   </li>
                 </ol>
               </CardContent>
