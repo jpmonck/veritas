@@ -208,6 +208,26 @@ describe('locale catalogues', () => {
     }
   })
 
+  it('never loads the dead `docs` namespace, which still describes features that do not exist', () => {
+    // `locales/*/docs.json` holds 700-odd docs-page strings that no surface
+    // reads: `loadAllMessages` builds its own namespace list and leaves `docs`
+    // out. That matters because the file still carries fabricated product
+    // claims — "Slide Deck", "Bulletin Insert", "Use the illustration
+    // database", "Denominational Context" — so wiring the namespace in would
+    // render them on the docs pages instead of leaving them inert. The page
+    // itself was corrected in `14a4e4c` and `eb540b4`; this pins the other
+    // half of the reason those corrections stay visible and the dead strings
+    // stay invisible. Delete the namespace when it is worth a separate change,
+    // and remove this test then.
+    const source = readFileSync(join(CODE_ROOTS[2], 'i18n.ts'), 'utf8')
+    const match = /const namespaces: TranslationNamespace\[\] = \[([\s\S]*?)\]/.exec(source)
+    expect(
+      match,
+      'loadAllMessages builds its namespace list differently now; update this test rather than deleting it',
+    ).not.toBeNull()
+    expect(match![1], 'adding `docs` renders fabricated docs-page claims').not.toContain("'docs'")
+  })
+
   it('gives every locale exactly the English key set, with no empty string', () => {
     const englishKeys = [...ENGLISH.keys()].sort()
     for (const locale of SUPPORTED_LOCALES) {
