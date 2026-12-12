@@ -44,6 +44,12 @@ let SERMON_TIMEOUT_MS: number
 let DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS: number
 let DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS: number
 let DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS: number
+/**
+ * The route's own duration list. Not a copy: the request schema is built from
+ * this array, so every duration the API accepts is automatically covered by the
+ * cap-versus-timeout assertions below.
+ */
+let SERMON_DURATIONS: RouteModule['SERMON_DURATIONS']
 
 beforeAll(async () => {
   const routeModule = await import('@/app/api/sermon/generate/route')
@@ -61,6 +67,7 @@ beforeAll(async () => {
   DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS
   DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS
   DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS
+  SERMON_DURATIONS = routeModule.SERMON_DURATIONS
 })
 
 let fetchSpy: MockInstance<typeof globalThis.fetch>
@@ -89,8 +96,6 @@ afterEach(() => {
 function request(body: Record<string, unknown>): NextRequest {
   return { json: async () => body } as unknown as NextRequest
 }
-
-const DURATIONS = ['15', '30', '45', '60'] as const
 
 /**
  * The slowest output rate measured on 2026-12-12 (run 2: 15,840 reasoning
@@ -211,7 +216,7 @@ describe('sermon output budget sizing', () => {
       reduced: false,
     })
 
-    for (const minutes of [15, 30, 45, 60]) {
+    for (const minutes of SERMON_DURATIONS.map(Number)) {
       const plan = planSermonBudget(minutes)
       expect(plan.model).toBe(sermonModelFor(minutes))
       expect(plan.maxTokens).toBe(
@@ -278,7 +283,16 @@ describe('sermon output budget sizing', () => {
     // A cap the model cannot finish producing before the abort is a truncation
     // by another name. Worst case is the whole cap emitted at the slowest rate
     // observed (171 tokens/second), against the route's own 240 s budget.
-    for (const duration of DURATIONS) {
+    //
+    // `SERMON_DURATIONS` is the route's own exported list, and the request
+    // schema's Zod enum is built from it, so this loop covers every duration
+    // the API accepts. That is the binding: adding a duration to the schema
+    // without re-deriving the allowance or raising `SERMON_TIMEOUT_MS` fails
+    // here as soon as its cap takes longer than 240 s to emit (a 90-minute
+    // setting, for instance, sizes to 47,760 tokens ≈ 279 s), instead of
+    // shipping a cap the request can never finish. The list must stay imported,
+    // never re-typed in this file.
+    for (const duration of SERMON_DURATIONS) {
       const cap = planSermonBudget(Number(duration)).maxTokens
       const worstCaseSeconds = cap / SLOWEST_MEASURED_TOKENS_PER_SECOND
       expect(worstCaseSeconds).toBeLessThanOrEqual(SERMON_TIMEOUT_MS / 1_000)
@@ -291,8 +305,24 @@ describe('sermon output budget sizing', () => {
     expect(largest / SLOWEST_MEASURED_TOKENS_PER_SECOND).toBeLessThanOrEqual(240)
   })
 
+  it("binds that list to the schema's own accepted durations", async () => {
+    // The loop above only covers every duration if the list it reads is the
+    // schema's. This proves the link: a duration outside the list is rejected by
+    // `POST` itself, so the exported array is what the parser accepts rather
+    // than a second hand-maintained copy. (The acceptance direction is covered
+    // by the `sendFor` loops below, which send each listed duration through
+    // `POST` and require a 200.)
+    const omitted = '17'
+    expect(SERMON_DURATIONS as readonly string[]).not.toContain(omitted)
+    // The route logs the ZodError before answering 400; that line is expected.
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const rejected = await POST(request({ passage: 'John 3:16', duration: omitted }))
+    expect(rejected.status).toBe(400)
+    expect(((await rejected.json()) as { error?: string }).error).toBe('Invalid request')
+  })
+
   it('sends the planned max_tokens and model in the DeepSeek request body', async () => {
-    for (const duration of DURATIONS) {
+    for (const duration of SERMON_DURATIONS) {
       const expected = planSermonBudget(Number(duration))
       const sent = await sendFor(duration)
 
@@ -316,7 +346,7 @@ describe('sermon output budget sizing', () => {
   })
 
   it('never asks the provider for more than its measured maximum output', async () => {
-    for (const duration of DURATIONS) {
+    for (const duration of SERMON_DURATIONS) {
       const sent = await sendFor(duration)
       const model = sent.model as 'deepseek-chat' | 'deepseek-reasoner'
       expect(sent.max_tokens).toBeLessThanOrEqual(deepseekMaxOutputTokens(model))
@@ -342,7 +372,7 @@ describe('sermon output budget sizing', () => {
   })
 
   it('every duration prompt asks for words its cap can deliver', async () => {
-    for (const duration of DURATIONS) {
+    for (const duration of SERMON_DURATIONS) {
       const sent = await sendFor(duration)
       const prompt = sent.messages.find((message) => message.role === 'user')?.content ?? ''
       const range = promptWordRange(prompt)

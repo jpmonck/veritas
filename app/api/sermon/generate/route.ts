@@ -246,9 +246,28 @@ export function planSermonBudget(durationMinutes: number): SermonBudget {
   };
 }
 
+/**
+ * The duration settings this route accepts, exported as the single source of
+ * truth so a caller can enumerate them without copying the list.
+ *
+ * Two invariants bind it, and both are checked in
+ * `tests/api/sermon-output-budget.test.ts`:
+ *
+ *  - the schema below is built from this array, so a duration added here is
+ *    accepted by the route with no second edit;
+ *  - every value must produce a cap reachable inside `SERMON_TIMEOUT_MS` at the
+ *    slowest measured rate (171 tokens/second). The allowance is flat and the
+ *    timeout is fixed, so a duration long enough pushes its cap past what 240 s
+ *    can emit — roughly 64 minutes at the current 3,960 / 31,920 / 35,880 /
+ *    39,840 caps. Adding a longer setting without re-deriving the allowance or
+ *    raising the timeout must fail that test rather than silently ship a cap the
+ *    request can never finish.
+ */
+export const SERMON_DURATIONS = ['15', '30', '45', '60'] as const;
+
 const SermonRequestSchema = z.object({
   passage: z.string().min(1),
-  duration: z.enum(['15', '30', '45', '60']).optional().default('30'),
+  duration: z.enum(SERMON_DURATIONS).optional().default('30'),
   style: z.enum(['expository', 'topical', 'narrative', 'thematic']).optional().default('expository'),
   audience: z.enum(['general', 'youth', 'children', 'scholars']).optional().default('general'),
   includeIllustrations: z.boolean().optional().default(true),
