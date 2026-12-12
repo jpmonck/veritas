@@ -24,6 +24,10 @@ import {
   SERMON_DURATION_VALUES,
   SERMON_STYLE_VALUES,
 } from '@/lib/sermon/options';
+import {
+  sermonAudienceGuidanceBlock,
+  sermonStyleGuidanceBlock,
+} from '@/lib/sermon/prompt-guidance';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 
@@ -351,16 +355,10 @@ SERMON PREPARATION REQUIREMENTS:
 4. **Conclusion**: Powerful closing that applies the message and calls for response
 
 STYLE-SPECIFIC GUIDELINES:
-${style === 'expository' ? '- Follow the structure of the text itself\n- Let the passage determine your points\n- Stay close to the biblical author\'s flow and logic' : ''}
-${style === 'topical' ? '- Organize around a theme or topic\n- Draw from multiple related passages\n- Show how this passage contributes to the theme' : ''}
-${style === 'narrative' ? '- Tell the story engagingly\n- Highlight key moments and characters\n- Draw out the narrative arc and resolution' : ''}
-${style === 'thematic' ? '- Explore a theological theme\n- Show how this passage fits the broader biblical witness\n- Connect to other passages that develop the theme' : ''}
+${sermonStyleGuidanceBlock(style)}
 
 AUDIENCE ADAPTATION:
-${audience === 'youth' ? '- Use relevant illustrations\n- Address issues they face\n- Interactive and engaging language\n- Application to their world' : ''}
-${audience === 'children' ? '- Simple, clear language\n- Visual illustrations and stories\n- Concrete applications\n- Interactive elements' : ''}
-${audience === 'scholars' ? '- Deeper theological nuance\n- Engage with scholarly debates\n- More technical language acceptable\n- Academic rigor' : ''}
-${audience === 'general' ? '- Accessible to mixed congregation\n- Clear explanations of technical terms\n- Practical applications\n- Balance of depth and clarity' : ''}
+${sermonAudienceGuidanceBlock(audience)}
 
 ${includeIllustrations ? 'ILLUSTRATIONS:\n- Provide 2-3 biblical illustrations from other passages\n- Suggest 1-2 contemporary analogies or stories\n- Help listeners connect truth to life' : ''}
 
