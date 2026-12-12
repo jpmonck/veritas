@@ -262,7 +262,10 @@ ${responseFormat}`;
     // The body read is inside the same guard because the abort covers it too: a
     // provider that sends headers and then stalls mid-body is the same failure,
     // and `response.json()` is where that one surfaces.
-    let data: { choices?: Array<{ message?: { content?: string } }> };
+    // `finish_reason` and `reasoning_content` are read below to tell a finished
+    // sermon from a completion that stopped at the provider's output budget;
+    // nothing about the request itself changes.
+    let data: { choices?: SermonCompletionChoice[] };
     try {
       const response = await fetch('https://api.deepseek.com/chat/completions', {
         method: 'POST',
@@ -305,6 +308,26 @@ ${responseFormat}`;
         );
       }
       throw fetchError;
+    }
+
+    // A 200 is not a sermon. The provider answers 200 with
+    // `finish_reason: 'length'` when the output budget is spent, and
+    // `deepseek-reasoner` spends that budget on reasoning tokens before it
+    // writes any content, so a long sermon can come back empty or as JSON cut
+    // off before it closed. Parsing that and falling back to `fallbackMainPoint`
+    // would wrap an empty manuscript in `success: true`; name the failure
+    // instead. The 15-minute `deepseek-chat` path shares this code, and an empty
+    // completion is a failure from either model.
+    //
+    // Status 500, not the 504 of a genuine timeout: the provider answered, it
+    // simply did not finish. The body keeps the route's existing
+    // `{ success: false, error }` shape and carries no `code: 'timeout'`.
+    const completionFailure = describeCompletionFailure(data);
+    if (completionFailure) {
+      return NextResponse.json(
+        { success: false, error: completionFailure },
+        { status: 500 }
+      );
     }
 
     const aiContent: string = data?.choices?.[0]?.message?.content ?? '';
@@ -509,6 +532,11 @@ interface AiSermonPayload {
   }>;
 }
 
+interface SermonCompletionChoice {
+  finish_reason?: string;
+  message?: { content?: string; reasoning_content?: string };
+}
+
 function deriveLexicalHighlights(words: any[], limit = 8): LexicalHighlight[] {
   if (!Array.isArray(words) || words.length === 0) {
     return [];
@@ -647,6 +675,61 @@ function summarizeConceptMap(term: string, conceptMap: Awaited<ReturnType<typeof
     languages,
     summaryBlock,
   };
+}
+
+/**
+ * Name why a 200 completion is unusable, or return `null` when it is a normal
+ * answer.
+ *
+ * Mirrors the `CommentaryCompletionError` classification added in 5de0fa8 but
+ * answers in this route's own `{ success: false, error }` shape. The absence of
+ * a `max_tokens` cap here is intentional and unchanged — a 60-minute sermon asks
+ * for roughly 12,000 output tokens — so the budget that runs out is the
+ * provider's own ceiling, and the point is to name it, not to lower it.
+ */
+function describeCompletionFailure(
+  data: { choices?: SermonCompletionChoice[] } | undefined
+): string | null {
+  const choice = data?.choices?.[0];
+  const content = choice?.message?.content ?? '';
+  const reasoning = choice?.message?.reasoning_content;
+  const trimmed = content.trim();
+
+  if (choice?.finish_reason === 'length') {
+    const cause = !trimmed
+      ? reasoning
+        ? 'the reasoning pass consumed the whole output budget before any content was written ' +
+          '(with deepseek-reasoner the reasoning tokens count against that budget)'
+        : 'the provider wrote no content at all'
+      : looksLikeUnclosedJson(content)
+        ? 'the response was cut off before the JSON closed'
+        : 'the response was cut off before it finished';
+    const reasonerNote =
+      reasoning && trimmed
+        ? ' With deepseek-reasoner the reasoning tokens count against the same output budget.'
+        : '';
+    return (
+      `Sermon generation failed: the provider stopped at its output token limit ` +
+      `(finish_reason: "length"), so ${cause}.${reasonerNote} ` +
+      'This is a truncated completion, not a finished sermon, and nothing was saved.'
+    );
+  }
+
+  if (!trimmed) {
+    return (
+      'Sermon generation failed: DeepSeek returned an empty completion with no ' +
+      'finish_reason explaining it, so no sermon manuscript was written.'
+    );
+  }
+
+  return null;
+}
+
+/** True when the text opens a JSON object that never closes. */
+function looksLikeUnclosedJson(text: string): boolean {
+  const firstBrace = text.indexOf('{');
+  if (firstBrace === -1) return false;
+  return text.lastIndexOf('}') <= firstBrace;
 }
 
 function safeParseSermonResponse(content: string): AiSermonPayload | null {
