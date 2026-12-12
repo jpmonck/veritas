@@ -5,6 +5,7 @@ import Link from "next/link"
 import { SearchControl } from "@/components/search-control"
 import { ArrowLeft } from "lucide-react"
 import { docsMetadata } from "@/lib/seo"
+import { SERMON_AUDIENCES } from "@/lib/sermon/options"
 
 export const metadata: Metadata = docsMetadata("sermon-generator-guide")
 
@@ -141,14 +142,8 @@ export default function SermonGeneratorGuide() {
                         <strong>Length:</strong> 15, 30, 45, or 60 minutes
                       </li>
                       <li>
-                        <strong>Audience:</strong> Congregation, academic, youth, multicultural
-                      </li>
-                      <li>
-                        <strong>Denominational Context:</strong> Interdenominational, Reformed, Methodist, Baptist,
-                        etc.
-                      </li>
-                      <li>
-                        <strong>Language:</strong> Multiple language options available
+                        <strong>Audience:</strong>{" "}
+                        {SERMON_AUDIENCES.map((option) => option.label).join(", ")}
                       </li>
                     </ul>
                   </div>
@@ -162,14 +157,18 @@ export default function SermonGeneratorGuide() {
                         <strong>Include Applications:</strong> Practical life implications
                       </li>
                       <li>
-                        <strong>Original Language Insights:</strong> Greek/Hebrew word studies
+                        <strong>Personal Anecdotes:</strong> Your own stories, woven in where they fit
                       </li>
                       <li>
-                        <strong>Cross-References:</strong> Related Scripture passages
+                        <strong>Generate Audio:</strong> Optional voice narration of the finished sermon
                       </li>
                     </ul>
                   </div>
                 </div>
+                <p className="text-sm text-muted-foreground mt-6">
+                  Every sermon also includes original-language word studies and related Scripture
+                  cross-references, which the generator adds automatically.
+                </p>
               </CardContent>
             </Card>
           </section>
