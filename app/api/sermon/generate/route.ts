@@ -16,6 +16,14 @@ import {
 } from '@/lib/services/provider-timeout';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
+import {
+  SERMON_AUDIENCE_VALUES,
+  SERMON_DEFAULT_AUDIENCE,
+  SERMON_DEFAULT_DURATION,
+  SERMON_DEFAULT_STYLE,
+  SERMON_DURATION_VALUES,
+  SERMON_STYLE_VALUES,
+} from '@/lib/sermon/options';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 
@@ -247,14 +255,16 @@ export function planSermonBudget(durationMinutes: number): SermonBudget {
 }
 
 /**
- * The duration settings this route accepts, exported as the single source of
- * truth so a caller can enumerate them without copying the list.
+ * The accepted durations, styles and audiences, and their labels, live in
+ * `lib/sermon/options.ts` — one pure module the client form imports too, so the
+ * options a reader is offered and the options this route accepts cannot drift
+ * apart.
  *
- * Two invariants bind it, and both are checked in
+ * Two invariants bind the duration list, and both are checked in
  * `tests/api/sermon-output-budget.test.ts`:
  *
- *  - the schema below is built from this array, so a duration added here is
- *    accepted by the route with no second edit;
+ *  - the schema below is built from the module's derived value tuple, so a
+ *    duration added there is accepted by the route with no second edit;
  *  - every value must produce a cap reachable inside `SERMON_TIMEOUT_MS` at the
  *    slowest measured rate (171 tokens/second). The allowance is flat and the
  *    timeout is fixed, so a duration long enough pushes its cap past what 240 s
@@ -263,13 +273,11 @@ export function planSermonBudget(durationMinutes: number): SermonBudget {
  *    raising the timeout must fail that test rather than silently ship a cap the
  *    request can never finish.
  */
-export const SERMON_DURATIONS = ['15', '30', '45', '60'] as const;
-
 const SermonRequestSchema = z.object({
   passage: z.string().min(1),
-  duration: z.enum(SERMON_DURATIONS).optional().default('30'),
-  style: z.enum(['expository', 'topical', 'narrative', 'thematic']).optional().default('expository'),
-  audience: z.enum(['general', 'youth', 'children', 'scholars']).optional().default('general'),
+  duration: z.enum(SERMON_DURATION_VALUES).optional().default(SERMON_DEFAULT_DURATION),
+  style: z.enum(SERMON_STYLE_VALUES).optional().default(SERMON_DEFAULT_STYLE),
+  audience: z.enum(SERMON_AUDIENCE_VALUES).optional().default(SERMON_DEFAULT_AUDIENCE),
   includeIllustrations: z.boolean().optional().default(true),
   includeApplication: z.boolean().optional().default(true),
   personalAnecdotes: z.string().optional(), // Optional personal stories/anecdotes to weave in

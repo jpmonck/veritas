@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { MockInstance } from 'vitest'
 import type { NextRequest } from 'next/server'
 import { BibleDataService } from '@/lib/services/bible-data-service'
+import { SERMON_DURATION_VALUES } from '@/lib/sermon/options'
 
 /**
  * A sermon manuscript sized by duration needs an output budget sized by the same
@@ -45,11 +46,11 @@ let DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS: number
 let DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS: number
 let DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS: number
 /**
- * The route's own duration list. Not a copy: the request schema is built from
- * this array, so every duration the API accepts is automatically covered by the
- * cap-versus-timeout assertions below.
+ * The shared options module's accepted-values tuple. Not a copy: the route
+ * builds its request schema from this same tuple, so every duration the API
+ * accepts is automatically covered by the cap-versus-timeout assertions below.
  */
-let SERMON_DURATIONS: RouteModule['SERMON_DURATIONS']
+let SERMON_DURATIONS: typeof SERMON_DURATION_VALUES
 
 beforeAll(async () => {
   const routeModule = await import('@/app/api/sermon/generate/route')
@@ -67,7 +68,7 @@ beforeAll(async () => {
   DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_CHAT_MAX_OUTPUT_TOKENS
   DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_REASONER_MAX_OUTPUT_TOKENS
   DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS = routeModule.DEEPSEEK_DEFAULT_MAX_OUTPUT_TOKENS
-  SERMON_DURATIONS = routeModule.SERMON_DURATIONS
+  SERMON_DURATIONS = SERMON_DURATION_VALUES
 })
 
 let fetchSpy: MockInstance<typeof globalThis.fetch>
@@ -284,14 +285,14 @@ describe('sermon output budget sizing', () => {
     // by another name. Worst case is the whole cap emitted at the slowest rate
     // observed (171 tokens/second), against the route's own 240 s budget.
     //
-    // `SERMON_DURATIONS` is the route's own exported list, and the request
-    // schema's Zod enum is built from it, so this loop covers every duration
-    // the API accepts. That is the binding: adding a duration to the schema
-    // without re-deriving the allowance or raising `SERMON_TIMEOUT_MS` fails
-    // here as soon as its cap takes longer than 240 s to emit (a 90-minute
-    // setting, for instance, sizes to 47,760 tokens ≈ 279 s), instead of
-    // shipping a cap the request can never finish. The list must stay imported,
-    // never re-typed in this file.
+    // `SERMON_DURATIONS` is the shared options module's derived value tuple,
+    // and the request schema's Zod enum is built from the same tuple, so this
+    // loop covers every duration the API accepts. That is the binding: adding
+    // a duration to the module without re-deriving the allowance or raising
+    // `SERMON_TIMEOUT_MS` fails here as soon as its cap takes longer than
+    // 240 s to emit (a 90-minute setting, for instance, sizes to 47,760
+    // tokens ≈ 279 s), instead of shipping a cap the request can never finish.
+    // The list must stay imported, never re-typed in this file.
     for (const duration of SERMON_DURATIONS) {
       const cap = planSermonBudget(Number(duration)).maxTokens
       const worstCaseSeconds = cap / SLOWEST_MEASURED_TOKENS_PER_SECOND
@@ -307,11 +308,11 @@ describe('sermon output budget sizing', () => {
 
   it("binds that list to the schema's own accepted durations", async () => {
     // The loop above only covers every duration if the list it reads is the
-    // schema's. This proves the link: a duration outside the list is rejected by
-    // `POST` itself, so the exported array is what the parser accepts rather
-    // than a second hand-maintained copy. (The acceptance direction is covered
-    // by the `sendFor` loops below, which send each listed duration through
-    // `POST` and require a 200.)
+    // schema's. This proves the link: a duration outside the shared module's
+    // tuple is rejected by `POST` itself, so the tuple is what the parser
+    // accepts rather than a second hand-maintained copy. (The acceptance
+    // direction is covered by the `sendFor` loops below, which send each
+    // listed duration through `POST` and require a 200.)
     const omitted = '17'
     expect(SERMON_DURATIONS as readonly string[]).not.toContain(omitted)
     // The route logs the ZodError before answering 400; that line is expected.

@@ -11,6 +11,20 @@ import { Loader2, Book, Clock, Users, Copy, Check, Volume2, Sparkles, ListChecks
 import { renderMarkdown } from "@/lib/utils/markdown"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Switch } from "@/components/ui/switch"
+import {
+  SERMON_AUDIENCES,
+  SERMON_AUDIENCE_VALUES,
+  SERMON_DEFAULT_AUDIENCE,
+  SERMON_DEFAULT_DURATION,
+  SERMON_DEFAULT_STYLE,
+  SERMON_DURATIONS,
+  SERMON_DURATION_VALUES,
+  SERMON_STYLES,
+  SERMON_STYLE_VALUES,
+  type SermonAudience,
+  type SermonDuration,
+  type SermonStyle,
+} from "@/lib/sermon/options"
 
 type SupportedLanguage = "greek" | "hebrew" | "aramaic"
 
@@ -115,30 +129,30 @@ const formatSermonDate = (value: string) => {
   }
 }
 
-const DURATION_OPTIONS = ["15", "30", "45", "60"] as const
-const STYLE_OPTIONS = ["expository", "topical", "narrative", "thematic"] as const
-const AUDIENCE_OPTIONS = ["general", "youth", "children", "scholars"] as const
+// The accepted values come from `lib/sermon/options.ts` — the same module the
+// route builds its Zod enums from — so a value stored on an older sermon is
+// re-selected only if the form still offers it.
 
-const toDuration = (value: string): (typeof DURATION_OPTIONS)[number] =>
-  (DURATION_OPTIONS as readonly string[]).includes(value)
-    ? (value as (typeof DURATION_OPTIONS)[number])
-    : "30"
+const toDuration = (value: string): SermonDuration =>
+  (SERMON_DURATION_VALUES as readonly string[]).includes(value)
+    ? (value as SermonDuration)
+    : SERMON_DEFAULT_DURATION
 
-const toStyle = (value: string): (typeof STYLE_OPTIONS)[number] =>
-  (STYLE_OPTIONS as readonly string[]).includes(value)
-    ? (value as (typeof STYLE_OPTIONS)[number])
-    : "expository"
+const toStyle = (value: string): SermonStyle =>
+  (SERMON_STYLE_VALUES as readonly string[]).includes(value)
+    ? (value as SermonStyle)
+    : SERMON_DEFAULT_STYLE
 
-const toAudience = (value: string): (typeof AUDIENCE_OPTIONS)[number] =>
-  (AUDIENCE_OPTIONS as readonly string[]).includes(value)
-    ? (value as (typeof AUDIENCE_OPTIONS)[number])
-    : "general"
+const toAudience = (value: string): SermonAudience =>
+  (SERMON_AUDIENCE_VALUES as readonly string[]).includes(value)
+    ? (value as SermonAudience)
+    : SERMON_DEFAULT_AUDIENCE
 
 export function SermonGenerator() {
   const [passage, setPassage] = useState("")
-  const [duration, setDuration] = useState<"15" | "30" | "45" | "60">("30")
-  const [style, setStyle] = useState<"expository" | "topical" | "narrative" | "thematic">("expository")
-  const [audience, setAudience] = useState<"general" | "youth" | "children" | "scholars">("general")
+  const [duration, setDuration] = useState<SermonDuration>(SERMON_DEFAULT_DURATION)
+  const [style, setStyle] = useState<SermonStyle>(SERMON_DEFAULT_STYLE)
+  const [audience, setAudience] = useState<SermonAudience>(SERMON_DEFAULT_AUDIENCE)
   const [includeIllustrations, setIncludeIllustrations] = useState(true)
   const [includeApplication, setIncludeApplication] = useState(true)
   const [personalAnecdotes, setPersonalAnecdotes] = useState("")
@@ -330,14 +344,15 @@ export function SermonGenerator() {
                 <select
                   id="duration"
                   value={duration}
-                  onChange={(e) => setDuration(e.target.value as any)}
+                  onChange={(e) => setDuration(e.target.value as SermonDuration)}
                   disabled={loading}
                   className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring"
                 >
-                  <option value="15">15 minutes</option>
-                  <option value="30">30 minutes</option>
-                  <option value="45">45 minutes</option>
-                  <option value="60">60 minutes</option>
+                  {SERMON_DURATIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -346,14 +361,15 @@ export function SermonGenerator() {
                 <select
                   id="style"
                   value={style}
-                  onChange={(e) => setStyle(e.target.value as any)}
+                  onChange={(e) => setStyle(e.target.value as SermonStyle)}
                   disabled={loading}
                   className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring"
                 >
-                  <option value="expository">Expository</option>
-                  <option value="topical">Topical</option>
-                  <option value="narrative">Narrative</option>
-                  <option value="thematic">Thematic</option>
+                  {SERMON_STYLES.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -365,14 +381,15 @@ export function SermonGenerator() {
                 <select
                   id="audience"
                   value={audience}
-                  onChange={(e) => setAudience(e.target.value as any)}
+                  onChange={(e) => setAudience(e.target.value as SermonAudience)}
                   disabled={loading}
                   className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring"
                 >
-                  <option value="general">General</option>
-                  <option value="youth">Youth</option>
-                  <option value="children">Children</option>
-                  <option value="scholars">Scholars</option>
+                  {SERMON_AUDIENCES.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
