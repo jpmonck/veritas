@@ -91,3 +91,55 @@ describe('the sermon guide documents only controls that exist', () => {
     )
   })
 })
+
+/**
+ * The same guide also described output formats and planning features the
+ * generator does not have: a Word document, a slide deck, a bulletin insert, a
+ * sermon-series planner, reusable templates, saved settings, batch generation,
+ * an illustration database and community feedback. `components/sermon-generator.tsx`
+ * reads the response, renders it, and copies the manuscript with
+ * `navigator.clipboard.writeText`; it mints audio through `/api/voice/generate`
+ * when `generateVoice` is on. There is no download, export endpoint, series
+ * feature or template store. These assertions keep the fabricated claims from
+ * returning, and pin the real output the page now names.
+ */
+describe('the sermon guide promises only output the generator produces', () => {
+  it('keeps the removed capabilities removed', () => {
+    const lower = source(GUIDE).toLowerCase()
+    for (const fabricated of [
+      'slide deck',
+      'bulletin insert',
+      'powerpoint',
+      'word document',
+      'templates for recurring',
+      'save favorite customization',
+      'batch generate',
+      'illustration database',
+      'sermon series planning',
+      'plan a sermon series',
+      'get feedback from the community',
+    ]) {
+      expect(
+        lower,
+        `${GUIDE} describes a capability the product does not have: ${fabricated}`,
+      ).not.toContain(fabricated)
+    }
+  })
+
+  it('names the real output instead', () => {
+    // The response carries `sermonManuscript`, `outline`,
+    // `congregationalHandout` and `discussionGuide`; audio is minted only when
+    // `generateVoice` is on.
+    expect(rendered, 'describe the real output').toContain('Congregational Handout')
+    expect(rendered, 'describe the real output').toContain('Discussion Guide')
+    expect(rendered, 'describe the real output').toContain('Generate Audio')
+    expect(rendered, 'mention the optional audio narration').toContain('narrated')
+  })
+
+  it('does not promise export formats in the heading', () => {
+    expect(
+      rendered,
+      'retitle the section to what the product does, not export formats',
+    ).not.toContain('Export and Delivery Options')
+  })
+})

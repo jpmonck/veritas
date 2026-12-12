@@ -223,118 +223,57 @@ export default function SermonGeneratorGuide() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-3xl font-serif text-foreground mb-4">Advanced Features</h2>
-
-            <h3 className="text-2xl font-serif text-foreground mb-3">Sermon Series Planning</h3>
+            <h2 className="text-3xl font-serif text-foreground mb-4">Your Generated Sermon</h2>
             <p className="text-muted-foreground leading-relaxed mb-4">
-              Create connected sermon series with consistent themes and progressive development:
-            </p>
-            <Card className="bg-accent/10 border-accent/20">
-              <CardContent className="p-6">
-                <h4 className="text-accent font-semibold mb-3">Series Generation Options</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Card className="bg-background">
-                    <CardContent className="p-4">
-                      <h5 className="font-semibold text-foreground">Book Series</h5>
-                      <p className="text-sm text-muted-foreground">
-                        Preach through entire books with consistent approach and thematic development
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-background">
-                    <CardContent className="p-4">
-                      <h5 className="font-semibold text-foreground">Topical Series</h5>
-                      <p className="text-sm text-muted-foreground">
-                        Develop multi-week series on doctrines, Christian living, or current issues
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-background">
-                    <CardContent className="p-4">
-                      <h5 className="font-semibold text-foreground">Seasonal Series</h5>
-                      <p className="text-sm text-muted-foreground">
-                        Advent, Lent, Easter, or other liturgical seasons with appropriate themes
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-background">
-                    <CardContent className="p-4">
-                      <h5 className="font-semibold text-foreground">Custom Series</h5>
-                      <p className="text-sm text-muted-foreground">
-                        Build your own series with mixed passage types and themes
-                      </p>
-                    </CardContent>
-                  </Card>
-                </div>
-              </CardContent>
-            </Card>
-
-            <h3 className="text-2xl font-serif text-foreground mb-3 mt-6">Integration with Research Tools</h3>
-            <p className="text-muted-foreground leading-relaxed mb-4">
-              The Sermon Generator works seamlessly with your exegetical research:
-            </p>
-            <Card className="bg-accent/10 border-accent/20">
-              <CardContent className="p-6">
-                <h4 className="text-accent font-semibold mb-3">Research-to-Sermon Workflow</h4>
-                <ol className="list-decimal pl-6 text-muted-foreground space-y-2">
-                  <li>
-                    <strong>Conduct Research:</strong> Use the Exegesis Lab to study your passage
-                  </li>
-                  <li>
-                    <strong>Save Insights:</strong> Bookmark key findings and word studies
-                  </li>
-                  <li>
-                    <strong>Generate Sermon:</strong> The generator incorporates your research automatically
-                  </li>
-                  <li>
-                    <strong>Customize:</strong> Add your voice and specific applications
-                  </li>
-                  <li>
-                    <strong>Export:</strong> Download in your preferred format for delivery
-                  </li>
-                </ol>
-              </CardContent>
-            </Card>
-          </section>
-
-          <section className="mb-8">
-            <h2 className="text-3xl font-serif text-foreground mb-4">Export and Delivery Options</h2>
-            <p className="text-muted-foreground leading-relaxed mb-4">
-              Once your sermon is generated, multiple output formats are available:
+              Every generation returns the complete manuscript on screen, ready to read and copy, together with
+              supporting material for the congregation and for small groups:
             </p>
             <Card>
               <CardContent className="p-6">
-                <h4 className="font-semibold text-foreground mb-4">Export Formats</h4>
+                <h4 className="font-semibold text-foreground mb-4">What&apos;s Included</h4>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
                   <Card className="bg-muted">
                     <CardContent className="p-4">
                       <div className="text-2xl text-accent mb-2">📄</div>
                       <h5 className="font-semibold text-foreground">Full Manuscript</h5>
-                      <p className="text-xs text-muted-foreground">Word document with complete text</p>
+                      <p className="text-xs text-muted-foreground">
+                        The complete sermon text, with a one-click Copy button
+                      </p>
                     </CardContent>
                   </Card>
                   <Card className="bg-muted">
                     <CardContent className="p-4">
                       <div className="text-2xl text-accent mb-2">📋</div>
                       <h5 className="font-semibold text-foreground">Detailed Outline</h5>
-                      <p className="text-xs text-muted-foreground">Structured outline with main points</p>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-muted">
-                    <CardContent className="p-4">
-                      <div className="text-2xl text-accent mb-2">🔄</div>
-                      <h5 className="font-semibold text-foreground">Slide Deck</h5>
-                      <p className="text-xs text-muted-foreground">PowerPoint/Keynote ready slides</p>
+                      <p className="text-xs text-muted-foreground">
+                        Introduction, main movements, applications and conclusion
+                      </p>
                     </CardContent>
                   </Card>
                   <Card className="bg-muted">
                     <CardContent className="p-4">
                       <div className="text-2xl text-accent mb-2">📝</div>
-                      <h5 className="font-semibold text-foreground">Bulletin Insert</h5>
-                      <p className="text-xs text-muted-foreground">Condensed version for handouts</p>
+                      <h5 className="font-semibold text-foreground">Congregational Handout</h5>
+                      <p className="text-xs text-muted-foreground">
+                        Summary, key takeaways, memory verse and reflection questions
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card className="bg-muted">
+                    <CardContent className="p-4">
+                      <div className="text-2xl text-accent mb-2">💬</div>
+                      <h5 className="font-semibold text-foreground">Discussion Guide</h5>
+                      <p className="text-xs text-muted-foreground">
+                        Focus, icebreaker, discussion questions and prayer focus
+                      </p>
                     </CardContent>
                   </Card>
                 </div>
+                <p className="text-sm text-muted-foreground mt-6">
+                  If you turn on <strong>Generate Audio</strong>, the finished manuscript is also narrated and plays
+                  beside it. Everything appears on screen; the sermon is copied as text rather than downloaded as a
+                  file.
+                </p>
               </CardContent>
             </Card>
           </section>
@@ -368,16 +307,16 @@ export default function SermonGeneratorGuide() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-3xl font-serif text-foreground mb-4">Pro Tips for Power Users</h2>
+            <h2 className="text-3xl font-serif text-foreground mb-4">Preaching Tips</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
               <Card>
                 <CardContent className="p-6">
-                  <h5 className="font-semibold text-foreground mb-3">Time-Saving Strategies</h5>
+                  <h5 className="font-semibold text-foreground mb-3">Preparation Habits</h5>
                   <ul className="list-disc pl-6 text-sm text-muted-foreground space-y-1">
-                    <li>Use templates for recurring sermon types</li>
-                    <li>Save favorite customization settings</li>
-                    <li>Batch generate multiple sermons for series planning</li>
-                    <li>Integrate with content calendar for long-term planning</li>
+                    <li>Read the passage in several translations before you outline it</li>
+                    <li>Keep a file of stories, quotes, and illustrations you can draw on</li>
+                    <li>Set aside a consistent block of time each week for study</li>
+                    <li>Write your own opening before you borrow a generated one</li>
                   </ul>
                 </CardContent>
               </Card>
@@ -385,10 +324,10 @@ export default function SermonGeneratorGuide() {
                 <CardContent className="p-6">
                   <h5 className="font-semibold text-foreground mb-3">Quality Enhancement</h5>
                   <ul className="list-disc pl-6 text-sm text-muted-foreground space-y-1">
-                    <li>Consult multiple theologians for different perspectives</li>
-                    <li>Use the illustration database for fresh stories</li>
-                    <li>Incorporate recent exegetical research findings</li>
-                    <li>Get feedback from the community on sermon ideas</li>
+                    <li>Read several theologians on the passage and compare their perspectives</li>
+                    <li>Bring in exegetical research you have read and can cite</li>
+                    <li>Ask a trusted colleague to review the message before Sunday</li>
+                    <li>Rehearse aloud so the transitions sound like you</li>
                   </ul>
                 </CardContent>
               </Card>
@@ -408,7 +347,7 @@ export default function SermonGeneratorGuide() {
                   <Button type="submit" className="bg-primary text-primary-foreground">Generate Your First Sermon</Button>
                 </SearchControl>
                 <Button variant="outline" asChild>
-                  <Link href="/create">Plan a Sermon Series</Link>
+                  <Link href="/create">Open the Sermon Generator</Link>
                 </Button>
               </div>
             </CardContent>
