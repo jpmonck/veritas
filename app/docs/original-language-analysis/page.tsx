@@ -462,7 +462,9 @@ export default function OriginalLanguageAnalysisGuide() {
                 <Link href="/education/greek">
                   <Button variant="outline">Take a language course</Button>
                 </Link>
-                <Button variant="outline">Try Practice Exercise</Button>
+                <Link href="/word-study">
+                  <Button variant="outline">Try Practice Exercise</Button>
+                </Link>
               </div>
             </CardContent>
           </Card>

@@ -332,8 +332,9 @@ export default function HistoricalTimelineGuide() {
                 <SearchControl category="research" tab="historical">
                   <Button type="submit" className="bg-primary text-primary-foreground">Open Historical Timeline</Button>
                 </SearchControl>
-                <Button variant="outline">Explore Doctrinal Development</Button>
-                <Button variant="outline">View Sample Timelines</Button>
+                <Link href="/research-guides/historical-timeline">
+                  <Button variant="outline">Explore Doctrinal Development</Button>
+                </Link>
               </div>
             </CardContent>
           </Card>

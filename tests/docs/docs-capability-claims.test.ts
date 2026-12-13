@@ -174,3 +174,104 @@ describe('the docs make no fabricated capability claims', () => {
     }
   })
 })
+
+/**
+ * A docs `<Button>` must do something when a reader presses it.
+ *
+ * The rule is measured on this tree, not guessed. Sixteen buttons carry no
+ * handler of their own because the whole button is the link: each sits on the
+ * line immediately after a `<Link href=...>` (or a `<SearchControl>` that
+ * submits the search), so the wrapper is what makes the press work. A button
+ * is therefore accepted when either
+ *
+ *   - its immediately preceding non-empty source line opens a `<Link` or a
+ *     `<SearchControl`, or
+ *   - its own opening tag carries `asChild`, `onClick`, `href=`,
+ *     `type="submit"` or `disabled`.
+ *
+ * Anything else renders a `<button>` with no handler, no href and no form, and
+ * a press does nothing.
+ *
+ * The two rejected alternatives, measured rather than assumed: looking back a
+ * fixed four lines credits the sibling's already-closed `<SearchControl>` and
+ * misses the dead button that follows it (0 hits); a hand-rolled nesting stack
+ * was unreliable. Do not widen this to "any `<Link>` seen earlier in the
+ * block": the wrap has to be the immediately preceding non-empty line. A
+ * wrapper whose opening tag is split across lines would read as unwrapped;
+ * every wrap on this tree opens on one line (measured 2026-12-13).
+ */
+const BUTTON = '<Button'
+const BUTTON_INTERACTIVE = /\b(asChild|onClick|href=|type="submit"|disabled)\b/
+
+/** The opening `<Button ...>` tag, joined across wrapped lines. */
+function buttonOpeningTag(lines: string[], index: number): string {
+  let tag = ''
+  let quote: string | null = null
+  for (let i = index; i < lines.length && i < index + 12; i++) {
+    for (const char of lines[i]) {
+      tag += char
+      if (quote) {
+        if (char === quote) quote = null
+      } else if (char === '"' || char === "'") {
+        quote = char
+      } else if (char === '>') {
+        return tag
+      }
+    }
+    tag += '\n'
+  }
+  return tag
+}
+
+/** The button's visible text, for an actionable failure message. */
+function buttonLabel(lines: string[], index: number): string {
+  const rest = lines.slice(index).join('\n')
+  const tag = buttonOpeningTag(lines, index)
+  const text = rest
+    .slice(rest.indexOf(tag) + tag.length)
+    .split('<')[0]
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text || '(no text)'
+}
+
+/** True when the closest preceding non-empty line opens a Link or a SearchControl. */
+function previousLineWrapsButton(lines: string[], index: number): boolean {
+  for (let i = index - 1; i >= 0; i--) {
+    const line = lines[i].trim()
+    if (line) return /<(Link|SearchControl)\b/.test(line)
+  }
+  return false
+}
+
+describe('every docs button does something', () => {
+  it('emits no button with no destination and no handler', () => {
+    // A broken walk must not turn this suite into a no-op. It found 18 pages
+    // and 41 `<Button` occurrences on 2026-12-13; the button floor sits well
+    // below the measured count so adding or removing a page does not trip it,
+    // while a walk that stops reading file bodies does.
+    expect(DOCS_PAGES.length, 'no app/docs/**/page.tsx files were found').toBeGreaterThanOrEqual(16)
+
+    const dead: string[] = []
+    let scanned = 0
+
+    for (const file of DOCS_PAGES) {
+      const lines = readFileSync(join(ROOT, file), 'utf8').split('\n')
+
+      for (let i = 0; i < lines.length; i++) {
+        if (!lines[i].includes(BUTTON)) continue
+        scanned++
+        const tag = buttonOpeningTag(lines, i)
+        if (BUTTON_INTERACTIVE.test(tag)) continue
+        if (previousLineWrapsButton(lines, i)) continue
+        dead.push(
+          `${file}:${i + 1} — Button "${buttonLabel(lines, i)}" does nothing: ` +
+            'wrap it in a <Link>, add an onClick, or delete it.',
+        )
+      }
+    }
+
+    expect(scanned, 'the button walk read no buttons; it is a no-op').toBeGreaterThanOrEqual(30)
+    expect(dead, 'A docs page renders a button a reader can press that does nothing.').toEqual([])
+  })
+})
