@@ -3270,7 +3270,9 @@ call: three consecutive runs on the fixed tree returned
 Displayed text is the reader's edition (ESV); the phrase is matched in the stored
 AIV row, as every topic packet's retrieval is.
 
-`the word of God` — **8 of 8** speak of the word of God:
+`the word of God` — **6 of 8** print the phrase in the reader's ESV and **8 of 8**
+speak of it (the same headline convention as `the kingdom of heaven` above: the
+print count, with the relevance judgement beside it):
 
 | row | prints the phrase in ESV? | judgement |
 | --- | --- | --- |

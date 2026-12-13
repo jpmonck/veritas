@@ -2064,9 +2064,9 @@ They are contracts now. The audit is
   question that plans a term is byte-identical by construction. `man` is not a
   qualifier, so `the son of man` keeps its truthful `null` without a second rule;
   `day`/`law` stay out because their refusals are measured against a packet.
-  Packets: `the word of God` `d5f28e0f0695dcdc`, `the son of God`
-  `98b9e995f0f74e2d`, 8 of 8 judged verses about the phrase in both, and the nine
-  controls byte-identical. The same path closes `the word of the Lord` (257
+  Packets: `the word of God` `d5f28e0f0695dcdc` (6 of 8 verses print the phrase
+  in the reader's ESV, 8 of 8 are about it), `the son of God`
+  `98b9e995f0f74e2d` (8 of 8 print it), and the nine controls byte-identical. The same path closes `the word of the Lord` (257
   stored rows, 8 of 8; it answered nothing before). Evidence:
   `docs/audits/2026-12-07-exact-quote-defect.md`.
 - **A question whose only subject is a dropped short word gets one anchor.**
