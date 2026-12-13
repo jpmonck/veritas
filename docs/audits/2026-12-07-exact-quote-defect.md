@@ -3016,3 +3016,134 @@ Mark 1:15; Mark 9:1; 1 Corinthians 15:24; John 3:5`, the pinned packet.
 - **`dianoia` has no stored English row.** The tool answers its documented
   miss; this change neither creates nor hides that. `god`/`lord` remain
   windows at the read's 1,000-row maximum, as recorded above.
+
+## `the kingdom of heaven` is read as a phrase (served 2026-12-13)
+
+The section above, "`the kingdom of heaven` stays bare", measured the two
+available answers for this question and refused one of them: `heaven` is not a
+collocation qualifier, and admitting it moves the packet from 1-of-8 to 2-of-8
+verses about the kingdom of heaven, because the Old Testament pairs "kingdoms of
+the earth" with "heaven and earth". Its conclusion was that the phrase needs a
+phrase read — the quote arm's mechanism at a floor — and that is what this pass
+implements. The qualifier set is unchanged; `TOPIC_COLLOCATION_QUALIFIERS` still
+has five members and `heaven` is not one.
+
+### The mechanism
+
+`readTopicVerses` already reads a phrase as a phrase (`ilike '%phrase%'`, then a
+word-start re-check), and the exact-quote arm already decides phrase containment
+with `quoteTextContains` — as **words**, so `son of man` is not found in
+`son of Manasseh`. The one thing the quote arm cannot do here is serve the
+phrase: it fires only on a quotation at most `TOPIC_QUOTE_RARITY_CEILING = 5`
+stored rows print, and `kingdom of heaven` is far above that. This pass adds the
+same read with the inequality reversed.
+
+- `topicLinkingPhrase` (`lib/services/study-context.ts`) is the pure detector: a
+  contiguous run of at most four words whose first and last are the plan's own
+  terms, every word between them is `of` or `the`
+  (`TOPIC_PHRASE_LINKING_WORDS`), and at least two distinct terms sit inside.
+  It is asked only when the plan has no phrase, so a run of two adjacent terms
+  (`find rest`, `holy Spirit`) keeps the older path.
+- `gatedLinkingPhrase` asks the corpus: `readStoredVerses` reads the phrase
+  literally, `quoteTextContains` counts the rows that print it **as words**, and
+  the arm fires only when more than `TOPIC_PHRASE_FLOOR = 10` rows do. The gate
+  window is `TOPIC_COLLOCATION_GATE_ROWS = 40`; a capped window is a lower bound,
+  which is the direction a floor needs.
+- When it fires, the plan's query list becomes the phrase itself, so every
+  candidate must print it, the normal ranking and diversification choose the
+  eight, and the note is the ranked path's own sentence: `These are the verses
+  in Scripture that match for kingdom of heaven.`
+
+Measured 2026-12-13 over `cached_translations` (`ui_language = 'en'`,
+`translation_style = 'theological'`, `generation_mode = 'auto'`): **32** stored
+rows print `kingdom of heaven` — 31 Matthew rows and Daniel 4:26 — and
+`quoteTextContains` counts the same 32 (no row is a tail inflection such as
+`kingdom of heavens`). The floor of 10 is cleared by a factor of three.
+
+`the word of God` (49 rows) and `the son of God` (42) do **not** move and are not
+claimed as fixed. Neither plans a selected term — `word` is a stop word, and
+`god` and `son` fall under the length rule — so both reach the last-resort `god`
+plan, and this arm, like the collocation arm, narrows a plan the reader already
+had rather than inventing one. A phrase read for them is a different packet that
+this pass did not measure.
+
+### Before and after, six questions
+
+One question per process; `sha` is sha256 over the packet's reference list
+joined with `; `, first 16 hex (the recipe this pass's probe prints). The earlier
+section's `cf2459bc284e28ab` labels the same reference list under a recipe that
+is not recorded in the tree.
+
+| question | before | after |
+| --- | --- | --- |
+| `the kingdom of heaven` | `Matthew 11:11; 2 Chronicles 2:12; Deuteronomy 3:21; 2 Chronicles 21:4; Ecclesiastes 4:14; 2 Kings 19:15; Amos 6:2; Daniel 11:4` — `c8dd3c748e05822d`, note "match for kingdom" | `Matthew 11:11; Daniel 4:26; Matthew 19:12; Matthew 13:24; Matthew 11:12; Matthew 13:31; Matthew 16:19; Matthew 7:21` — `3bc37e74b2bf87b5`, note "match for kingdom of heaven" |
+| `the word of God` | `1 John 3:9; 1 Chronicles 11:19; Acts 2:36; 1 Thessalonians 4:14; Galatians 4:4; 1 Corinthians 8:5; 1 Peter 5:10; 1 Samuel 20:12` — `b741e5aa0de864df` | identical — `b741e5aa0de864df` |
+| `the son of God` | same `god` packet — `b741e5aa0de864df` | identical — `b741e5aa0de864df` |
+| `What does the Bible say about the kingdom?` | `Matthew 11:11; 1 Samuel 13:14; Amos 6:2; Esther 2:3; 2 Chronicles 36:23; Mark 9:1; Exodus 19:6; Luke 7:28` — `d51c3279a7417156` | identical — `d51c3279a7417156` |
+| `Why was Satan cast down from heaven?` | `Revelation 12:9; Mark 3:26; Acts 5:3; Luke 11:18; Job 2:4; Matthew 12:26; John 13:27; 1 Corinthians 5:5` — `7548ecce4d8e5d1a` | identical — `7548ecce4d8e5d1a` |
+| `psalms for when I am sad` | `Psalms 42:11; Psalms 43:5; Psalms 34:18; Psalms 55:22; Psalms 23:4; Psalms 46:1; Matthew 11:28; 2 Corinthians 4:8` — `8cf7899e11dd62f8`, pastoral note | identical — `8cf7899e11dd62f8` |
+
+The five controls did not move by a byte. `Why was Satan cast down from heaven?`
+is untouched by construction as well as by measurement: its own plan is the
+phrase `satan cast down`, and the linking shape requires `of`/`the` between two
+terms, which that run has not.
+
+### The admission gate, verse by verse
+
+The served text is the reader's edition (ESV here); the phrase is matched in the
+stored AIV row, as every topic packet's retrieval is.
+
+| row | prints the phrase? | judgement |
+| --- | --- | --- |
+| `Matthew 11:11` | yes | "least in the kingdom of heaven" — about the kingdom of heaven |
+| `Daniel 4:26` | in the AIV row; the ESV renders "that Heaven rules" | AIV: "the Most High rules over the kingdom of heaven" — about heaven's rule; the displayed edition does not print the phrase |
+| `Matthew 19:12` | yes | eunuchs "for the sake of the kingdom of heaven" — about it |
+| `Matthew 13:24` | yes | "the kingdom of heaven may be compared to a man who sowed good seed" — a kingdom parable |
+| `Matthew 11:12` | yes | "the kingdom of heaven has suffered violence" — about it |
+| `Matthew 13:31` | yes | "the kingdom of heaven is like a grain of mustard seed" — a kingdom parable |
+| `Matthew 16:19` | yes | "the keys of the kingdom of heaven" — about it |
+| `Matthew 7:21` | yes | "will enter the kingdom of heaven" — about it |
+
+**7 of 8** displayed verses print the phrase and speak of the kingdom of heaven;
+the eighth prints it in the stored retrieval row and speaks of the same rule in
+the edition's other words. Against the admission gate — at least **4 of 8**
+genuinely about the phrase — the packet clears by four, and every one of the six
+negative-class verses the qualifier measurement refused (`2 Chronicles 2:12`,
+`2 Kings 19:15`, `Daniel 11:4`, `Ezra 1:2`, `1 Chronicles 29:11`, `Luke 11:2`)
+is gone from the packet because none of them prints the contiguous phrase.
+This is not the 2-of-8 the refused qualifier produced: an ANDed read still
+serves a verse that prints `kingdom` and `heaven` separately, and a phrase read
+cannot.
+
+### Tests and gates
+
+- `tests/services/study-topic-passage.test.ts` gains a `a linking phrase the
+  bare head serves badly` block, **79 → 84** tests, none weakened or removed.
+  Four packet tests (served phrase, floor refusal at ten rows, another subject
+  named beside the phrase, and a cast-down-from-heaven question) and one
+  detector test pin the shape and the refusals as data.
+- Each live by mutation on this tree: making `topicLinkingPhrase` return `null`
+  fails **2** (the detector test and the served-phrase test); raising
+  `TOPIC_PHRASE_FLOOR` to 1000 fails **1** (the served-phrase test); removing the
+  linking-word requirement fails **1** (the detector test).
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,112 tests in 349 files** (baseline 5,107 / 349; +5).
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+
+### Found, not fixed
+
+- **Daniel 4:26 is the one served row whose displayed edition does not print the
+  phrase.** The arm's guarantee is about the stored retrieval row, which is the
+  same split every topic packet has (AIV retrieval, edition display). Reading
+  the phrase in the reader's edition would be a second read and a different
+  measurement; recorded, not attempted.
+- **The arm's phrase is at most four words.** A longer contiguous subject (a
+  quoted clause, `the kingdom of our God and of his Christ`) is the plan's
+  phrase or the quote arm's business, not this detector's. The bound is the
+  detector's, not a measurement of those phrases.
+- **`the kingdom of God` keeps its collocation packet** (`kingdom` AND `god`,
+  note "match for kingdom and god"). The phrase `kingdom of god` is 68 stored
+  rows and would clear this floor too, but the collocation arm is asked first
+  and its packet is the admitted one; this pass did not measure the two against
+  each other.

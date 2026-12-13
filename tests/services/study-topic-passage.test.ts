@@ -134,6 +134,7 @@ import {
   termStartsAtWord,
   TOPIC_LAST_RESORT_SUBJECTS,
   topicCollocation,
+  topicLinkingPhrase,
   topicQueries,
   topicScore,
 } from '@/lib/services/study-context'
@@ -1697,6 +1698,140 @@ describe('the qualifier is part of the subject', () => {
 
     expect((packet.passage?.reference || '').split('; ')).not.toContain('Proverbs 17:17')
     expect(packet.note).toBe('These are the verses in Scripture that match for love and god.')
+  })
+})
+
+describe('a linking phrase the bare head serves badly', () => {
+  // The 2026-12-08 defect: `the kingdom of heaven` planned the bare head
+  // `kingdom` and served eight verses about narrative kingdoms. `heaven` cannot
+  // be a collocation qualifier — the ANDed `kingdom` + `heaven` packet measured
+  // 2 of 8 about the kingdom of heaven, because the Old Testament pairs
+  // "kingdoms of the earth" with "heaven and earth" — so the phrase is read as
+  // a phrase at `TOPIC_PHRASE_FLOOR` instead.
+  //
+  // Eleven rows print the phrase, one more than the floor; every one is about
+  // the kingdom of heaven. The decoys print `kingdom` and `heaven` in
+  // unrelated senses, and are exactly what the bare-head plan served.
+  const phraseRows = () =>
+    [
+      'Matthew 3:2',
+      'Matthew 4:17',
+      'Matthew 5:3',
+      'Matthew 5:10',
+      'Matthew 5:19',
+      'Matthew 5:20',
+      'Matthew 7:21',
+      'Matthew 8:11',
+      'Matthew 10:7',
+      'Matthew 11:11',
+      'Matthew 11:12',
+    ].map((reference) =>
+      VERSE(
+        reference,
+        'Jesus said, “The kingdom of heaven is at hand; repent and believe the gospel.”',
+      ),
+    )
+  const decoyRows = () => [
+    VERSE(
+      '2 Chronicles 2:12',
+      'Blessed be the LORD God of Israel, who made heaven and earth and gave David a kingdom.',
+    ),
+    VERSE(
+      'Daniel 11:4',
+      'His kingdom shall be broken and divided toward the four winds of heaven.',
+    ),
+  ]
+
+  it('recognises the linking shape and refuses the rest as data', () => {
+    expect(topicLinkingPhrase('the kingdom of heaven', ['kingdom', 'heaven'])).toBe(
+      'kingdom of heaven',
+    )
+    expect(
+      topicLinkingPhrase('What does the Bible say about the kingdom of heaven?', [
+        'kingdom',
+        'heaven',
+      ]),
+    ).toBe('kingdom of heaven')
+    // The article may sit between the link and the name.
+    expect(topicLinkingPhrase('the kingdom of the heavens', ['kingdom', 'heavens'])).toBe(
+      'kingdom of the heavens',
+    )
+    // A run of two terms with no linking word is `topicPhrase`'s shape, not
+    // this one: it is already read as a phrase by the plan.
+    expect(topicLinkingPhrase('the Holy Spirit', ['holy', 'spirit'])).toBeNull()
+    // One subject word is not a phrase.
+    expect(topicLinkingPhrase('the kingdom of heaven', ['kingdom'])).toBeNull()
+    // `from` is not a link, and the question's own subject (`satan`) is
+    // outside the run, so the shape is refused twice over.
+    expect(
+      topicLinkingPhrase('Why was Satan cast down from heaven?', [
+        'satan',
+        'cast',
+        'down',
+        'heaven',
+      ]),
+    ).toBeNull()
+    // A question that names another subject keeps its plan.
+    expect(topicLinkingPhrase('the kingdom of heaven and anxiety', ['anxiety', 'kingdom'])).toBeNull()
+  })
+
+  it('serves the verses that print the phrase', async () => {
+    state.verses = [...phraseRows(), ...decoyRows()]
+
+    const packet = await buildStudyPacket('the kingdom of heaven', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).toHaveLength(8)
+    expect(references).not.toContain('2 Chronicles 2:12')
+    expect(references).not.toContain('Daniel 11:4')
+    expect(packet.note).toBe('These are the verses in Scripture that match for kingdom of heaven.')
+  })
+
+  it('falls through to the bare head when the corpus barely prints the phrase', async () => {
+    // Ten rows: one short of the floor, so the arm must not fire even though
+    // the shape is recognised.
+    state.verses = [...phraseRows().slice(0, 10), ...decoyRows()]
+
+    const packet = await buildStudyPacket('the kingdom of heaven', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for kingdom.')
+    expect(references).toContain('2 Chronicles 2:12')
+  })
+
+  it('keeps the plan when another subject is named beside the phrase', async () => {
+    state.verses = [...phraseRows(), ...decoyRows()]
+
+    const packet = await buildStudyPacket('the kingdom of heaven and anxiety', 'AIV', '', {
+      mode: 'study',
+    })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for kingdom.')
+  })
+
+  it('does not read a cast-down-from-heaven question as a phrase', async () => {
+    // Twelve rows print a contiguous run the reader might have meant, but the
+    // run has no linking word and the question's subject is `satan`. The arm
+    // must leave the satan packet alone.
+    state.verses = [
+      VERSE('Luke 10:18', 'I saw Satan fall like lightning from heaven.'),
+      VERSE('Revelation 12:9', 'The great dragon was thrown down, that ancient serpent, who is called the devil and Satan.'),
+      ...Array.from({ length: 12 }, (_, index) =>
+        VERSE(
+          `Special ${index + 1}:1`,
+          'The dragon was cast down from heaven with all his angels, and the accuser fell.',
+        ),
+      ),
+    ]
+
+    const packet = await buildStudyPacket('Why was Satan cast down from heaven?', 'AIV', '', {
+      mode: 'study',
+    })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for satan.')
+    expect(references).toContain('Luke 10:18')
+    expect(references.every((reference) => !reference.startsWith('Special'))).toBe(true)
   })
 })
 

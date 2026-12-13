@@ -2174,6 +2174,19 @@ export const TOPIC_COLLOCATION_FLOOR = 10
 const TOPIC_COLLOCATION_GATE_ROWS = 40
 
 /**
+ * The floor a linking phrase must clear before it is read instead of its head.
+ *
+ * The same question `TOPIC_COLLOCATION_FLOOR` asks, for the other phrase shape:
+ * a multi-word subject the corpus prints contiguously (`kingdom of heaven`, 32
+ * stored rows, measured 2026-12-13). Ten is the collocation floor's number
+ * because it is the same admission question, and the arm's own gate — four of
+ * eight served verses about the phrase — is measured after it, not before.
+ * A phrase under the floor is an English word order the corpus barely says and
+ * keeps its bare-head packet.
+ */
+const TOPIC_PHRASE_FLOOR = 10
+
+/**
  * A `of <name>` qualifier attached to the question's head noun.
  *
  * The 2026-12-08 defect one layer in from the exact-quote arm: `the kingdom of
@@ -2289,6 +2302,56 @@ function topicPhrase(question: string, terms: readonly string[]): string | null 
       const run = words.slice(start, start + size)
       if (!subject(run[0]) && !subject(run[run.length - 1])) continue
       if (!run.every(inPhrase)) continue
+      return run.join(' ')
+    }
+  }
+  return null
+}
+
+/**
+ * The words a subject may be linked by inside a phrase: the genitive `of` and
+ * its article, and nothing else.
+ *
+ * `topicPhrase` above keeps a run only when every word is a selected term or a
+ * predicate that takes the subject (allow/feel/know/deal/happen), because its
+ * phrase is read as two content words. This set is the other shape: the
+ * question's whole subject is a name in the genitive (`kingdom of heaven`,
+ * `word of God`), the link is a function word, and the head alone serves a
+ * different sense of itself.
+ */
+const TOPIC_PHRASE_LINKING_WORDS = new Set(['of', 'the'])
+
+/**
+ * The `<head> of [the] <name>` phrase a question states, when both ends are the
+ * question's own subject words and every word between them is a linking word.
+ *
+ * Pure and unmeasured, like `topicPhrase`: it finds the shape and returns it,
+ * and the caller asks the corpus whether the phrase prints often enough to be a
+ * subject (`gatedLinkingPhrase`). It is only asked when the plan has no phrase,
+ * so a run of two adjacent terms (`find rest`, `holy spirit`) still takes the
+ * older path; a linking word is required here for the same reason.
+ *
+ * This exists because `the kingdom of heaven` planned the bare head `kingdom`
+ * and served eight verses about narrative kingdoms, while the phrase the reader
+ * wrote is printed by 32 stored rows. `heaven` cannot be admitted as a
+ * collocation qualifier (`TOPIC_COLLOCATION_QUALIFIERS` records the measurement:
+ * the ANDed packet is 2 of 8 about the kingdom of heaven, because the Old
+ * Testament pairs "kingdoms of the earth" with "heaven and earth"), so the
+ * phrase is read as a phrase instead.
+ *
+ * Exported for the tests, which pin the recognised shapes and the refusals as
+ * data rather than leaving them to a packet fixture.
+ */
+export function topicLinkingPhrase(question: string, terms: readonly string[]): string | null {
+  const allowed = new Set(terms)
+  const words = topicWords(question).map(normaliseTopicWord)
+  for (let size = 4; size >= 2; size -= 1) {
+    for (let start = 0; start + size <= words.length; start += 1) {
+      const run = words.slice(start, start + size)
+      if (!allowed.has(run[0]) || !allowed.has(run[run.length - 1])) continue
+      if (!run.some((word) => TOPIC_PHRASE_LINKING_WORDS.has(word))) continue
+      if (!run.every((word) => allowed.has(word) || TOPIC_PHRASE_LINKING_WORDS.has(word))) continue
+      if (new Set(run.filter((word) => allowed.has(word))).size < 2) continue
       return run.join(' ')
     }
   }
@@ -4499,6 +4562,62 @@ async function loadTopicPassage(
     return (read.value?.hits.length ?? 0) > TOPIC_COLLOCATION_FLOOR ? candidate : null
   }
 
+  /**
+   * The linking phrase a question states, when the corpus prints it often
+   * enough to be a subject.
+   *
+   * The second shape of the same defect: `the kingdom of heaven` planned the
+   * bare head `kingdom`, and the packet was eight verses that print *kingdom* in
+   * any sense. `heaven` is not a collocation qualifier — measured 2026-12-08,
+   * the ANDed `kingdom` + `heaven` packet is 2 of 8 about the kingdom of
+   * heaven, because the Old Testament pairs "kingdoms of the earth" with
+   * "heaven and earth" — so this arm reads the phrase itself instead of adding
+   * a qualifier.
+   *
+   * It is the exact-quote arm's read at a floor rather than a ceiling:
+   * `readStoredVerses` reads the phrase literally, `quoteTextContains` confirms
+   * it as words (so `kingdom of heavens` is not the phrase), and the arm fires
+   * only when more than `TOPIC_PHRASE_FLOOR` stored rows print it. The floor is
+   * above the quote arm's rarity ceiling, so a rare quotation still reaches that
+   * arm; a phrase this arm fires on could never be one.
+   *
+   * The gates are structural rather than tuned:
+   *
+   * - the plan must have a subject and no phrase, like the collocation arm: a
+   *   phrase plan already reads the question's own collocation, and a
+   *   collocation that fired is preferred by the caller's ordering;
+   * - the question must state the shape (`topicLinkingPhrase`), whose run is
+   *   built from the plan's own terms, so the arm cannot invent a subject;
+   * - the phrase must clear `TOPIC_PHRASE_FLOOR` in the corpus.
+   *
+   * The practice/assurance and meaning-question refusals above are repeated
+   * from `gatedCollocation` even though today's plan cannot reach them — a
+   * practice or assurance plan keeps one word (`prayer`, `salvation`) and a
+   * meaning question plans nothing — so a future change to either cannot route
+   * such a question here silently.
+   *
+   * A collocation the older arm *refused* cannot reach this arm by a reading
+   * accident: `gatedCollocation` counts the same phrase with the weaker
+   * prefix test, so its count is at least this one, and both floors are the
+   * same number. Whatever this floor admits, that arm already admitted.
+   */
+  const gatedLinkingPhrase = async (terms: readonly string[]): Promise<string | null> => {
+    if (plan.practice || plan.promise) return null
+    if (asksWhatAWordMeans(question)) return null
+    const candidate = topicLinkingPhrase(question, terms)
+    if (!candidate) return null
+    const wanted = normaliseQuoteText(candidate)
+    const read = await withBudget<StoredRead | null>(
+      readStoredVerses(candidate, TOPIC_COLLOCATION_GATE_ROWS),
+      deadline,
+      LOOKUP_MS,
+      null,
+    )
+    const printed =
+      read.value?.hits.filter((hit) => quoteTextContains(hit.text, wanted)).length ?? 0
+    return printed > TOPIC_PHRASE_FLOOR ? candidate : null
+  }
+
   if (!plan.phrase && plan.fallbacks.length === 0) {
     const miss = await missPath()
     if (miss) return miss
@@ -4511,8 +4630,11 @@ async function loadTopicPassage(
   }
 
   // The collocation arm is asked only for a bare head noun, and it may replace
-  // the plan with the same subject narrowed by its qualifier.
+  // the plan with the same subject narrowed by its qualifier. The linking-phrase
+  // arm is asked only when neither the plan nor that arm has a phrase to read.
   const collocation = plan.phrase || lastResort ? null : await gatedCollocation(plan.fallbacks)
+  const linking =
+    collocation || plan.phrase || lastResort ? null : await gatedLinkingPhrase(plan.fallbacks)
 
   const readAll = (list: readonly string[], anded: readonly string[] | null = null) =>
     withBudget<Array<StoredRead>>(
@@ -4541,9 +4663,12 @@ async function loadTopicPassage(
   //
   // A collocation replaces the query list with its head (the matcher's label)
   // and reads the two content words ANDed, so `the kingdom of God` can only
-  // serve a verse that prints both `kingdom` and `god`.
+  // serve a verse that prints both `kingdom` and `god`. A linking phrase
+  // replaces the list with the phrase itself, so `the kingdom of heaven` can
+  // only serve a verse that prints it.
   let queries = plan.phrase ? [plan.phrase] : plan.fallbacks
   if (collocation) queries = [collocation.head]
+  else if (linking) queries = [linking]
   let reads = await readAll(queries, collocation?.terms ?? null)
   let anchor = anchorOf(queries, reads.value)
   if (anchor < 0 && plan.phrase && plan.fallbacks.length > 0) {

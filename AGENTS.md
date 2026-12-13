@@ -2036,6 +2036,20 @@ They are contracts now. The audit is
   stored rows. Each admitted head was measured at 4-of-8 served verses about the
   collocation or better; `the kingdom of heaven` reached 2-of-8 and was refused.
   Guards 4–6 contain no such qualifier, so they are untouched by construction.
+- **A phrase the head alone serves badly is read as a phrase.** **Dated
+  correction, 2026-12-13:** `the kingdom of heaven` no longer plans the bare
+  head `kingdom`. `topicLinkingPhrase` recognises `<head> of [the] <name>` from
+  the plan's own terms (`of` and `the` are the only links), and
+  `gatedLinkingPhrase` reads that phrase with `readStoredVerses`, counts the
+  rows `quoteTextContains` confirms as words, and fires only above
+  `TOPIC_PHRASE_FLOOR = 10` stored rows — the exact-quote arm's read at a floor
+  instead of a ceiling. The phrase is 32 stored rows (31 Matthew rows and
+  Daniel 4:26); 7 of the 8 displayed verses print it and the eighth prints it in
+  the stored row (its ESV rendering says "Heaven rules"). `heaven` is still not
+  a qualifier — the refused ANDed packet was 2 of 8. The arm narrows a plan and
+  never invents one, so `the word of God` and `the son of God`, which plan no
+  selected term, keep the last-resort `god` packet. Evidence and the six
+  question before/after: `docs/audits/2026-12-07-exact-quote-defect.md`.
 - **A question whose only subject is a dropped short word gets one anchor.**
   `TOPIC_LAST_RESORT_SUBJECTS = ['god']` applies only when the plan is otherwise
   empty, which is why no guard can move. `son` was measured and refused: a `son`
