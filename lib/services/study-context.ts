@@ -2329,7 +2329,9 @@ const TOPIC_PHRASE_LINKING_WORDS = new Set(['of', 'the'])
  * and the caller asks the corpus whether the phrase prints often enough to be a
  * subject (`gatedLinkingPhrase`). It is only asked when the plan has no phrase,
  * so a run of two adjacent terms (`find rest`, `holy spirit`) still takes the
- * older path; a linking word is required here for the same reason.
+ * older path; a linking word is required here for the same reason. It is also
+ * asked when the plan kept no term at all, with `linkingPhraseTerms` in place
+ * of the plan's words.
  *
  * This exists because `the kingdom of heaven` planned the bare head `kingdom`
  * and served eight verses about narrative kingdoms, while the phrase the reader
@@ -2356,6 +2358,55 @@ export function topicLinkingPhrase(question: string, terms: readonly string[]): 
     }
   }
   return null
+}
+
+/**
+ * The head nouns the linking-phrase arm may read although term selection drops
+ * them, because each is dropped for another path's sake.
+ *
+ * `topicRetrievalTerms` answers "which word names the thing the reader is
+ * asking about" for the passage search, and it refuses two of the plainest
+ * scriptural head nouns:
+ *
+ * - `word` and `words` sit in `STOP_WORDS`, the *lexicon* selector's list, so
+ *   a lookup ("what does this word mean", "the word for god in Hebrew") does
+ *   not search the corpus for the word "word". That is a rule about looking a
+ *   word up, not about reading a phrase, and the exact-quote arm already
+ *   re-admits the same word for the same reason (`QUOTE_STOP_PASS`).
+ * - `son` is three letters, under `isTopicTerm`'s length cut, which exists to
+ *   keep function words out. It is neither a light word nor a stop word.
+ *
+ * The set is consulted by one arm only (`linkingPhraseTerms`) and only when the
+ * plan kept no term, so `topicQueries` is untouched by construction. `day`,
+ * `man` and `law` are deliberately absent: their refusals are measured against
+ * a packet (`TOPIC_COLLOCATION_HEADS` and `TOPIC_COLLOCATION_QUALIFIERS`
+ * record them) and are not another path's rule.
+ */
+const TOPIC_PHRASE_HEAD_WORDS = new Set(['word', 'words', 'son'])
+
+/**
+ * The words the linking-phrase arm may treat as the question's subject when
+ * the plan kept none.
+ *
+ * The heads above supply the phrase's head noun; `TOPIC_COLLOCATION_QUALIFIERS`
+ * supplies its name end, the same measured set the collocation arm gates on.
+ * Together they are the `<head> of [the] <name>` shape and nothing else: `the
+ * word of God` gives `word` and `god`, `the son of God` gives `son` and `god`.
+ *
+ * That second set is what keeps `the son of man` a truthful `null` without a
+ * second rule: `man` is not a name the collocation arm admits (its own comment
+ * records the genealogy sweep that refusal prevents), so the run has one
+ * eligible end and `topicLinkingPhrase` refuses it on its two-word rule.
+ */
+function linkingPhraseTerms(question: string): string[] {
+  const words = topicWords(question).map(normaliseTopicWord)
+  return [
+    ...new Set(
+      words.filter(
+        (word) => TOPIC_PHRASE_HEAD_WORDS.has(word) || COLLOCATION_QUALIFIERS.has(word),
+      ),
+    ),
+  ]
 }
 
 /**
@@ -4583,12 +4634,13 @@ async function loadTopicPassage(
    *
    * The gates are structural rather than tuned:
    *
-   * - the plan must have a subject and no phrase, like the collocation arm: a
-   *   phrase plan already reads the question's own collocation, and a
-   *   collocation that fired is preferred by the caller's ordering;
-   * - the question must state the shape (`topicLinkingPhrase`), whose run is
-   *   built from the plan's own terms, so the arm cannot invent a subject;
-   * - the phrase must clear `TOPIC_PHRASE_FLOOR` in the corpus.
+ * - the plan must have no phrase, like the collocation arm: a phrase plan
+ *   already reads the question's own collocation, and a collocation that
+ *   fired is preferred by the caller's ordering. The plan's own terms are the
+ *   run when it has any, which is what keeps the arm from inventing a
+ *   subject; an empty plan supplies `linkingPhraseTerms` instead, and that
+ *   set is `<head> of [the] <name>` or nothing.
+ * - the phrase must clear `TOPIC_PHRASE_FLOOR` in the corpus.
    *
    * The practice/assurance and meaning-question refusals above are repeated
    * from `gatedCollocation` even though today's plan cannot reach them — a
@@ -4618,23 +4670,35 @@ async function loadTopicPassage(
     return printed > TOPIC_PHRASE_FLOOR ? candidate : null
   }
 
+  let linking: string | null = null
+
   if (!plan.phrase && plan.fallbacks.length === 0) {
     const miss = await missPath()
     if (miss) return miss
     const classified = await classifierTopicPassage(question, version, bible, deadline, 0)
     if (classified) return classified
-    const subject = lastResortSubject(question)
-    if (!subject) return null
-    plan = { phrase: null, fallbacks: [subject], practice: false, promise: false }
-    lastResort = true
+    // An empty plan has no term to narrow, so the phrase the question states is
+    // the subject: `the word of God` drops `word` (`STOP_WORDS`) and `god`
+    // (three letters) and `the son of God` drops `son` the same way, and the
+    // bare name each falls back to is a worse packet than the phrase. It is
+    // asked after the miss arms (a rare quotation still wins) and before the
+    // last-resort name, which it only defers, never disables.
+    linking = await gatedLinkingPhrase(linkingPhraseTerms(question))
+    if (!linking) {
+      const subject = lastResortSubject(question)
+      if (!subject) return null
+      plan = { phrase: null, fallbacks: [subject], practice: false, promise: false }
+      lastResort = true
+    }
   }
 
   // The collocation arm is asked only for a bare head noun, and it may replace
   // the plan with the same subject narrowed by its qualifier. The linking-phrase
   // arm is asked only when neither the plan nor that arm has a phrase to read.
-  const collocation = plan.phrase || lastResort ? null : await gatedCollocation(plan.fallbacks)
-  const linking =
-    collocation || plan.phrase || lastResort ? null : await gatedLinkingPhrase(plan.fallbacks)
+  const collocation =
+    plan.phrase || lastResort || linking ? null : await gatedCollocation(plan.fallbacks)
+  if (!linking && !collocation && !plan.phrase && !lastResort)
+    linking = await gatedLinkingPhrase(plan.fallbacks)
 
   const readAll = (list: readonly string[], anded: readonly string[] | null = null) =>
     withBudget<Array<StoredRead>>(

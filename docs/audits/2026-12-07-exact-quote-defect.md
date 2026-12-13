@@ -3147,3 +3147,193 @@ cannot.
   rows and would clear this floor too, but the collocation arm is asked first
   and its packet is the admitted one; this pass did not measure the two against
   each other.
+
+## `the word of God` and `the son of God` are read as phrases (served 2026-12-13)
+
+The section above ends with both questions still serving the last-resort `god`
+packet and says a phrase read for them is "a different packet that this pass did
+not measure". This pass measures it. Both questions served the identical packet
+— `1 John 3:9; 1 Chronicles 11:19; Acts 2:36; 1 Thessalonians 4:14; Galatians
+4:4; 1 Corinthians 8:5; 1 Peter 5:10; 1 Samuel 20:12` (`b741e5aa0de864df`), note
+"These are the verses in Scripture that match for god." — eight unrelated verses
+that print *god* in any sense.
+
+### Which list dropped each word, and why
+
+`topicLinkingPhrase` was already correct: called with the right terms it returns
+`word of god` and `son of god`. The arm was never given those terms. Measured on
+this tree (`requestFurnitureMask` and `topicQueries` are exported;
+`linkingPhraseTerms` is private, so the second line is the detector called with
+the terms the arm now supplies):
+
+| word | dropped by | not dropped by | consequence |
+| --- | --- | --- | --- |
+| `word` | `STOP_WORDS` (`study-context.ts:205-206`) | `TOPIC_REQUEST_ARTIFACTS` — the mask is `[false,false,false,false]` because the question carries no `TOPIC_REQUEST_VERBS` form | the plan is empty |
+| `son` | `isTopicTerm`'s length cut (`word.length < 4 && !TOPIC_SHORT_WORDS.has(word)`) | `STOP_WORDS`, `TOPIC_LIGHT_WORDS` (it is in neither) | the plan is empty |
+| `god` | the same length cut | the same two lists | rescued only by `lastResortSubject` |
+
+`topicQueries('the word of God')` and `topicQueries('the son of God')` are both
+`[]`, so the empty-plan branch ran `missPath` (the quote arm refuses: 49 and 42
+rows are far above its ceiling of 5), the classifier (no theme), and then
+`lastResortSubject` — `god`.
+
+The `'son'` at `study-context.ts:1508` is `FUNCTION_GLOSS`, read at line 1679 to
+decide whether a **gloss** is only a function word in the packet's lexicon slice.
+It is not a retrieval list and was not touched. The `word`/`words` entry in
+`TOPIC_REQUEST_ARTIFACTS` was likewise untouched: deleting either word from
+`STOP_WORDS` or from the artefact list would move the lexical path and the
+furniture rules the file documents, and neither was the defect.
+
+### The mechanism
+
+An empty plan now supplies the linking-phrase arm its own terms instead of the
+plan's (which are none):
+
+- `linkingPhraseTerms(question)` is `TOPIC_PHRASE_HEAD_WORDS` ∪
+  `TOPIC_COLLOCATION_QUALIFIERS` over the question's own words.
+  `TOPIC_PHRASE_HEAD_WORDS = ['word','words','son']` is the new, one-caller set:
+  each word is dropped for another path's sake (the lexicon selector's stop list;
+  the length rule), and the set is consulted only when the plan kept no term.
+  `TOPIC_COLLOCATION_QUALIFIERS` is the existing measured name set, so the run is
+  `<head> of [the] <name>` or nothing.
+- `loadTopicPassage` asks `gatedLinkingPhrase(linkingPhraseTerms(question))` after
+  the miss arms and before `lastResortSubject`, so a rare quotation still wins and
+  the phrase is a better subject than the bare name it also prints. The
+  last-resort name is only deferred, never disabled: if the phrase does not clear
+  the floor, the old packet answers exactly as before.
+- Nothing else moves by construction. The arm is asked from the empty-plan branch
+  only; a question with a selected term takes the pre-existing `gatedCollocation`
+  → `gatedLinkingPhrase(plan.fallbacks)` order unchanged.
+
+`man` is not a qualifier, so `the son of man` keeps its truthful `null` without a
+second rule: the run `son of man` has one eligible end and `topicLinkingPhrase`'s
+two-word rule refuses it. `day` and `law` are absent from the head set for the
+reason `TOPIC_COLLOCATION_HEADS` records — their refusals were measured against a
+packet, not against another path's rule.
+
+Corpus counts measured 2026-12-13 over `cached_translations`
+(`ui_language = 'en'`, `translation_style = 'theological'`,
+`generation_mode = 'auto'`, distinct references):
+
+| phrase | stored rows | at the floor of 10 |
+| --- | ---: | --- |
+| `word of god` | 49 | fires |
+| `son of god` | 42 | fires |
+| `word of the lord` | 257 | fires (same path, see below) |
+| `words of god` | 8 | falls through |
+| `son of man` | 202 | refused by the run, not the floor |
+| `kingdom of heaven` | 32 | fires (unchanged, the earlier pass) |
+
+### Before and after, two questions and nine controls
+
+One question per process, `buildStudyPacket(q,'ESV','',{mode:'study'})`, `sha` =
+sha256 over the packet's `verseVersions[].reference` joined with `; `, first 16
+hex.
+
+| question | before | after |
+| --- | --- | --- |
+| `the word of God` | `1 John 3:9; 1 Chronicles 11:19; Acts 2:36; 1 Thessalonians 4:14; Galatians 4:4; 1 Corinthians 8:5; 1 Peter 5:10; 1 Samuel 20:12` — `b741e5aa0de864df`, note "match for god" | `Acts 17:13; Hebrews 13:7; 2 Corinthians 2:17; 1 Chronicles 17:3; Luke 3:2; 1 Kings 12:22; Mark 7:13; John 10:35` — `d5f28e0f0695dcdc`, note "match for word of god" |
+| `the son of God` | the same `god` packet — `b741e5aa0de864df` | `Luke 1:35; 2 Corinthians 1:19; Matthew 27:40; Romans 1:4; John 10:36; Galatians 2:20; 1 John 5:10; Mark 15:39` — `98b9e995f0f74e2d`, note "match for son of god" |
+| `the kingdom of heaven` | `Matthew 11:11; Daniel 4:26; Matthew 19:12; Matthew 13:24; Matthew 11:12; Matthew 13:31; Matthew 16:19; Matthew 7:21` — `3bc37e74b2bf87b5` | identical — `3bc37e74b2bf87b5` |
+| `What does the Bible say about the kingdom?` | `Matthew 11:11; 1 Samuel 13:14; Amos 6:2; Esther 2:3; 2 Chronicles 36:23; Mark 9:1; Exodus 19:6; Luke 7:28` — `d51c3279a7417156` | identical — `d51c3279a7417156` |
+| `Why was Satan cast down from heaven?` | `Revelation 12:9; Mark 3:26; Acts 5:3; Luke 11:18; Job 2:4; Matthew 12:26; John 13:27; 1 Corinthians 5:5` — `7548ecce4d8e5d1a` | identical — `7548ecce4d8e5d1a` |
+| `psalms for when I am sad` | `Psalms 42:11; Psalms 43:5; Psalms 34:18; Psalms 55:22; Psalms 23:4; Psalms 46:1; Matthew 11:28; 2 Corinthians 4:8` — `8cf7899e11dd62f8` | identical — `8cf7899e11dd62f8` |
+| `the love of money` | `1 Timothy 3:3; 1 Timothy 6:10; Hebrews 13:5` — `ad5078cd6a255281` | identical — `ad5078cd6a255281` |
+| `the grace of God` | `James 4:6; 1 Peter 5:10; Titus 2:11; Colossians 3:16; Galatians 2:21; 1 Corinthians 15:10; Romans 1:7; Hebrews 2:9` — `7cd4caa07250a54a` | identical — `7cd4caa07250a54a` |
+| `the house of Israel` | `Ezekiel 44:22; 1 Chronicles 15:12; Acts 2:36; 1 Kings 8:20; Ruth 4:11; 1 Samuel 7:3; 2 Chronicles 24:16; Ezra 8:25` — `b8691a2084bc616b` | identical — `b8691a2084bc616b` |
+| `Tell me about Jesus` | `John 18:37; 2 Corinthians 1:19; Mark 10:21; 1 Thessalonians 4:14; 1 John 5:1; Acts 10:48; Matthew 16:24; Luke 7:22` — `28836c0a180b7300` | identical — `28836c0a180b7300` |
+| `What is the meaning of the parable of the sower?` | none — `e3b0c44298fc1c14` | identical — `e3b0c44298fc1c14` |
+
+The nine controls did not move by a byte. Every question with a selected term is
+untouched by construction as well as by measurement, because the new arm runs
+only when `plan.fallbacks` is empty.
+
+Adjacent questions measured one process each, before → after:
+
+| question | before | after |
+| --- | --- | --- |
+| `the son of man` | none — `e3b0c44298fc1c14` | none — `e3b0c44298fc1c14` (refused by the run) |
+| `the words of God` | `god` packet — `b741e5aa0de864df` | identical (`words of god` is 8 rows, under the floor) |
+| `the word of the Lord` | none — `e3b0c44298fc1c14` | `1 Kings 13:2; 1 Chronicles 22:8; 2 Kings 1:17; 2 Chronicles 12:7; Deuteronomy 34:5; 1 Thessalonians 1:8; 2 Samuel 24:11; 1 Kings 14:18` — `73b10ab71d9a050b` |
+| `Tell me about God` | semantic arm `a6bbbb4925b00a6e`, note "chosen for your situation" | the same two answers alternate on the same tree (see below) |
+
+`the word of the Lord` is the same defect one name over (`word` is the dropped
+head, `lord` the qualifier) and is closed by the same rule: all eight served
+verses print "the word of the LORD" and are about it. `Tell me about God` is not
+touched by this pass — it has no `<head> of <name>` run — and its two answers
+alternate *on the unmodified tree too*, because the semantic arm is a provider
+call: three consecutive runs on the fixed tree returned
+`a6bbbb4925b00a6e` twice and the `god` fallback once.
+
+### The admission gate, verse by verse
+
+Displayed text is the reader's edition (ESV); the phrase is matched in the stored
+AIV row, as every topic packet's retrieval is.
+
+`the word of God` — **8 of 8** speak of the word of God:
+
+| row | prints the phrase in ESV? | judgement |
+| --- | --- | --- |
+| `Acts 17:13` | yes | "the word of God was proclaimed by Paul" — about it |
+| `Hebrews 13:7` | yes | "those who spoke to you the word of God" — about it |
+| `2 Corinthians 2:17` | no — "peddlers of God's word" (AIV: "peddle the word of God") | about it; the edition reverses the genitive |
+| `1 Chronicles 17:3` | no — "the word of the LORD" (AIV: "the word of God") | about it; the same revelation formula |
+| `Luke 3:2` | yes | "the word of God came to John" — about it |
+| `1 Kings 12:22` | yes | "the word of God came to Shemaiah" — about it |
+| `Mark 7:13` | yes | "making void the word of God by your tradition" — about it |
+| `John 10:35` | yes | "to whom the word of God came" — about it |
+
+`the son of God` — **8 of 8** print the phrase and speak of the title:
+
+| row | prints the phrase in ESV? | judgement |
+| --- | --- | --- |
+| `Luke 1:35` | yes | "will be called holy—the Son of God" — the title |
+| `2 Corinthians 1:19` | yes | "the Son of God, Jesus Christ" — the title |
+| `Matthew 27:40` | yes | "If you are the Son of God" — the title, mocked |
+| `Romans 1:4` | yes | "declared to be the Son of God in power" — the title |
+| `John 10:36` | yes | "I am the Son of God" — the title |
+| `Galatians 2:20` | yes | "faith in the Son of God" — the title |
+| `1 John 5:10` | yes | "believes in the Son of God" — the title |
+| `Mark 15:39` | yes | "this man was the Son of God" — the title |
+
+Against the admission gate — at least **4 of 8** genuinely about the phrase —
+both packets clear at **8 of 8**, and neither contains a verse where the head
+word and the name are unrelated senses. The negative class this pass defined
+(a verse where `word`/`son` and `God` are separate senses) is empty in both.
+
+### Tests and gates
+
+- `tests/services/study-topic-passage.test.ts` gains a `a phrase whose head term
+  selection drops` block, **84 → 89** tests, none weakened or removed: the
+  detector on the arm's own terms, the word-of-God packet, the son-of-God packet,
+  the floor refusal at ten rows, and `the son of man` staying a truthful miss
+  with twelve rows printing it. The older collocation test
+  `does not invent a plan for a head the selector drops` keeps its point
+  (`topicCollocation` is still `null` and `topicQueries` is still `[]`) and now
+  expects the phrase packet, which is the measured change.
+- Each live by mutation on this tree: making the empty-plan arm return `null`
+  fails **3** (the two served-phrase tests and the updated collocation test);
+  adding `man` to `TOPIC_PHRASE_HEAD_WORDS` fails **1** (the `the son of man`
+  test); changing `>` to `>=` at `TOPIC_PHRASE_FLOOR` fails **2** (this pass's
+  floor test and the earlier kingdom-of-heaven one); removing `son` from
+  `TOPIC_PHRASE_HEAD_WORDS` fails **1** (the son-of-God packet test).
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,117 tests in 349 files** (baseline 5,112 / 349; +5).
+- `npm run lint` **57 errors / 242 warnings**, the baseline, none in a touched
+  file.
+
+### Found, not fixed
+
+- **Two served word-of-God rows do not print the phrase in ESV.** 2 Corinthians
+  2:17 renders "God's word" and 1 Chronicles 17:3 renders "the word of the LORD";
+  both print it in the stored AIV row the arm matches. This is the same
+  retrieval-versus-display split the earlier pass recorded for Daniel 4:26.
+  Reading the phrase in the reader's edition is a second read and a different
+  measurement.
+- **`the words of God` (8 rows) stays on the `god` packet.** The floor is doing
+  its job; the plural is an English phrase the corpus rarely prints. `God's word`
+  is the other spelling and is not admitted at all: it has no `of`/`the` link, so
+  `topicLinkingPhrase` does not read it.
+- **`Tell me about God` still reaches the semantic arm non-deterministically.**
+  It predates this pass and is not caused by it; the path is byte-identical by
+  construction.

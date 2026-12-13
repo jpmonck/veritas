@@ -2047,9 +2047,28 @@ They are contracts now. The audit is
   Daniel 4:26); 7 of the 8 displayed verses print it and the eighth prints it in
   the stored row (its ESV rendering says "Heaven rules"). `heaven` is still not
   a qualifier — the refused ANDed packet was 2 of 8. The arm narrows a plan and
-  never invents one, so `the word of God` and `the son of God`, which plan no
-  selected term, keep the last-resort `god` packet. Evidence and the six
-  question before/after: `docs/audits/2026-12-07-exact-quote-defect.md`.
+  never invents one, so a question that plans a term keeps its own packet.
+  Evidence and the six question before/after:
+  `docs/audits/2026-12-07-exact-quote-defect.md`.
+
+  **Dated correction, 2026-12-13 (empty plan):** `the word of God` and
+  `the son of God` planned no selected term — `word`/`words` are `STOP_WORDS`
+  entries (the *lexicon* selector's list) and `son` is three letters under
+  `isTopicTerm`'s length cut — so they never reached this arm and both served
+  the identical last-resort `god` packet (`b741e5aa0de864df`, eight unrelated
+  verses printing "god"). An empty plan now gives the arm
+  `linkingPhraseTerms` instead of the plan's words:
+  `TOPIC_PHRASE_HEAD_WORDS = ['word','words','son']` supplies the head and
+  `TOPIC_COLLOCATION_QUALIFIERS` supplies the name end, so the run is
+  `<head> of [the] <name>` or nothing. `topicQueries` is untouched, and every
+  question that plans a term is byte-identical by construction. `man` is not a
+  qualifier, so `the son of man` keeps its truthful `null` without a second rule;
+  `day`/`law` stay out because their refusals are measured against a packet.
+  Packets: `the word of God` `d5f28e0f0695dcdc`, `the son of God`
+  `98b9e995f0f74e2d`, 8 of 8 judged verses about the phrase in both, and the nine
+  controls byte-identical. The same path closes `the word of the Lord` (257
+  stored rows, 8 of 8; it answered nothing before). Evidence:
+  `docs/audits/2026-12-07-exact-quote-defect.md`.
 - **A question whose only subject is a dropped short word gets one anchor.**
   `TOPIC_LAST_RESORT_SUBJECTS = ['god']` applies only when the plan is otherwise
   empty, which is why no guard can move. `son` was measured and refused: a `son`

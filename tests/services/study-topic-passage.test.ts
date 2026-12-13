@@ -1668,9 +1668,11 @@ describe('the qualifier is part of the subject', () => {
   })
 
   it('does not invent a plan for a head the selector drops', async () => {
-    // `word of God` is printed 20 times here, but `word` is a stop word and
-    // `god` is three letters, so the plan is empty and the arm has nothing to
-    // narrow; the last-resort `god` packet is the documented outcome.
+    // `word of God` is printed 22 times here, but `word` is a stop word and
+    // `god` is three letters, so the plan is empty and this arm has nothing to
+    // narrow — `topicCollocation` stays null. The *linking-phrase* arm reads
+    // the phrase at `TOPIC_PHRASE_FLOOR` instead (2026-12-13), which is why the
+    // packet below is the phrase and no longer the bare `god` sweep.
     state.verses = [
       ...Array.from({ length: 20 }, (_, index) =>
         VERSE(`Hebrews 4:${index + 1}`, 'The word of God is living and active and sharper than any two-edged sword.'),
@@ -1682,7 +1684,7 @@ describe('the qualifier is part of the subject', () => {
 
     const packet = await buildStudyPacket('the word of God', 'AIV', '', { mode: 'study' })
 
-    expect(packet.note).toBe('These are the verses in Scripture that match for god.')
+    expect(packet.note).toBe('These are the verses in Scripture that match for word of god.')
   })
 
   it('gates the possessive on the genitive the corpus prints', async () => {
@@ -1832,6 +1834,114 @@ describe('a linking phrase the bare head serves badly', () => {
     expect(packet.note).toBe('These are the verses in Scripture that match for satan.')
     expect(references).toContain('Luke 10:18')
     expect(references.every((reference) => !reference.startsWith('Special'))).toBe(true)
+  })
+})
+
+describe('a phrase whose head term selection drops', () => {
+  // The 2026-12-13 defect: `the word of God` and `the son of God` each planned
+  // no term at all — `word` is in the lexicon selector's `STOP_WORDS`, and
+  // `god`/`son` are three letters, under `isTopicTerm`'s length cut — so both
+  // fell to `lastResortSubject('god')` and served the identical packet of eight
+  // verses that print *god* in any sense. The linking-phrase arm already reads
+  // `<head> of [the] <name>`, but it was given the plan's terms, which were
+  // none, and the two-term rule could never be met. An empty plan now supplies
+  // its own phrase words (`linkingPhraseTerms`), and the plan does not move.
+  //
+  // Eleven rows print each phrase, one more than `TOPIC_PHRASE_FLOOR`. The
+  // decoys print only the bare name and are exactly what the fallback served.
+  const wordOfGodRefs = [
+    'Acts 17:13',
+    'Hebrews 13:7',
+    '1 Kings 12:22',
+    '1 Chronicles 17:3',
+    'Luke 3:2',
+    'Mark 7:13',
+    'John 10:35',
+    'Romans 9:6',
+    '1 Samuel 9:27',
+    'Jeremiah 1:2',
+    'Ezekiel 1:3',
+    '2 Kings 20:4',
+  ]
+  const sonOfGodRefs = [
+    'Luke 1:35',
+    'Matthew 27:40',
+    'Romans 1:4',
+    'John 10:36',
+    'Mark 15:39',
+    'John 1:34',
+    'Acts 9:20',
+    'Hebrews 4:14',
+    '1 John 4:15',
+    'Galatians 2:20',
+    'Revelation 2:18',
+    'Matthew 4:3',
+  ]
+  const phraseRows = (references: readonly string[], phrase: string) =>
+    references.map((reference) =>
+      VERSE(reference, `And the passage says that ${phrase} was proclaimed there, and ${phrase} came to the prophet in that place.`),
+    )
+  const godDecoys = () => [
+    VERSE('Genesis 6:2', 'The sons of God saw that the daughters of man were attractive.'),
+    VERSE('Job 1:6', 'Now there was a day when the sons of God came to present themselves before the LORD.'),
+  ]
+
+  it('recognises the phrase and refuses a non-name qualifier as data', () => {
+    // The arm's own terms for these questions: the dropped heads plus the
+    // collocation names. Pinned because the packet below depends on it.
+    expect(topicLinkingPhrase('the word of God', ['word', 'god'])).toBe('word of god')
+    expect(topicLinkingPhrase('the son of God', ['son', 'god'])).toBe('son of god')
+    // `man` is not a name the collocation arm admits, so the run has one
+    // eligible end: `the son of man` stays the truthful miss it was.
+    expect(topicLinkingPhrase('the son of man', ['son'])).toBeNull()
+    // The query plan itself is untouched by this arm.
+    expect(topicQueries('the word of God')).toEqual([])
+    expect(topicQueries('the son of God')).toEqual([])
+  })
+
+  it('serves the verses that print “the word of God”', async () => {
+    state.verses = [...phraseRows(wordOfGodRefs, 'the word of God'), ...godDecoys()]
+
+    const packet = await buildStudyPacket('the word of God', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).toHaveLength(8)
+    expect(references).not.toContain('Genesis 6:2')
+    expect(references).not.toContain('Job 1:6')
+    expect(packet.note).toBe('These are the verses in Scripture that match for word of god.')
+    expect(packet.note).not.toContain('match for god.')
+  })
+
+  it('serves the verses that print “the son of God”', async () => {
+    state.verses = [...phraseRows(sonOfGodRefs, 'the Son of God'), ...godDecoys()]
+
+    const packet = await buildStudyPacket('the son of God', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).toHaveLength(8)
+    expect(references).not.toContain('Genesis 6:2')
+    expect(packet.note).toBe('These are the verses in Scripture that match for son of god.')
+  })
+
+  it('falls back to the bare name when the corpus barely prints the phrase', async () => {
+    // Ten rows: one short of the floor, so the arm must not fire even though
+    // the shape is recognised, and the last-resort name answers as before.
+    state.verses = [...phraseRows(wordOfGodRefs.slice(0, 10), 'the word of God'), ...godDecoys()]
+
+    const packet = await buildStudyPacket('the word of God', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for god.')
+  })
+
+  it('leaves “the son of man” a truthful miss however often it is printed', async () => {
+    // Twelve rows print `son of man`, more than the floor, so only the run's
+    // one eligible end keeps the arm from firing.
+    state.verses = [...phraseRows(sonOfGodRefs, 'the Son of Man'), ...godDecoys()]
+
+    const packet = await buildStudyPacket('the son of man', 'AIV', '', { mode: 'study' })
+
+    expect(packet.passage).toBeNull()
+    expect(packet.note ?? '').not.toContain('match for son')
   })
 })
 
