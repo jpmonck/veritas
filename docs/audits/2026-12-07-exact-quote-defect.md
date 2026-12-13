@@ -3334,6 +3334,16 @@ word and the name are unrelated senses. The negative class this pass defined
   its job; the plural is an English phrase the corpus rarely prints. `God's word`
   is the other spelling and is not admitted at all: it has no `of`/`the` link, so
   `topicLinkingPhrase` does not read it.
+- **`the day of the Lord` still serves the bare `lord` packet** —
+  `Judges 13:3; 1 Chronicles 13:11; 1 Samuel 14:6; Romans 14:9; 1 Kings 1:2;
+  1 Corinthians 7:17; 2 Samuel 13:33; Matthew 2:19` (`e86126d2bcc43797`, note
+  "match for lord"). The head `day` is three letters and is dropped the way
+  `son` was, but `lord` survives the cut, so the plan is **not** empty and the
+  arm this pass added never runs; the run `day of lord` has one eligible end and
+  the two-word rule refuses it. Closing it is a different change — letting the
+  arm read a non-empty plan's question words when the plan's own term is only
+  the phrase's name end — and nothing in this pass measured that.
 - **`Tell me about God` still reaches the semantic arm non-deterministically.**
   It predates this pass and is not caused by it; the path is byte-identical by
-  construction.
+  construction. Measured once more on the fixed tree: `b741e5aa0de864df`, the
+  `god` arm, which is one of the two answers the alternation note records.
