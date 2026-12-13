@@ -1945,6 +1945,163 @@ describe('a phrase whose head term selection drops', () => {
   })
 })
 
+describe('a phrase whose plan keeps only its name end', () => {
+  // The residual f9b1eba recorded: `the day of the Lord` planned `lord` alone —
+  // `day` is three letters, under `isTopicTerm`'s length cut — so the plan was
+  // non-empty and the empty-plan branch never asked the linking-phrase arm.
+  // Asked with the plan's own term, the arm has one eligible end and refuses,
+  // so the packet was eight verses that print *lord* in any sense. When the
+  // plan's terms are exactly the run's name end, it now adds the head from the
+  // question (`TOPIC_PHRASE_TAIL_HEADS`) and reads the phrase; the rule is
+  // structural, so a plan that keeps the head or names another subject does
+  // not move, and `man` stays refused.
+  const dayRefs = [
+    'Zephaniah 2:2',
+    '1 Thessalonians 5:2',
+    '2 Peter 3:10',
+    'Amos 5:18',
+    'Ezekiel 30:3',
+    'Isaiah 13:9',
+    'Joel 1:15',
+    'Obadiah 1:15',
+    'Zephaniah 1:14',
+    'Isaiah 2:12',
+    'Joel 2:1',
+    'Zephaniah 1:7',
+  ]
+  const lawRefs = [
+    'Luke 2:23',
+    '1 Chronicles 16:40',
+    'Ezra 7:10',
+    '2 Chronicles 17:9',
+    'Jeremiah 8:8',
+    'Amos 2:4',
+    'Psalms 1:2',
+    '2 Chronicles 31:4',
+    '2 Kings 23:25',
+    'Deuteronomy 17:18',
+    'Nehemiah 8:8',
+    '2 Chronicles 34:14',
+  ]
+  const dayRows = (refs: readonly string[] = dayRefs) =>
+    refs.map((reference) =>
+      VERSE(
+        reference,
+        'Alas, for the day of the LORD is near, and as destruction from the Almighty it comes.',
+      ),
+    )
+  const lawRows = (refs: readonly string[] = lawRefs) =>
+    refs.map((reference) =>
+      VERSE(
+        reference,
+        'And they did according to all that is written in the law of the LORD, which Moses commanded.',
+      ),
+    )
+  const lordDecoys = () => [
+    VERSE(
+      'Judges 13:3',
+      'And the angel of the LORD appeared to the woman and said to her, “Behold, you are barren.”',
+    ),
+    VERSE(
+      'Matthew 2:19',
+      'But when Herod died, behold, an angel of the Lord appeared in a dream to Joseph in Egypt.',
+    ),
+  ]
+
+  it('keeps the plan and adds no term, so the question is still searched for `lord`', () => {
+    expect(topicQueries('the day of the Lord')).toEqual(['lord'])
+    expect(topicQueries('the law of the Lord')).toEqual(['lord'])
+    // The collocation the law question *used* to take still recognises the
+    // shape; the tail arm is what now outranks it.
+    expect(topicCollocation('the law of the Lord')).not.toBeNull()
+  })
+
+  it('serves “the day of the Lord” as a phrase', async () => {
+    state.verses = [...dayRows(), ...lordDecoys()]
+
+    const packet = await buildStudyPacket('the day of the Lord', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).toHaveLength(8)
+    expect(references).not.toContain('Judges 13:3')
+    expect(references).not.toContain('Matthew 2:19')
+    expect(packet.note).toBe('These are the verses in Scripture that match for day of the lord.')
+  })
+
+  it('serves “the law of the Lord” as a phrase, not the ANDed collocation', async () => {
+    state.verses = [...lawRows(), ...lordDecoys()]
+
+    const packet = await buildStudyPacket('the law of the Lord', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).toHaveLength(8)
+    expect(references).not.toContain('Judges 13:3')
+    expect(packet.note).toBe('These are the verses in Scripture that match for law of the lord.')
+    expect(packet.note).not.toContain('law and lord')
+  })
+
+  it('falls through to the bare term when the corpus barely prints the phrase', async () => {
+    // Ten rows: one short of the floor, so the arm must not fire and the plan's
+    // own `lord` packet answers as before.
+    state.verses = [...dayRows(dayRefs.slice(0, 10)), ...lordDecoys()]
+
+    const packet = await buildStudyPacket('the day of the Lord', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for lord.')
+  })
+
+  it('does not add the head when the plan keeps it', async () => {
+    // `the house of the Lord` plans `house` and `lord`, so the plan is not the
+    // run's tail; the collocation arm keeps it.
+    state.verses = [
+      ...Array.from({ length: 12 }, (_, index) =>
+        VERSE(
+          `1 Kings ${index + 1}:1`,
+          'And they brought the ark into the house of the LORD and set it in its place.',
+        ),
+      ),
+      ...lordDecoys(),
+    ]
+
+    const packet = await buildStudyPacket('the house of the Lord', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for house and lord.')
+  })
+
+  it('does not add the head when another subject is named beside the phrase', async () => {
+    state.verses = [
+      ...dayRows(),
+      VERSE('Matthew 5:3', 'Blessed are the poor in spirit, for theirs is the kingdom of heaven.'),
+      ...lordDecoys(),
+    ]
+
+    const packet = await buildStudyPacket('the day of the Lord and the kingdom', 'AIV', '', {
+      mode: 'study',
+    })
+
+    expect(topicQueries('the day of the Lord and the kingdom')).toEqual(['kingdom', 'lord'])
+    expect(packet.note).toBe('These are the verses in Scripture that match for kingdom.')
+  })
+
+  it('does not read a name the qualifier set refuses', async () => {
+    // `the day of Pentecost` has no admitted name end, so no run is
+    // recognised even though `day` is now a tail head.
+    state.verses = [
+      ...Array.from({ length: 12 }, (_, index) =>
+        VERSE(
+          `Acts ${index + 1}:1`,
+          'And when the day of Pentecost arrived, they were all together in one place.',
+        ),
+      ),
+      ...dayRows(),
+    ]
+
+    const packet = await buildStudyPacket('the day of Pentecost', 'AIV', '', { mode: 'study' })
+
+    expect(packet.note).toBe('These are the verses in Scripture that match for pentecost.')
+  })
+})
+
 describe('a term is not matched inside a hyphenated word', () => {
   // The 2026-12-08 defect: `the law of the Lord` plans the collocation
   // `law` AND `lord`, and the stored read's `ilike '%law%'` also matches the
@@ -1997,9 +2154,12 @@ describe('a term is not matched inside a hyphenated word', () => {
   it('serves no verse whose only match is inside a hyphenated word', async () => {
     state.verses = [
       ...lawRows(),
-      // Genesis 19:14 is in the served eight before this change — the packet
-      // assertion below fails on `3104660` — so passing requires the filter,
-      // not a ranking accident.
+      // Genesis 19:14 was in the served eight before the 2026-12-08 change —
+      // the assertion below fails on `3104660` — so passing required the
+      // filter, not a ranking accident. Since the 2026-12-13 tail arm the
+      // question is served as the phrase, which Genesis 19:14 does not print
+      // at all; the word-start rule itself stays pinned by the unit test above
+      // and by the collocation case below.
       VERSE(
         'Genesis 19:14',
         "So Lot went out and spoke to his sons-in-law, who were to marry his daughters, and said, 'Arise, get out of this place, for the LORD is about to destroy the city.' But he seemed like one who jests in the eyes of his sons-in-law.",
@@ -2011,6 +2171,27 @@ describe('a term is not matched inside a hyphenated word', () => {
 
     expect(references).not.toContain('Genesis 19:14')
     expect(references).toHaveLength(8)
-    expect(packet.note).toBe('These are the verses in Scripture that match for law and lord.')
+    expect(packet.note).toBe('These are the verses in Scripture that match for law of the lord.')
+  })
+
+  it('keeps the ANDed collocation path refusing a left-hyphen join', async () => {
+    // `the grace of God` plans `grace` alone, so the collocation arm narrows it
+    // to `grace` AND `god`; `disgrace` contains `grace` but not at a word
+    // start, and the packet must not serve it.
+    state.verses = [
+      ...Array.from({ length: 12 }, (_, index) =>
+        VERSE(
+          `Romans ${index + 1}:1`,
+          'The grace of God has appeared, bringing salvation for all people.',
+        ),
+      ),
+      VERSE('Jude 1:4', 'Such is the disgrace of God that men should tremble at it.'),
+    ]
+
+    const packet = await buildStudyPacket('the grace of God', 'AIV', '', { mode: 'study' })
+    const references = (packet.passage?.reference || '').split('; ')
+
+    expect(references).not.toContain('Jude 1:4')
+    expect(packet.note).toBe('These are the verses in Scripture that match for grace and god.')
   })
 })

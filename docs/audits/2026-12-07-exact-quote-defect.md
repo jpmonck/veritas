@@ -3349,3 +3349,172 @@ word and the name are unrelated senses. The negative class this pass defined
   It predates this pass and is not caused by it; the path is byte-identical by
   construction. Measured once more on the fixed tree: `b741e5aa0de864df`, the
   `god` arm, which is one of the two answers the alternation note records.
+
+## `the day of the Lord` and `the law of the Lord` are read as phrases (served 2026-12-13)
+
+This retires the residual recorded under "Found, not fixed" above. Both
+questions now serve verses about the phrase; the admission gate is measured
+after it, and the packet is about the phrase in **8 of 8** displayed verses in
+each.
+
+### The defect
+
+`the day of the Lord` planned `lord` alone. `day` is three letters, under
+`isTopicTerm`'s length cut, and `lord` survives it, so the plan was **not**
+empty: the empty-plan branch the same day's earlier pass added
+(`linkingPhraseTerms`) never ran. Asked with the plan's own term,
+`topicLinkingPhrase` has one eligible end and refuses on its two-word rule, so
+the packet was eight unrelated `lord` verses. `the law of the Lord` had the same
+plan (`law` is also three letters), but it reached the **collocation** arm —
+`law` is an admitted head — and served the ANDed `law` + `lord` packet, which is
+a co-occurrence sweep rather than the phrase ("as it is written in the Book of
+the Law of Moses" is not "the law of the LORD").
+
+Measured on `3e3135f`, one process per question:
+
+| question | before | packet |
+| --- | --- | --- |
+| `the day of the Lord` | `e86126d2bcc43797` | `Judges 13:3; 1 Chronicles 13:11; 1 Samuel 14:6; Romans 14:9; 1 Kings 1:2; 1 Corinthians 7:17; 2 Samuel 13:33; Matthew 2:19` (note "match for lord") |
+| `the law of the Lord` | `4e3a51b272c05630` | `1 Corinthians 14:21; 2 Chronicles 25:4; Jeremiah 9:13; 2 Kings 14:6; Daniel 9:13; Leviticus 6:25; Deuteronomy 31:26; Luke 2:23` (note "match for law and lord") |
+
+The corpus prints `day of the lord` in **30** stored AIV rows and `law of the
+lord` in **18** — both above `TOPIC_PHRASE_FLOOR = 10`, so only the arm's reach
+was missing.
+
+### The mechanism
+
+`linkingPhraseTailTerms` (`lib/services/study-context.ts`) is a new, narrower
+admission for a **non-empty** plan. It recognises a `<head> of [the] <name>` run
+in the question's own words and fires only when the plan's surviving terms are
+exactly that run's name end and nothing else (`planTerms.length === 1 &&
+planTerms[0] === name`). The head is then added from the question's wording
+through `TOPIC_PHRASE_TAIL_HEADS = ['day', 'law']`, and the existing
+`gatedLinkingPhrase` floor and gate decide the phrase. It is asked **before**
+the collocation arm, so `law of the lord` serves the phrase rather than the
+ANDed sweep.
+
+The rule is structural, not a word list, and the guard rails were kept:
+
+- `day`/`law` are not added to the empty-plan `TOPIC_PHRASE_HEAD_WORDS`; the
+  tail set has one caller and needs the plan to be the name end.
+- `topicLinkingPhrase` is unchanged, so the general path still requires two
+  eligible ends.
+- `the house of the Lord` plans `house` and `lord`, so the plan is not the tail
+  and the collocation arm keeps it (verified: `e69bb85af8f64b91` before and
+  after, three repeat runs).
+- `the day of Pentecost` has no admitted name end, so no run is recognised
+  (`e4168fc8a7537a55` before and after).
+- `man` is not admitted: `the son of man` stays the empty packet
+  (`e3b0c44298fc1c14`).
+- `the words of God` (8 rows) stays on the floor's refusal and serves the
+  `god` packet (`b741e5aa0de864df`).
+
+### The served packets
+
+| question | after | packet | print / relevance |
+| --- | --- | --- | --- |
+| `the day of the Lord` | `c5251f38233459f8` | `Zephaniah 2:2; 1 Thessalonians 5:2; 2 Peter 3:10; Amos 5:18; Ezekiel 30:3; Isaiah 13:9; Joel 1:15; Obadiah 1:15` | **7 of 8 print** in ESV; **8 of 8 about** the phrase |
+| `the law of the Lord` | `8afa5ec9ddec09cf` | `Luke 2:23; 1 Chronicles 16:40; Ezra 7:10; 2 Chronicles 17:9; Jeremiah 8:8; Amos 2:4; Psalms 1:2; 2 Chronicles 31:4` | **8 of 8 print** in ESV; **8 of 8 about** the phrase |
+
+`the day of the LORD` (capitalised) is the same packet, `c5251f38233459f8`.
+
+Verse by verse, judged in the reader's ESV:
+
+| reference | prints `day of the lord`? | about the phrase? |
+| --- | --- | --- |
+| Zephaniah 2:2 | no — "the day of the anger of the LORD" | yes: the day-of-Yahweh oracle |
+| 1 Thessalonians 5:2 | yes | yes |
+| 2 Peter 3:10 | yes | yes |
+| Amos 5:18 | yes (twice) | yes |
+| Ezekiel 30:3 | yes | yes |
+| Isaiah 13:9 | yes | yes |
+| Joel 1:15 | yes | yes |
+| Obadiah 1:15 | yes | yes |
+
+The one print miss is the retrieval-versus-display split this audit already
+records for Daniel 4:26 and the word-of-God rows: the AIV row the arm read
+prints the phrase contiguously, and the ESV rendering prints the same event as
+"the day of the anger of the LORD". It is about the phrase, and it is not a
+different subject.
+
+| reference | prints `law of the lord`? | about the phrase? |
+| --- | --- | --- |
+| Luke 2:23 | yes | yes |
+| 1 Chronicles 16:40 | yes | yes |
+| Ezra 7:10 | yes | yes |
+| 2 Chronicles 17:9 | yes | yes |
+| Jeremiah 8:8 | yes | yes |
+| Amos 2:4 | yes | yes |
+| Psalms 1:2 | yes | yes |
+| 2 Chronicles 31:4 | yes | yes |
+
+### Controls, one process each
+
+All twelve are byte-identical to `3e3135f`.
+
+| question | sha before = after |
+| --- | --- |
+| `the kingdom of heaven` | `3bc37e74b2bf87b5` |
+| `the word of God` | `d5f28e0f0695dcdc` |
+| `the son of God` | `98b9e995f0f74e2d` |
+| `the word of the Lord` | `73b10ab71d9a050b` |
+| `What does the Bible say about the kingdom?` | `d51c3279a7417156` |
+| `Why was Satan cast down from heaven?` | `7548ecce4d8e5d1a` |
+| `psalms for when I am sad` | `8cf7899e11dd62f8` |
+| `the love of money` | `ad5078cd6a255281` |
+| `the grace of God` | `7cd4caa07250a54a` |
+| `the house of Israel` | `b8691a2084bc616b` |
+| `Tell me about Jesus` | `28836c0a180b7300` |
+| `What is the meaning of the parable of the sower?` | `e3b0c44298fc1c14` (empty) |
+
+### Over-fire probes
+
+| probe | before | after | changed? | correct? |
+| --- | --- | --- | --- | --- |
+| `the day of Pentecost` | `e4168fc8a7537a55` | `e4168fc8a7537a55` | no | yes: `pentecost` is not an admitted name end |
+| `the day of atonement` | `d7e20f578470fbec` | `d7e20f578470fbec` | no | yes: same |
+| `the house of the Lord` | `e69bb85af8f64b91` | `e69bb85af8f64b91` | no | yes: the plan keeps `house`, so it is not the tail; the collocation arm keeps it |
+| `the mountain of the Lord` | `de1961bb724e0aef` | `de1961bb724e0aef` | no | yes: the plan keeps `mountain`, so the tail rule refuses; the general two-end arm already ran and did not clear the floor |
+| `the angel of the Lord` | `ba052fd6f3c85c21` | `ba052fd6f3c85c21` | no | yes: the collocation arm keeps it |
+| `the word of the Lord` | `73b10ab71d9a050b` | `73b10ab71d9a050b` | no | yes: `word` is a lexical cue, the plan is empty, and the empty-plan arm already serves the phrase |
+| `the servant of the Lord` | `e9ba11238470bf04` | `e9ba11238470bf04` | no | yes: the plan keeps `servant` |
+| `the fear of the Lord` | `f78a5020ad568a64` | `f78a5020ad568a64` | no | yes: the collocation arm keeps it |
+| `the law of Moses` | `22076192e2ec077a` | `22076192e2ec077a` | no | yes: `moses` is not an admitted name end |
+
+One `the house of the Lord` run took 10.2 s inside the packet budget and served
+a different window (`606f1f46ff9a121c`) on that run; three repeat runs on the
+same tree all answered `e69bb85af8f64b91`, so it is the unordered-read
+nondeterminism the budget can expose, not this change. The probe's before and
+after are the steady state.
+
+### Tests and gates
+
+- `tests/services/study-topic-passage.test.ts` gains 8 tests. New describe
+  `a phrase whose plan keeps only its name end` (7): the plan is still `['lord']`
+  and adds no term, the day packet, the law packet, the floor refusal at ten
+  rows, the `house of the Lord` plan kept, the other-subject refusal, and the
+  `day of Pentecost` name refusal. The hyphen block gains a collocation case
+  (`the grace of God`, `disgrace` decoy) because `the law of the Lord` now takes
+  the phrase arm; its packet test is updated to the phrase note and keeps the
+  Genesis 19:14 exclusion. **97 tests in the file** (89 before).
+- Each live by mutation: removing the new hook fails **3** (day, law, and the
+  updated law packet); emptying `TOPIC_PHRASE_TAIL_HEADS` fails the same **3**;
+  loosening `planTerms.length !== 1` to `planTerms.includes(name)` fails **1**
+  (the other-subject refusal). `the son of man` and `the words of God` still pass
+  unchanged.
+- `npx tsc --noEmit` clean.
+- `npx vitest run` **5,125 tests in 349 files** (baseline 5,117 / 349; +8).
+- `npm run lint` **57 errors / 242 warnings** (the baseline; the three temporary
+  probe scripts were deleted and the count returned to it).
+
+### Found, not fixed
+
+- **Zephaniah 2:2 prints the phrase in AIV, not in ESV.** It is the day of the
+  LORD's anger and is about the subject, but it is one print short in the
+  displayed edition. Reading the phrase in the reader's edition is a second read
+  and a different measurement, as the word-of-God rows already record.
+- **`the day of the Lord` still starts from the 1,000-row `lord` window** when
+  the phrase floor refuses (a hypothetical question whose phrase the corpus
+  prints ten times or fewer). The tail arm does not widen that window; it only
+  decides whether the phrase is a subject.
+

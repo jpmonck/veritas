@@ -2377,12 +2377,28 @@ export function topicLinkingPhrase(question: string, terms: readonly string[]): 
  *   keep function words out. It is neither a light word nor a stop word.
  *
  * The set is consulted by one arm only (`linkingPhraseTerms`) and only when the
- * plan kept no term, so `topicQueries` is untouched by construction. `day`,
- * `man` and `law` are deliberately absent: their refusals are measured against
- * a packet (`TOPIC_COLLOCATION_HEADS` and `TOPIC_COLLOCATION_QUALIFIERS`
- * record them) and are not another path's rule.
+ * plan kept no term, so `topicQueries` is untouched by construction. `man` is
+ * deliberately absent: `the son of man` stays the truthful miss it was
+ * (`TOPIC_COLLOCATION_QUALIFIERS` records the genealogy sweep). `day` and `law`
+ * are three letters and are re-admitted by `TOPIC_PHRASE_TAIL_HEADS` instead,
+ * on a stricter rule that needs the plan to be the phrase's own name end.
  */
 const TOPIC_PHRASE_HEAD_WORDS = new Set(['word', 'words', 'son'])
+
+/**
+ * The head nouns the arm may add from the question when the plan kept only the
+ * phrase's name end.
+ *
+ * Not part of `TOPIC_PHRASE_HEAD_WORDS` because the admission question is
+ * different. `word`, `words` and `son` are re-admitted for an otherwise empty
+ * plan; `day` and `law` are only three letters, and the length cut is right for
+ * the general path — `day` alone is a sweep of every narrative day. They are
+ * admitted here only through `linkingPhraseTailTerms`, which requires the plan's
+ * surviving terms to be exactly the run's name end, so `the day of the Lord`
+ * reads its phrase while `the day of Pentecost` (no admitted name end) and a
+ * question that keeps the head (`the house of the Lord`) do not move.
+ */
+const TOPIC_PHRASE_TAIL_HEADS = new Set(['day', 'law'])
 
 /**
  * The words the linking-phrase arm may treat as the question's subject when
@@ -2407,6 +2423,46 @@ function linkingPhraseTerms(question: string): string[] {
       ),
     ),
   ]
+}
+
+/**
+ * The phrase words for a question whose plan kept only the phrase's name end.
+ *
+ * `the day of the Lord` and `the law of the Lord` each plan `lord`: `day` and
+ * `law` are three letters, so `isTopicTerm`'s length cut drops them, and `lord`
+ * survives. The plan is therefore non-empty, the empty-plan branch above never
+ * asks the linking-phrase arm, and asked with the plan's own term
+ * `topicLinkingPhrase` has one eligible end and refuses — so the packet was
+ * eight verses that print *lord* in any sense.
+ *
+ * The reader did write a `<head> of [the] <name>` run whose tail is exactly
+ * that surviving term, so the arm may add the head from the question's own
+ * wording (`TOPIC_PHRASE_TAIL_HEADS`) and let the floor and gate decide. The
+ * rule is structural, not a word list: the plan must be exactly the run's name
+ * end and nothing else. `the house of the Lord` plans `house` and `lord`, so
+ * the tail is not the whole plan and the collocation arm keeps it; `the day of
+ * Pentecost` has no admitted name end; `the son of man` keeps `man` refused.
+ * Returns `null` when no run matches, so the caller falls through to the paths
+ * it had before.
+ */
+function linkingPhraseTailTerms(
+  question: string,
+  planTerms: readonly string[],
+): string[] | null {
+  if (planTerms.length === 0) return null
+  const words = topicWords(question).map(normaliseTopicWord)
+  for (let index = 1; index < words.length; index += 1) {
+    if (words[index] !== 'of') continue
+    const article = words[index + 1] === 'the'
+    const name = words[index + (article ? 2 : 1)]
+    const head = words[index - 1]
+    if (!name || !head) continue
+    if (!COLLOCATION_QUALIFIERS.has(name)) continue
+    if (!TOPIC_PHRASE_TAIL_HEADS.has(head)) continue
+    if (planTerms.length !== 1 || planTerms[0] !== name) continue
+    return [...planTerms, head]
+  }
+  return null
 }
 
 /**
@@ -4639,7 +4695,11 @@ async function loadTopicPassage(
  *   fired is preferred by the caller's ordering. The plan's own terms are the
  *   run when it has any, which is what keeps the arm from inventing a
  *   subject; an empty plan supplies `linkingPhraseTerms` instead, and that
- *   set is `<head> of [the] <name>` or nothing.
+ *   set is `<head> of [the] <name>` or nothing. A plan whose terms are exactly
+ *   the run's name end is the third case: `linkingPhraseTailTerms` adds the
+ *   head from the question (`the day of the Lord`, `the law of the Lord`),
+ *   and is asked before the collocation arm so the phrase wins where both
+ *   shapes match.
  * - the phrase must clear `TOPIC_PHRASE_FLOOR` in the corpus.
    *
    * The practice/assurance and meaning-question refusals above are repeated
@@ -4690,6 +4750,19 @@ async function loadTopicPassage(
       plan = { phrase: null, fallbacks: [subject], practice: false, promise: false }
       lastResort = true
     }
+  }
+
+  // `the day of the Lord` and `the law of the Lord` each keep only `lord`:
+  // `day` and `law` are three letters, so the plan is non-empty and the
+  // empty-plan branch above never runs. When the plan's own term is exactly
+  // the tail of a `<head> of [the] <name>` run the question states, the arm may
+  // add that head from the question and read the phrase; the floor and gate
+  // then decide it like any other. Asked before the collocation arm so the
+  // phrase wins where both shapes match (`law of the lord`), and skipped when
+  // no run matches, which leaves every other path where it was.
+  if (!plan.phrase && !lastResort && plan.fallbacks.length > 0) {
+    const tail = linkingPhraseTailTerms(question, plan.fallbacks)
+    if (tail) linking = await gatedLinkingPhrase(tail)
   }
 
   // The collocation arm is asked only for a bare head noun, and it may replace

@@ -2063,11 +2063,32 @@ They are contracts now. The audit is
   `<head> of [the] <name>` or nothing. `topicQueries` is untouched, and every
   question that plans a term is byte-identical by construction. `man` is not a
   qualifier, so `the son of man` keeps its truthful `null` without a second rule;
-  `day`/`law` stay out because their refusals are measured against a packet.
+  `day`/`law` are not in that head set; they are admitted only through the tail
+  rule below.
   Packets: `the word of God` `d5f28e0f0695dcdc` (6 of 8 verses print the phrase
   in the reader's ESV, 8 of 8 are about it), `the son of God`
   `98b9e995f0f74e2d` (8 of 8 print it), and the nine controls byte-identical. The same path closes `the word of the Lord` (257
   stored rows, 8 of 8; it answered nothing before). Evidence:
+  `docs/audits/2026-12-07-exact-quote-defect.md`.
+
+  **Dated correction, 2026-12-13 (the plan keeps only the name end):**
+  `the day of the Lord` and `the law of the Lord` served the bare `lord` plan,
+  because `day`/`law` are three letters and `lord` survives the length cut — so
+  the plan was **not** empty and the empty-plan arm never ran. A third case now
+  supplies the phrase words: `linkingPhraseTailTerms` fires only when the plan's
+  surviving terms are exactly a `<head> of [the] <name>` run's name end
+  (`planTerms.length === 1 && planTerms[0] === name`), adds the head from the
+  question's wording through `TOPIC_PHRASE_TAIL_HEADS = ['day','law']`, and
+  lets the same floor and gate decide; it is asked before the collocation arm so
+  the phrase wins where both shapes match. `topicLinkingPhrase` is unchanged
+  (still two eligible ends for the general path), `the house of the Lord` keeps
+  `house` in its plan and its collocation packet, `the day of Pentecost` has no
+  admitted name end, `man` stays refused, and `the words of God` (8 rows) stays
+  on the floor. Packets: `the day of the Lord` `c5251f38233459f8` (7 of 8
+  verses print the phrase in the reader's ESV, 8 of 8 are about it) and
+  `the law of the Lord` `8afa5ec9ddec09cf` (8 of 8 print and 8 of 8 are about;
+  it was the ANDed `law` + `lord` collocation, `4e3a51b272c05630`). The twelve
+  controls and the nine over-fire probes are byte-identical. Evidence:
   `docs/audits/2026-12-07-exact-quote-defect.md`.
 - **A question whose only subject is a dropped short word gets one anchor.**
   `TOPIC_LAST_RESORT_SUBJECTS = ['god']` applies only when the plan is otherwise
