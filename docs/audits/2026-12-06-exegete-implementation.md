@@ -7,6 +7,14 @@ measurements taken while checking the result.
 Tree: `/private/tmp/veritas-exegete`, branch `exegete-mode`, base HEAD `57ae2c9`.
 No migration was applied and nothing was pushed or merged.
 
+**Dated update, 2026-12-15:** `supabase/migrations/20261206120000_exegete_mode.sql`
+was applied to the live project `quxkresmbyfgfzaemadj` through the Supabase
+Management API and ledgered as `version 20261215071211`, `name
+20261206120000_exegete_mode`. Re-read live: `study_conversations_mode_check`
+lists `'exegete'` and the `study_messages.metadata` comment is updated. The
+`study-mode-storage.ts` fallback remains as defence in depth for any environment
+where the migration is absent.
+
 ## What was built
 
 | File | Purpose |

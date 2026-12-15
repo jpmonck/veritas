@@ -1397,17 +1397,24 @@ after deltas — the one-string rule is unchanged.
 persists cross-references. That is why the read/write split above matters to
 this mode.
 
-**The mode CHECK still lists four modes.** The migration
-`supabase/migrations/20261206120000_exegete_mode.sql` is committed and **not
-applied**. Until it is, a turn tries `mode = 'exegete'`, catches SQLSTATE
-`23514` on `study_conversations_mode_check`, and stores under `general` with
-`metadata.exegesis.storage = { requestedMode, storedMode, fallback, reason }`
-(`lib/services/study-mode-storage.ts`). The degradation is safe because
-`components/study-chat.tsx` renders the table from `message.metadata.exegesis`,
-**not** from the conversation's mode, so a reloaded thread keeps its table. Do
-not move that render behind a `mode === 'exegete'` check: it would blank every
-thread stored before the migration lands. Apply the migration, then re-read the
-constraint; do not assume the fallback is dead.
+**The mode CHECK now lists five modes (applied 2026-12-15).** The migration
+`supabase/migrations/20261206120000_exegete_mode.sql` was applied on 2026-12-15
+through the Supabase Management API (`/v1/projects/quxkresmbyfgfzaemadj/database/query`)
+and stamped in the ledger as `version 20261215071211`, `name
+20261206120000_exegete_mode`. The live `study_conversations_mode_check` now
+reads
+`CHECK ((mode = ANY (ARRAY['general'::text, 'study'::text, 'prepare'::text, 'language'::text, 'exegete'::text])))`,
+and the `study_messages.metadata` comment is updated. The fallback in
+`lib/services/study-mode-storage.ts` remains as defence in depth for any
+environment where the constraint still lists four modes: a turn tries
+`mode = 'exegete'`, catches SQLSTATE `23514` on
+`study_conversations_mode_check`, and stores under `general` with
+`metadata.exegesis.storage = { requestedMode, storedMode, fallback, reason }`.
+`components/study-chat.tsx` renders the table from
+`message.metadata.exegesis`, **not** from the conversation's mode, so a reloaded
+thread keeps its table. Do not move that render behind a
+`mode === 'exegete'` check: it would blank every thread stored under the
+fallback.
 
 The curated index is `lib/services/exegesis-index.ts` (17 standard rows). It is
 curated because the corpus has **no prophecy → fulfilment relation** — no
